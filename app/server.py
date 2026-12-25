@@ -131,7 +131,6 @@ PRESETS = {
     "均衡": {"gain": 100, "drc": [False, 0], "eq": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "eq_enabled": False},
     "脚步": {"gain": 120, "drc": [False, 0], "eq": [0, 0, 1, 2, 2, 1, 0, -1, -1, 0], "eq_enabled": True},
     "夜间": {"gain": 80, "drc": [True, 1], "eq": [0, 0, 0, 0, 0, 0, 0, -2, -2, -1], "eq_enabled": True},
-    "红队": {"gain": 150, "drc": [True, 3], "eq": [1, 2, 2, 1, 0, 0, 1, -1, -2, -2], "eq_enabled": True},
     "7.1定位": {"gain": 120, "drc": [False, 0], "eq": [0, 0, 1, 2, 3, 2, 1, 0, -1, -1], "eq_enabled": True},
 }
 

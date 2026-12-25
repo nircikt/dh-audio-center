@@ -2,14 +2,15 @@
 
 戴灵（DaiLing）G3 耳机驱动的**轻量控制面**：单进程本地服务 + 单页 UI，不打包厂商驱动、不注入游戏进程，只通过 Windows 音频链路（SpectralAudio APO / 端点枚举）改参数。
 
-面向三角洲这类 FPS 的脚步声、方位感与响度平衡，也提供红队模式配色与场景预设。
+面向三角洲这类 FPS 的脚步声、方位感与响度平衡，直接改写 10 段 EQ 与响度。
+不含红队模式——那是 DSH 的概念，本应用不提供。
 
 ## 现状
 
 | 项 | 值 |
 |---|---|
 | 后端 | Python 3.13 标准库 `http.server`，`127.0.0.1:8737` |
-| 前端 | 单文件 `app/web/index.html`（深色主题，参考 xiaohei-ui 的层级与密度） |
+| 前端 | 单文件 `app/web/index.html`（风格按戴灵 HUB / 官网实测设计令牌重写：浅色 `#fbfbfd`、主色 `#ec7347`、胶囊按钮、18px 卡片、SF Pro / PingFang 字体栈） |
 | 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
 | 覆盖 | 厂商 30 个模块：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK |
 | 数据 | 厂商 `EQPreset.json`（12 组）、`DefaultProfiles.json`（FPS/MOBA/MMORPG）、LED/头追配置 |
@@ -61,7 +62,8 @@ app\run-as-admin.bat
 
 ```text
 app/            本地服务 + 单页 UI + 厂商配置数据
-docs/           RECON.md（逆向记录）、FEATURES.md / features.json（30 模块矩阵）、ARCHITECTURE.md
+docs/           RECON.md（旧版驱动逆向）、HUB-REVERSE.md（新版 HUB 彻底逆向 + 设计令牌）、
+                FEATURES.md / features.json（30 模块矩阵）、ARCHITECTURE.md
 scripts/        辅助脚本
 ```
 
