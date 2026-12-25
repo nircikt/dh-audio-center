@@ -83,3 +83,30 @@
 - 可复用：EQ 预设/档位数据、设计令牌、端点与 APO 控制面。
 - 不可复刻（需 `app.so` + WebView2 + onnx/sherpa 模型 + 加密狗 HID）：AI EQ、ANC 模式段、空间音频页、
   离线 ASR/TTS、灯光/电池、加密狗与固件 OTA。这些在 UI 中标注为「厂商 SDK 独占」，仅提供跳转。
+
+## 6. BOSE 风格 UI 令牌（2026-12-26 复刻）
+
+参考页面：本地演示站 `http://127.0.0.1:3425/a/...`（BOSE QC 网页版），静态抓取 `work/bose.html`（236 KB）。
+
+| 令牌 | 值 |
+|---|---|
+| 页面底色 | `#f4f4f5` |
+| 卡片 | `#fff`、`border-radius: 20px`、**无边框无阴影** |
+| 主文字 | `#15171a`（唯一深色，兼作强调色） |
+| 次级文字 | `#a3a8b2` / `#b3b8c1`（小写字母间距 `.16em` 的卡标题） |
+| 分隔线 | `#ebebee` / `#eef0f3` |
+| 选中态 | 背景 `#f2f2f4` + `inset 0 0 0 1px #e7e7ea` |
+| 开关 | 轨道 `#e9ebef`，开启 `#15171a`，把手 20px 白圆 + 阴影 |
+| 大数字 | `font-weight: 300`、`letter-spacing: -.045em`、`tabular-nums` |
+| 圆角控件 | 胶囊按钮 9999px，卡内 tile 14px |
+| 字体 | `Inter, "Segoe UI", "PingFang SC", system-ui` |
+| 栅格 | 主区 `1fr` + 侧栏 `300px`，`gap: 16px` |
+
+实现方式：在 `app/web/index.html` 追加“BOSE 主题层”，重定义 `:root` 变量并覆盖关键组件
+（`.panel` / `.button` / `.badge` / `.nav-button` / `.preset-card` / `.mod-card`），
+结构类名不变，因此原有六页与所有交互逻辑无需改写。
+
+同时修复了三处历史问题：
+1. `API` 常量在早期重写中丢失（`API is not defined`）→ 恢复为相对基址 `""`。
+2. JS 渲染 `preset-card`，CSS 只定义了 `preset-item`，预设按钮落回浏览器默认深灰样式 → 补 `.preset-card` 全量样式。
+3. 概览页 `.gain-dial` 固定 176px 但内部纵向堆叠，数值溢出卡外 → 改为 grid 居中 + 绝对定位 svg。

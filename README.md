@@ -47,6 +47,12 @@ app\run-as-admin.bat
 | GET | `/api/modules` | 15 个效果模块规格 + 当前生效值 |
 | POST | `/api/module` | `{"id":"smart_volume","values":{"XearSmartVolume":1,"XearSmartVolume_Level":55},"profile":"FPS"}` |
 
+## 桌面外壳（Tauri 2，可选）
+
+`src-tauri/` 提供 Tauri 2 骨架：WebView2 承载现有前端，启动时托管 Python 后端，退出时回收进程。
+本机无 Rust 工具链，源码可直接在装有 Rust 的机器上 `cargo tauri build`。
+详见 [src-tauri/README.md](src-tauri/README.md)。
+
 ## 逆向结论（静态分析，未执行厂商安装包）
 
 - 官网驱动接口 `https://api.dailing.top/front/driverSoftware/list` 返回 2 条：`DAILINGCENTER.exe`（1.0.0.5 / 15.3 MB）与 `dailing_hub_setup_latest.exe`（`DaiLing HUB驱动` / 31.9 MB，2026-10-12）。

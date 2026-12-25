@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#EC7347">
+<meta name="theme-color" content="#f4f4f5">
   <title>DH Audio Center</title>
   <style>/* ---------- 设计变量（取自戴灵 HUB / dailing.top 站点 CSS 实测值） ---------- */
 :root {
@@ -170,13 +170,23 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 
 /* ---------- 概览 ---------- */
 .overview-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; }
-.gain-hero { display: flex; align-items: center; gap: 26px; padding: 24px 26px; }
+.gain-hero { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 32px 26px; text-align: center; }
+.gain-hero > div:first-child { display: flex; flex-direction: column; align-items: center; }
+.gain-hero .hero-badges { justify-content: center; }
 .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.gain-dial { flex: none; width: 176px; height: 176px; }
+.gain-dial { position: relative; flex: none; width: 156px; height: 156px; display: grid; place-items: center; }
+.gain-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dial-track { fill: none; stroke: var(--border-soft); stroke-width: 16; }
 .dial-progress { fill: none; stroke: url(#dialGrad); stroke-width: 16; stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
-.dial-value { font-size: 30px; font-weight: 600; letter-spacing: -.5px; }
-.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dial-value { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.dial-value strong { font-size: 34px; font-weight: 300; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.dial-value span { font-size: 11px; color: var(--faint); letter-spacing: .1em; }
+.dial-value small { margin-top: 4px; font-size: 10px; color: var(--faint); }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 0; }
+.overview-grid { align-items: stretch; }
+.overview-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.overview-grid > .panel { display: flex; flex-direction: column; }
+.stats-grid .stat-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 96px; }
 .stat-card { padding: 16px 18px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: #fff; }
 .stat-card.is-alert { border-color: rgba(245, 108, 108, .45); background: rgba(245, 108, 108, .07); }
 .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: var(--accent-soft); margin-bottom: 10px; }
@@ -251,6 +261,26 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .preset-item:hover { border-color: rgba(var(--accent-rgb), .35); background: var(--accent-soft); transform: translateY(-1px); }
 .preset-item.is-active { border-color: var(--accent); background: var(--accent-soft); }
 .preset-item.is-busy { opacity: .55; pointer-events: none; }
+.preset-card {
+  display: flex; flex-direction: column; gap: 8px; text-align: left;
+  padding: 14px 16px; border: none; border-radius: var(--radius-sm);
+  background: #fff; box-shadow: 0 0 0 1px var(--border-soft) inset;
+  cursor: pointer; transition: background .16s ease, box-shadow .16s ease;
+}
+.preset-card:hover { background: #f7f7f9; box-shadow: 0 0 0 1px var(--border) inset; }
+.preset-card[aria-pressed="true"] { background: #f2f2f4; box-shadow: 0 0 0 1.5px var(--text) inset; }
+.preset-card.is-busy { opacity: .55; pointer-events: none; }
+.preset-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preset-index { font: 600 10px/1 ui-monospace, monospace; letter-spacing: .08em; color: var(--faint); }
+.preset-card strong { font-size: 13px; font-weight: 600; }
+.preset-card .preset-meta, .preset-card span.preset-meta { font-size: 11px; color: var(--muted); }
+.preset-arrow { width: 14px; height: 14px; color: var(--faint); }
+.preset-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.table-device { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.table-device-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #f2f2f4; color: var(--text); }
+.table-device strong { display: block; font-size: 12.5px; font-weight: 600; }
+.table-device span { display: block; font-size: 10.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; max-width: 320px; white-space: nowrap; }
+.text-button { border: none; background: none; padding: 0 2px; color: var(--text); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .preset-item strong { display: block; font-size: 13px; font-weight: 600; }
 .preset-item span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
 .empty-note { padding: 26px; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--muted); font-size: 12px; text-align: center; }
@@ -293,6 +323,85 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .mod-foot { display: flex; justify-content: flex-end; }
 .mod-write { padding: 6px 14px; border: 1px solid var(--border); border-radius: 9999px; background: #fff; color: var(--text); font-size: 12px; cursor: pointer; }
 .mod-write:hover { background: var(--accent-soft); border-color: rgba(var(--accent-rgb), .4); }
+
+
+/* =========================================================
+   BOSE 主题层（实测自 bose QC 网页版设计令牌）
+   #f4f4f5 底 + 20px 纯白卡片 + 零边框零阴影 + 单色 #15171a
+   ========================================================= */
+:root {
+  --bg: #f4f4f5;
+  --panel: #ffffff;
+  --panel-raised: #f7f7f9;
+  --panel-soft: rgba(255, 255, 255, .86);
+  --text: #15171a;
+  --muted: #7b828d;
+  --faint: #a3a8b2;
+  --accent: #15171a;
+  --accent-strong: #000000;
+  --accent-rgb: 21, 23, 26;
+  --accent-soft: #f2f2f4;
+  --border: #e4e6ea;
+  --border-soft: #eceef1;
+  --shadow-card: none;
+  --shadow-lift: none;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-xs: 10px;
+}
+body {
+  background: var(--bg);
+  font-family: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  letter-spacing: -.005em;
+}
+.panel { border: none; box-shadow: none; }
+.panel:hover { box-shadow: none; }
+.panel-head { border-bottom: 1px solid var(--border-soft); }
+.sidebar { background: #fff; border-right: 1px solid var(--border-soft); backdrop-filter: none; }
+.topbar { background: rgba(255, 255, 255, .88); border-bottom: 1px solid var(--border-soft); }
+.brand-mark { color: var(--text); background: #f2f2f4; border: none; border-radius: 12px; }
+.brand-name { letter-spacing: .02em; }
+.brand-meta { letter-spacing: .16em; color: var(--faint); }
+.nav-button { border: none; border-radius: 12px; color: var(--muted); }
+.nav-button:hover { background: #f7f7f9; color: var(--text); }
+.nav-button[aria-current="page"], .nav-button.is-active { background: #f2f2f4; color: var(--text); font-weight: 600; }
+.eyebrow { color: var(--faint); letter-spacing: .3em; text-transform: uppercase; font-size: 10px; }
+h1 { font-size: 25px; font-weight: 600; letter-spacing: -.02em; }
+h2 { font-size: 15px; font-weight: 600; }
+.panel-head p, .page-heading p { color: var(--faint); }
+.button { border: none; background: #fff; box-shadow: 0 0 0 1px var(--border-soft) inset; color: var(--text); border-radius: 9999px; }
+.button:hover { background: #f2f2f4; box-shadow: 0 0 0 1px var(--border) inset; color: var(--text); }
+.btn { border-radius: 9999px; background: var(--text); }
+.btn:hover { background: #000; }
+.btn-ghost { background: #fff; box-shadow: 0 0 0 1px var(--border-soft) inset; border: none; }
+.btn-ghost:hover { background: #f2f2f4; }
+.badge { border: none; background: #f2f2f4; color: var(--muted); border-radius: 9999px; font-size: 10.5px; letter-spacing: .02em; }
+.badge-accent { background: var(--text); color: #fff; }
+.stat-card, .preset-item, .control-card, .device-card, .info-card, .section-panel { border: none; background: #fff; border-radius: var(--radius); box-shadow: none; }
+.stat-card.is-alert { background: #fff3f2; }
+.preset-item { box-shadow: 0 0 0 1px var(--border-soft) inset; }
+.preset-item:hover { background: #f7f7f9; box-shadow: 0 0 0 1px var(--border) inset; transform: none; }
+.preset-item.is-active { background: #f2f2f4; box-shadow: 0 0 0 1.5px var(--text) inset; }
+.stat-icon { background: #f2f2f4; color: var(--text); border-radius: 10px; }
+.dial-track { stroke: #f0f2f4; }
+.dial-progress { stroke: var(--text); }
+.dial-value { font-weight: 300; letter-spacing: -.045em; }
+.switch-ui { background: #e9ebef; }
+.switch input:checked + .switch-ui { background: var(--text); }
+.side-status.online .status-light, .status-light { background: #15171a; }
+.connection-pill { border: none; background: #f2f2f4; color: var(--muted); }
+.connection-pill.online { background: #f2f2f4; color: var(--text); }
+.top-device-icon { background: #f2f2f4; color: var(--text); }
+.device-avatar { background: #f2f2f4; color: var(--text); }
+.toast { border: none; box-shadow: 0 12px 32px -14px rgba(20,24,32,.28); }
+.vs-card, .mod-card { border: none; background: #f7f7f9; box-shadow: none; border-radius: 14px; }
+.mod-card.is-on { box-shadow: 0 0 0 1.5px var(--text) inset; background: #fff; }
+.mod-write { border: none; background: var(--text); color: #fff; }
+.mod-write:hover { background: #000; }
+.device-table th { background: #fff; }
+.device-table tbody tr:hover { background: #f7f7f9; }
+.about-logo { color: var(--text); background: #f2f2f4; border: none; }
+.chart-zero { stroke: var(--border-soft); }
 
 /* ---------- 厂商效果存储 ---------- */
 .vs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
@@ -417,6 +526,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
                 <div class="dial-value"><strong id="overviewGain">--</strong><span>%</span><small id="overviewGainHint">读取中</small></div>
               </div>
             </article>
+            <div class="overview-side">
             <article class="panel device-card">
               <div class="device-card-top"><span class="device-avatar"><svg class="icon"><use href="#i-headphones"></use></svg></span>
                 <div style="min-width:0"><strong class="device-card-name" id="overviewDeviceName">正在检测设备…</strong><span class="device-card-meta" id="overviewDeviceMeta">等待后端状态</span></div>
@@ -429,11 +539,12 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
                 <div><span class="spec-label">均衡器</span><span class="spec-value" id="overviewEq">—</span></div>
               </div>
             </article>
-          </div>
-          <div class="stats-grid">
+            <div class="stats-grid">
             <article class="panel stat-card"><div><span class="stat-label">音频回调</span><span class="stat-value" id="statCallbacks">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-activity"></use></svg></span></article>
             <article class="panel stat-card"><div><span class="stat-label">故障计数</span><span class="stat-value" id="statFaults">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-shield"></use></svg></span></article>
             <article class="panel stat-card"><div><span class="stat-label">最大回调耗时</span><span class="stat-value" id="statMax">0 μs</span></div><span class="stat-icon"><svg class="icon"><use href="#i-timer"></use></svg></span></article>
+            </div>
+            </div>
           </div>
           <article class="panel section-panel">
             <div class="panel-head"><div><h3>预设方案</h3><p>一键写入增益、爆音抑制与均衡器参数。</p></div><span class="badge">POST /api/preset</span></div>
@@ -600,6 +711,8 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         eqStateBadge: $("#eqStateBadge"), eqReset: $("#eqReset"), eqBands: $("#eqBands"), eqLine: $("#eqLine"), eqArea: $("#eqArea"),
         eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh")
       };
+      // 本地后端基址（同一服务托管页面，用相对根即可）
+      const API = "";
       const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0));
       const formatGain = value => clamp(value, 0, 200).toFixed(1);
       const formatNumber = value => Number(value || 0).toLocaleString("zh-CN");
@@ -625,7 +738,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         setTimeout(close, 5200);
       }
       async function request(path, options = {}) {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 4500);
+        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
         const init = { method: options.method || "GET", cache: "no-store", signal: controller.signal };
         if (options.body !== undefined) Object.assign(init, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.body) });
         try {

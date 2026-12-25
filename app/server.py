@@ -37,7 +37,13 @@ def cli(*args, timeout=15):
         return False, "", "未找到 SpectralAudio 安装目录"
     exe = os.path.join(INSTALL_DIR, "spectral_apo_runtime.exe")
     try:
-        r = subprocess.run([exe, *map(str, args)], capture_output=True, timeout=timeout)
+        argv = []
+        for a in args:
+            if isinstance(a, float) and a.is_integer():
+                argv.append(str(int(a)))
+            else:
+                argv.append(str(a))
+        r = subprocess.run([exe, *argv], capture_output=True, timeout=timeout)
         return (r.returncode == 0), r.stdout.decode("utf-8", "replace").strip(), r.stderr.decode("utf-8", "replace").strip()
     except Exception as e:
         return False, "", str(e)
@@ -133,7 +139,7 @@ def vendor_eq_to_apo(values, unit=None):
         vals.append(0)
     if unit is None:
         unit = 100.0 if any(abs(v) > 6 for v in vals) else 1.0
-    return unit, [round(v * unit, 2) for v in vals]
+    return unit, [int(round(v * unit)) for v in vals]
 
 
 def apo_eq_to_vendor(bands):
@@ -487,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
                 while len(bands) < 10:
                     bands.append(0.0)
                 u = eq_unit()
-                ok, out, err = cli("eq", 1 if b.get("enabled") else 0, *[round(x * u, 2) for x in bands])
+                ok, out, err = cli("eq", 1 if b.get("enabled") else 0, *[int(round(x * u)) for x in bands])
                 msg = "" if ok else (err or out)
             elif p == "/api/preset":
                 name = b.get("name", "")
@@ -503,7 +509,7 @@ class Handler(BaseHTTPRequestHandler):
                 ok1, m1 = apply_settings(lambda d: d.update(strength10=int(pr["gain"] * 10)))
                 ok2, o2, e2 = cli("drc", 1 if pr["drc"][0] else 0, pr["drc"][1])
                 u = eq_unit()
-                ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[round(x * u, 2) for x in pr["eq"]])
+                ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[int(round(x * u)) for x in pr["eq"]])
                 ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
                 # 厂商档位：同时写 SOMIC 存储，非管理员也能让厂商 APO 生效
                 if vs and name in {p["name"] for p in api_catalog()["vendor_profiles"]}:

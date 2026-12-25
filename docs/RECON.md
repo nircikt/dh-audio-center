@@ -311,3 +311,31 @@ EffectStatus 回读 EqBnad 全段与 `DefaultProfiles.json` 一致）。
 
 **范围标注**：证到的写实测值（角度 ±180、智能音量 0-100、环境预设 0-27 等），未证到的按保守刻度并在
 UI 标"未证"；不编造厂商真实上下限。
+
+## 11. APO 直写实测（管理员）与 CLI 参数约束
+
+用 `Start-Process -Verb RunAs` 提权跑 `work\admin_verify.py`，结果（`work\admin_verify.json`）：
+
+| 操作 | 调用 | 结果 |
+|---|---|---|
+| 读状态 | `spectral_apo_runtime status` | `settings=232619282`、`eq.enabled=true`、`bands=[0,0,1,0,0,0,0,0,-1,0]`、`raw_unit=100` |
+| 写增益 | `set` + `strength10=1200` | `ok=true`，回读 `gain=120.0`（**75 → 120 实测生效**） |
+| 恢复增益 | `set` + `strength10=1000` | `ok=true`，回读 `gain=100.0` |
+| 写 EQ（浮点） | `eq 1 0.0 100.0 …` | **`rc=2` 失败**，stderr 空 |
+| 写 EQ（整数） | `eq 1 0 100 200 100 0 0 0 0 -100 0` | `rc=0`，`{"error":0,"eq_revision":26}` |
+
+**关键结论**：`spectral_apo_runtime.exe eq` **只接受整数参数**，浮点会被 usage 校验拒绝（`rc=2`）。
+早期 `/api/eq` 传入 `round(x*u, 2)` 的浮点值，因此恒失败。修复：`cli()` 把整数值浮点转 int，
+`/api/eq`、`/api/preset`、`vendor_eq_to_apo()` 全部输出整数。
+
+CLI 权威用法（`--help` 实测）：
+
+```text
+spectral_apo_runtime models | init | status | set PACKED
+                   | drc ENABLED MODE(0..4)
+                   | eq ENABLED BAND1 ... BAND10 [HZ1 ... HZ10]
+```
+
+`eq` 返回 `{"error":0,"eq_revision":N}`，每次写入 revision 递增，可用于确认实际落盘。
+测试后已用整数调用把 EQ 恢复为原始 `[0,0,100,0,0,0,0,0,-100,0]`（即归一化 `[0,0,1,0,0,0,0,0,-1,0]`），
+`gain=75.0`、`bypass=true`、`settings=232619282` 与测试前一致。

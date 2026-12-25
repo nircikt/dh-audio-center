@@ -6,3 +6,5 @@ srv.log
 srv.err
 venv/
 app/data/vendor_backup/
+src-tauri/target/
+src-tauri/gen/
