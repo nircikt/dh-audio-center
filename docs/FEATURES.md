@@ -335,6 +335,12 @@ AI 变声：四档目标音色（男人/女人/男孩/女孩，全部标 AI）�
 | 许可证激活链 | `XearONE.GuidPlugin` 的 GUID 只对 C-Media 授权体系有效，最终由 `CmActivateLicense` 校验 | 新实现无法复用该授权，必须换成自有授权 |
 | 警戒模式 VigilanceMode | 无文案、无皮肤、语义未知 | 只能保留同名属性占位，行为无法对齐 |
 
+**许可证阻塞（实测，2026-12-26）**：上述「不可实现」项均依赖 `CmXearSDK` 属性总线。
+ctypes 实测 `CmXearInit -> 0` 成功，但 `CmGetProperty` 一律返回 `rc=2 = CE_LicenseError`，
+`CmGetLicenseSettings` 返回空 —— 本机无 C-Media 授权，SDK 属性总线不可用，属硬阻塞。
+替代路径：`C:\ProgramData\SOMIC\DAILING` 文件合约面（`Profiles.json` / `EffectStatus_*.json`）
+可绕过许可证写入 `EqBnad1..10`、`Equalizer10Bands` 等参数（已实测写入与恢复），详见 RECON.md 第 9 节。
+
 ---
 
 ## 5. 附：静态证据索引

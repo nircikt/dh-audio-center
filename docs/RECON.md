@@ -235,3 +235,45 @@ $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{98
 innoextract 1.9（支持到 6.0.5）报 `Unexpected setup loader revision: 2`。
 可用替代：直接分析已安装目录（旧版 `D:\DAILING`、新版 `D:\DAILING HUB`），已覆盖本文档全部内容。
 
+## 8. CmXearSDK 权威 P/Invoke 签名（dnfile + .NET 反射实测）
+
+旧版 `D:\DAILING` 的控制总线是 **宽字符串属性**，SDK 为 `CmXearSDK.dll`（15 导出）。
+用 dnfile 取 .NET 元数据 + PowerShell 反射取方法签名，得到权威调用形式：
+
+| 函数 | 签名 | 说明 |
+|---|---|---|
+| `CmXearInit` | `() -> CmErr` | 无参数，0 = 成功 |
+| `CmGetProperty` | `(Guid endptUid, String prop, CmDataType inDatType, Int32 inArrLen, IntPtr inArrDat, CmDataType& outDatType, Int32& outArrLen, IntPtr& outArrDat) -> CmErr` | 读属性 |
+| `CmSetProperty` | `(Guid, String, CmDataType, Int32, IntPtr) -> CmErr` | 写属性 |
+| `CmGetAudioEndpoint` | `(Guid& endptUid) -> CmErr` | 枚举端点 |
+| `CmGetLicenseSettings` | `() -> CmErr` | 读许可证 |
+
+枚举值：`CmDataType` None=0 / Guid=1 / Int32=2 / Float=3 / Byte=4 / **CmWString=5**；
+`CmErr` CE_OK=0 / **CE_LicenseError=2**。
+另有 `CmDevite.CmInit(Int32 vid)`、`CmHidra.CmInit()`、`CmResoDots.CmCalculateEQCurve(Int32, IntPtr, IntPtr)`、
+`FirmwareUpdateSDK.CmFirmwareUpdateInit/Deinit`。
+
+**ctypes 实测结论**：预加载 `cmhidra/cmdevite/cmresodots` 后 `CmXearInit -> 0` 成功，
+`CmGetAudioEndpoint -> rc=0 type=1(Guid) len=4`；但 **`CmGetProperty` 一律返回 rc=2 = CE_LicenseError**，
+`CmGetLicenseSettings` 返回 len=0（无可用许可证）。→ 无许可证，SDK 属性总线不可用，属硬阻塞。
+
+## 9. 活合约面：C:\ProgramData\SOMIC\DAILING（已验证可写）
+
+厂商程序与 APO 之间存在一个**文件合约面**，绕过 SDK 许可证直接读写：
+
+| 文件 | 内容 |
+|---|---|
+| `Profiles.json` | Default/FPS/MOBA/MMORPG 四档，每档 54 项播放 + 24 项录音参数（含 `EqBnad1..10`、`Equalizer10Bands`） |
+| `EffectStatus\EffectStatus_*.json` | 当前设备**已生效**的效果属性 `Properties`（耳机端点 + 麦克风端点） |
+| `Settings.json` | `CurrentProfileName`（当前档位） |
+
+**写入实测**：`vs.set_props()` 写 `EqBnad1..10` + `Equalizer10Bands` 到 EffectStatus 与指定档位，
+8 秒内厂商程序未回滚、值稳定保留；写入前自动备份到 `app\data\vendor_backup\`。
+**恢复实测**：从备份回拷后 `Profiles.json` sha256 `2094d227…`、EffectStatus sha256 `812a393c…` 与基线逐字节一致。
+
+**注意**：厂商程序运行时（`DAILING Audio Center` / `dailing_hub` 在后台）会接管 `Settings.json`，
+把 `CurrentProfileName` 改回 `Current`。本应用只写 `Profiles.json` / `EffectStatus`，不写 `Settings.json` 档位切换。
+
+**双向同步**：`POST /api/vendor/eq_sync` 支持 `to=vendor`（当前 APO EQ → EqBnad）与 `to=apo`
+（厂商档位 EqBnad → APO EQ）。单位换算沿用 APO 当前 `raw_unit`（实测 100 倍刻度），避免单位错配。
+APO 写操作（`/api/eq`、`/api/gain`）需管理员权限，非管理员下 APO 返回 `{"error":5,"instances":[]}`。

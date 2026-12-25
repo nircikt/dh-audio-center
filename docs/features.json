@@ -7,8 +7,22 @@
     "dsp_host": "CmApoIce.dll (5 APOs: Playback EFX/MFX/SFX, Recording EFX/MFX)",
     "control_bus": "CmXearSDK.dll string properties",
     "module_count": 30,
-    "impl_values": ["apo", "sdk", "apo+sdk", "apo+rvc", "hid", "driver", "coreaudio", "ui_only"],
-    "reuse_values": ["call_sdk", "reuse_public_api", "rewrite", "not_possible"]
+    "impl_values": [
+      "apo",
+      "sdk",
+      "apo+sdk",
+      "apo+rvc",
+      "hid",
+      "driver",
+      "coreaudio",
+      "ui_only"
+    ],
+    "reuse_values": [
+      "call_sdk",
+      "reuse_public_api",
+      "rewrite",
+      "not_possible"
+    ]
   },
   "modules": [
     {
@@ -18,12 +32,36 @@
       "source": "Language/zh-CN/SoundEffect/EQ.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "频段", "range": "10 段：30/60/120/250/500/1000/2000/4000/8000/16000 Hz", "type": "10 band" },
-        { "name": "增益", "range": "-15 ~ +15 dB（exe 参数校验）", "type": "per-band slider" },
-        { "name": "Q 值", "range": "默认 14，上限未在静态资源中暴露", "type": "double" },
-        { "name": "滤波类型", "range": "0 ~ 5：Peaking/LowPass/HighPass/Notch/LowShelving/HighShelving", "type": "enum" },
-        { "name": "预设", "range": "12 组（EQPreset.json，Index 0-11）", "type": "preset list" },
-        { "name": "设定档", "range": "命名保存，EQCustom.json / EQ2Custom.json", "type": "profile" }
+        {
+          "name": "频段",
+          "range": "10 段：30/60/120/250/500/1000/2000/4000/8000/16000 Hz",
+          "type": "10 band"
+        },
+        {
+          "name": "增益",
+          "range": "-15 ~ +15 dB（exe 参数校验）",
+          "type": "per-band slider"
+        },
+        {
+          "name": "Q 值",
+          "range": "默认 14，上限未在静态资源中暴露",
+          "type": "double"
+        },
+        {
+          "name": "滤波类型",
+          "range": "0 ~ 5：Peaking/LowPass/HighPass/Notch/LowShelving/HighShelving",
+          "type": "enum"
+        },
+        {
+          "name": "预设",
+          "range": "12 组（EQPreset.json，Index 0-11）",
+          "type": "preset list"
+        },
+        {
+          "name": "设定档",
+          "range": "命名保存，EQCustom.json / EQ2Custom.json",
+          "type": "profile"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -35,11 +73,31 @@
       "source": "Language/zh-CN/SoundEffect/VirtualSpeakerShifter.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "音箱角度", "range": "SS_LF/RF/LS/RS/LB/RB/C/LFE_ANGLE，默认 -45/45/-90/90/-135/135/0/15；允许区间未在静态资源中暴露", "type": "8 speaker angle" },
-        { "name": "音箱距离", "range": "SS_*_DIST，默认 -4；区间未在静态资源中暴露", "type": "8 speaker distance" },
-        { "name": "旋转模式", "range": "顺时钟环绕 / 逆时钟环绕 / 手动旋转 / 手动平移", "type": "radio" },
-        { "name": "单箱增益", "range": "音量增强 / 减弱按钮；步进未在静态资源中暴露", "type": "button pair" },
-        { "name": "旋转速度", "range": "Slider_Speed；区间未在静态资源中暴露", "type": "slider" }
+        {
+          "name": "音箱角度",
+          "range": "SS_LF/RF/LS/RS/LB/RB/C/LFE_ANGLE，默认 -45/45/-90/90/-135/135/0/15；允许区间未在静态资源中暴露",
+          "type": "8 speaker angle"
+        },
+        {
+          "name": "音箱距离",
+          "range": "SS_*_DIST，默认 -4；区间未在静态资源中暴露",
+          "type": "8 speaker distance"
+        },
+        {
+          "name": "旋转模式",
+          "range": "顺时钟环绕 / 逆时钟环绕 / 手动旋转 / 手动平移",
+          "type": "radio"
+        },
+        {
+          "name": "单箱增益",
+          "range": "音量增强 / 减弱按钮；步进未在静态资源中暴露",
+          "type": "button pair"
+        },
+        {
+          "name": "旋转速度",
+          "range": "Slider_Speed；区间未在静态资源中暴露",
+          "type": "slider"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -51,13 +109,30 @@
       "source": "Language/zh-CN/SoundEffect/XearSurroundHeadphone.xaml",
       "ui": "radio",
       "params": [
-        { "name": "环绕模式", "range": "CONLAB_HPSPK_MODE：音乐/游戏、电影", "type": "radio" },
-        { "name": "房间大小", "range": "CONLAB_HPSPK_ROOMSIZE：小/中/大（默认 1）", "type": "radio" },
-        { "name": "耳机模式", "range": "CONLAB_HPSPK_USEHP；取值语义未在静态资源中暴露", "type": "property" },
-        { "name": "声道测试", "range": "L/R/C/W/LS/RS/LB/RB，各绑定 Resources\\Sound\\SurroundHeadphone\\{0-7}_*.wav", "type": "checkbox x8" }
+        {
+          "name": "环绕模式",
+          "range": "CONLAB_HPSPK_MODE：音乐/游戏、电影",
+          "type": "radio"
+        },
+        {
+          "name": "房间大小",
+          "range": "CONLAB_HPSPK_ROOMSIZE：小/中/大（默认 1）",
+          "type": "radio"
+        },
+        {
+          "name": "耳机模式",
+          "range": "CONLAB_HPSPK_USEHP；取值语义未在静态资源中暴露",
+          "type": "property"
+        },
+        {
+          "name": "声道测试",
+          "range": "L/R/C/W/LS/RS/LB/RB，各绑定 Resources\\Sound\\SurroundHeadphone\\{0-7}_*.wav",
+          "type": "checkbox x8"
+        }
       ],
       "impl": "apo+sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "surround_max",
@@ -66,10 +141,15 @@
       "source": "Language/zh-CN/SoundEffect/XearSurroundMax.xaml",
       "ui": "switches",
       "params": [
-        { "name": "开关", "range": "Enable_Channel_COPY_LFX（布尔）", "type": "switch" }
+        {
+          "name": "开关",
+          "range": "Enable_Channel_COPY_LFX（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "environment",
@@ -78,8 +158,16 @@
       "source": "Language/zh-CN/SoundEffect/EnvironmentEffects.xaml",
       "ui": "radio",
       "params": [
-        { "name": "环境预设", "range": "RFX_ENVIRONMENT 0-27（28 种，含无环境/浴室/音乐厅/水底/迷幻/KTV）", "type": "enum" },
-        { "name": "房间大小", "range": "RFX_ROOMSIZE；档位数与区间未在静态资源中暴露", "type": "enum" }
+        {
+          "name": "环境预设",
+          "range": "RFX_ENVIRONMENT 0-27（28 种，含无环境/浴室/音乐厅/水底/迷幻/KTV）",
+          "type": "enum"
+        },
+        {
+          "name": "房间大小",
+          "range": "RFX_ROOMSIZE；档位数与区间未在静态资源中暴露",
+          "type": "enum"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -91,8 +179,16 @@
       "source": "Language/zh-CN/SoundEffect/XearSmartVolume.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "模式", "range": "ADAPTIVEVOLUME_MODE：音乐（高动态）/ 演说（低动态）", "type": "radio" },
-        { "name": "等级", "range": "ADAPTIVEVOLUME_LEVEL，默认 70；上限未在静态资源中暴露", "type": "slider" }
+        {
+          "name": "模式",
+          "range": "ADAPTIVEVOLUME_MODE：音乐（高动态）/ 演说（低动态）",
+          "type": "radio"
+        },
+        {
+          "name": "等级",
+          "range": "ADAPTIVEVOLUME_LEVEL，默认 70；上限未在静态资源中暴露",
+          "type": "slider"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -104,8 +200,16 @@
       "source": "Language/zh-CN/SoundEffect/XearVoiceClarity.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "清晰化等级", "range": "VOICECLARITY_LEVEL，默认 3；上限未在静态资源中暴露", "type": "slider" },
-        { "name": "通话噪音抑制", "range": "VOICECLARITY_NOISESUPP_LEVEL，默认 0；上限未在静态资源中暴露", "type": "slider" }
+        {
+          "name": "清晰化等级",
+          "range": "VOICECLARITY_LEVEL，默认 3；上限未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "通话噪音抑制",
+          "range": "VOICECLARITY_NOISESUPP_LEVEL，默认 0；上限未在静态资源中暴露",
+          "type": "slider"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -117,7 +221,11 @@
       "source": "Language/zh-CN/SoundEffect/XearAudioBrilliant.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "明亮等级", "range": "AUDIOBRILLIANT_LEVEL，默认 3；上限未在静态资源中暴露", "type": "slider" }
+        {
+          "name": "明亮等级",
+          "range": "AUDIOBRILLIANT_LEVEL，默认 3；上限未在静态资源中暴露",
+          "type": "slider"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -129,8 +237,16 @@
       "source": "Language/zh-CN/SoundEffect/XearDynamicBass.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "低频等级", "range": "VIRTUALBASS_Level，默认 5；上限未在静态资源中暴露", "type": "slider" },
-        { "name": "低音频段截取", "range": "VIRTUALBASS_CutOffFrequency，默认 200 Hz；频率区间未在静态资源中暴露", "type": "slider" }
+        {
+          "name": "低频等级",
+          "range": "VIRTUALBASS_Level，默认 5；上限未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "低音频段截取",
+          "range": "VIRTUALBASS_CutOffFrequency，默认 200 Hz；频率区间未在静态资源中暴露",
+          "type": "slider"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -142,11 +258,20 @@
       "source": "Language/zh-CN/SoundEffect/AINoiseReduction.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "降噪等级", "range": "AI_Playback_NR_Level（界面刻度 低/中/高）；数值区间未在静态资源中暴露", "type": "slider" },
-        { "name": "开关", "range": "AI_Playback_NR_Enable（布尔）", "type": "switch" }
+        {
+          "name": "降噪等级",
+          "range": "AI_Playback_NR_Level（界面刻度 低/中/高）；数值区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "开关",
+          "range": "AI_Playback_NR_Enable（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "miceq",
@@ -155,9 +280,21 @@
       "source": "Language/zh-CN/SoundEffect/MicEQ.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "频段", "range": "10 段（MicEQ_Slider1-10 + TextBox_Freq1-10）；频点未在静态资源中暴露", "type": "10 band" },
-        { "name": "增益", "range": "每段一个滑块，区间未在静态资源中暴露", "type": "per-band slider" },
-        { "name": "重设", "range": "按钮", "type": "button" }
+        {
+          "name": "频段",
+          "range": "10 段（MicEQ_Slider1-10 + TextBox_Freq1-10）；频点未在静态资源中暴露",
+          "type": "10 band"
+        },
+        {
+          "name": "增益",
+          "range": "每段一个滑块，区间未在静态资源中暴露",
+          "type": "per-band slider"
+        },
+        {
+          "name": "重设",
+          "range": "按钮",
+          "type": "button"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -169,8 +306,16 @@
       "source": "Language/zh-CN/SoundEffect/NoiseReduction.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "强度", "range": "NR_Level，默认 15；区间未在静态资源中暴露", "type": "slider" },
-        { "name": "开关", "range": "NR_Enable（布尔）", "type": "switch" }
+        {
+          "name": "强度",
+          "range": "NR_Level，默认 15；区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "开关",
+          "range": "NR_Enable（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -182,11 +327,20 @@
       "source": "Language/zh-CN/SoundEffect/AINoiseReduction.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "降噪等级", "range": "AI_NR_Level；数值区间未在静态资源中暴露", "type": "slider" },
-        { "name": "开关", "range": "AI_NR_Enable；另有 AI_AEC_Enable、AI_AGC_MaxGain 无 UI", "type": "switch" }
+        {
+          "name": "降噪等级",
+          "range": "AI_NR_Level；数值区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "开关",
+          "range": "AI_NR_Enable；另有 AI_AEC_Enable、AI_AGC_MaxGain 无 UI",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "hd_noise_reduction",
@@ -195,7 +349,11 @@
       "source": "Language/zh-CN/SoundEffect/SoundEffectSwitch.xaml",
       "ui": "switches",
       "params": [
-        { "name": "开关", "range": "HD_NR_Enable（布尔）；无独立页面与参数", "type": "switch" }
+        {
+          "name": "开关",
+          "range": "HD_NR_Enable（布尔）；无独立页面与参数",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -207,9 +365,21 @@
       "source": "Language/zh-CN/SoundEffect/RecordingEffect.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "效果选择", "range": "AI 降噪 / 压缩器 / 长距离录音 (LDR) / 仅保留语音 / 音量均匀 / 最大录音距离", "type": "radio" },
-        { "name": "压缩器预设", "range": "最大 / 默认 / 最小", "type": "radio" },
-        { "name": "压缩器参数", "range": "Compressor_Threshold / _Ratio / _KneeWidth / _AttackTime / _ReleaseTime / _MakeUpGain，区间未在静态资源中暴露", "type": "slider x6" }
+        {
+          "name": "效果选择",
+          "range": "AI 降噪 / 压缩器 / 长距离录音 (LDR) / 仅保留语音 / 音量均匀 / 最大录音距离",
+          "type": "radio"
+        },
+        {
+          "name": "压缩器预设",
+          "range": "最大 / 默认 / 最小",
+          "type": "radio"
+        },
+        {
+          "name": "压缩器参数",
+          "range": "Compressor_Threshold / _Ratio / _KneeWidth / _AttackTime / _ReleaseTime / _MakeUpGain，区间未在静态资源中暴露",
+          "type": "slider x6"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -221,8 +391,16 @@
       "source": "Language/zh-CN/SoundEffect/XearSingFx.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "回音强度", "range": "MICECHO_Level；区间未在静态资源中暴露", "type": "slider" },
-        { "name": "开关", "range": "Enable_MICECHO（布尔）", "type": "switch" }
+        {
+          "name": "回音强度",
+          "range": "MICECHO_Level；区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "开关",
+          "range": "Enable_MICECHO（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -234,9 +412,21 @@
       "source": "Language/zh-CN/SoundEffect/XearSingFx.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "音阶", "range": "KEYSHIFT_LEVEL，默认 0；半音范围未在静态资源中暴露", "type": "slider" },
-        { "name": "升音/降音", "range": "方向控件", "type": "button pair" },
-        { "name": "开关", "range": "Enable_KEYSHIFT_GFX（布尔）", "type": "switch" }
+        {
+          "name": "音阶",
+          "range": "KEYSHIFT_LEVEL，默认 0；半音范围未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "升音/降音",
+          "range": "方向控件",
+          "type": "button pair"
+        },
+        {
+          "name": "开关",
+          "range": "Enable_KEYSHIFT_GFX（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -248,8 +438,16 @@
       "source": "Language/zh-CN/SoundEffect/XearSingFx.xaml",
       "ui": "sliders",
       "params": [
-        { "name": "人声↔无人声", "range": "VOCALCANCEL_LEVEL，默认 50；0-100 为推断，仅证到默认值", "type": "slider" },
-        { "name": "开关", "range": "Enable_VOCALCANCEL_GFX（布尔）", "type": "switch" }
+        {
+          "name": "人声↔无人声",
+          "range": "VOCALCANCEL_LEVEL，默认 50；0-100 为推断，仅证到默认值",
+          "type": "slider"
+        },
+        {
+          "name": "开关",
+          "range": "Enable_VOCALCANCEL_GFX（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -261,8 +459,16 @@
       "source": "Language/zh-CN/SoundEffect/XearMagicVoice.xaml",
       "ui": "radio",
       "params": [
-        { "name": "模式", "range": "MagicVoice_Selection：怪兽/卡通/男生/女生（0-3）", "type": "radio x4" },
-        { "name": "开关", "range": "Enable_MAGICVOICE（布尔）", "type": "switch" }
+        {
+          "name": "模式",
+          "range": "MagicVoice_Selection：怪兽/卡通/男生/女生（0-3）",
+          "type": "radio x4"
+        },
+        {
+          "name": "开关",
+          "range": "Enable_MAGICVOICE（布尔）",
+          "type": "switch"
+        }
       ],
       "impl": "apo+sdk",
       "reuse": "rewrite"
@@ -274,15 +480,40 @@
       "source": "Language/zh-CN/SoundEffect/MagicVoiceII.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "目标音色", "range": "AI_MagicVoice_TargetIndex：4 个目标（pretrain_target\\TargetVoices.json 必须正好 4 个）", "type": "radio x4" },
-        { "name": "音调调整", "range": "AI_MagicVoice_Pitch（低↔高滑块）；数值区间未在静态资源中暴露", "type": "slider" },
-        { "name": "自动音调估计", "range": "AutoF0Enable（注册表 PitchEstAll，取说话人性别默认值）", "type": "switch" },
-        { "name": "语音监听", "range": "ListenToYourVoice（布尔）", "type": "switch" },
-        { "name": "音量计", "range": "峰值表（NAudio；数值取自实时电平）", "type": "meter" },
-        { "name": "个性化语音设置", "range": "朗读固定脚本后写入 MagicVoice2Settings.ini", "type": "wizard" }
+        {
+          "name": "目标音色",
+          "range": "AI_MagicVoice_TargetIndex：4 个目标（pretrain_target\\TargetVoices.json 必须正好 4 个）",
+          "type": "radio x4"
+        },
+        {
+          "name": "音调调整",
+          "range": "AI_MagicVoice_Pitch（低↔高滑块）；数值区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "自动音调估计",
+          "range": "AutoF0Enable（注册表 PitchEstAll，取说话人性别默认值）",
+          "type": "switch"
+        },
+        {
+          "name": "语音监听",
+          "range": "ListenToYourVoice（布尔）",
+          "type": "switch"
+        },
+        {
+          "name": "音量计",
+          "range": "峰值表（NAudio；数值取自实时电平）",
+          "type": "meter"
+        },
+        {
+          "name": "个性化语音设置",
+          "range": "朗读固定脚本后写入 MagicVoice2Settings.ini",
+          "type": "wizard"
+        }
       ],
       "impl": "apo+rvc",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "head_tracking",
@@ -291,16 +522,45 @@
       "source": "Language/zh-CN/SoundEffect/HeadTracking.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "头部追踪", "range": "HeadTracking_Enable / HeadTracking_Orientation_Enable（布尔）", "type": "switch" },
-        { "name": "3D 空间音场", "range": "HeadTracking_Reverb（布尔）+ HeadTracking_RoomSize", "type": "switch" },
-        { "name": "姿态", "range": "HeadTracking_Orientation_Yaw/Pitch/Roll（HID 报文 HeadTracking,Angles）", "type": "telemetry" },
-        { "name": "检测/淡入", "range": "DetectionTime 10.0 s、FadingTime 1.0 s", "type": "config" },
-        { "name": "自动重置阈值", "range": "YawShiftThreshold 3.0°、YawPathThreshold 20.0°、AutoReset 1", "type": "config" },
-        { "name": "测试音/热键", "range": "Wav_Guitar.wav、HotKey 0（关）", "type": "config" },
-        { "name": "3D 视图", "range": "OpenTK 渲染 Models\\SM_Headphone_01_1129_1.obj", "type": "viewport" }
+        {
+          "name": "头部追踪",
+          "range": "HeadTracking_Enable / HeadTracking_Orientation_Enable（布尔）",
+          "type": "switch"
+        },
+        {
+          "name": "3D 空间音场",
+          "range": "HeadTracking_Reverb（布尔）+ HeadTracking_RoomSize",
+          "type": "switch"
+        },
+        {
+          "name": "姿态",
+          "range": "HeadTracking_Orientation_Yaw/Pitch/Roll（HID 报文 HeadTracking,Angles）",
+          "type": "telemetry"
+        },
+        {
+          "name": "检测/淡入",
+          "range": "DetectionTime 10.0 s、FadingTime 1.0 s",
+          "type": "config"
+        },
+        {
+          "name": "自动重置阈值",
+          "range": "YawShiftThreshold 3.0°、YawPathThreshold 20.0°、AutoReset 1",
+          "type": "config"
+        },
+        {
+          "name": "测试音/热键",
+          "range": "Wav_Guitar.wav、HotKey 0（关）",
+          "type": "config"
+        },
+        {
+          "name": "3D 视图",
+          "range": "OpenTK 渲染 Models\\SM_Headphone_01_1129_1.obj",
+          "type": "viewport"
+        }
       ],
       "impl": "apo+sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "led",
@@ -309,12 +569,36 @@
       "source": "Language/zh-CN/LED.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "模式", "range": "0 长亮 / 1 循环变色 / 2 呼吸 / 3 心跳", "type": "dropdown/radio x4" },
-        { "name": "颜色", "range": "ColorR/ColorG/ColorB 滑块 + Color1 默认 #fe0303", "type": "slider x3" },
-        { "name": "停留时间", "range": "DwellTime 默认 50；上限未在静态资源中暴露", "type": "config" },
-        { "name": "速度", "range": "Speed（滑块）；区间未在静态资源中暴露", "type": "slider" },
-        { "name": "插值色表", "range": "128 项（LEDColorArrayConfig.json），CmGetLedColorLerp 取色", "type": "lookup table" },
-        { "name": "设备 VID", "range": "Settings.json: LEDControlDevice_VID = 3654 (0x0E46)", "type": "config" }
+        {
+          "name": "模式",
+          "range": "0 长亮 / 1 循环变色 / 2 呼吸 / 3 心跳",
+          "type": "dropdown/radio x4"
+        },
+        {
+          "name": "颜色",
+          "range": "ColorR/ColorG/ColorB 滑块 + Color1 默认 #fe0303",
+          "type": "slider x3"
+        },
+        {
+          "name": "停留时间",
+          "range": "DwellTime 默认 50；上限未在静态资源中暴露",
+          "type": "config"
+        },
+        {
+          "name": "速度",
+          "range": "Speed（滑块）；区间未在静态资源中暴露",
+          "type": "slider"
+        },
+        {
+          "name": "插值色表",
+          "range": "128 项（LEDColorArrayConfig.json），CmGetLedColorLerp 取色",
+          "type": "lookup table"
+        },
+        {
+          "name": "设备 VID",
+          "range": "Settings.json: LEDControlDevice_VID = 3654 (0x0E46)",
+          "type": "config"
+        }
       ],
       "impl": "hid",
       "reuse": "rewrite"
@@ -326,13 +610,30 @@
       "source": "Language/zh-CN/FirmwareUpdate.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "固件文件", "range": "*.bin（另接受 *.fot）", "type": "file picker" },
-        { "name": "文件元数据", "range": "ProjectID / ModelName / FirmwareVersion / FirmwareType（缺一即拒）", "type": "validation" },
-        { "name": "电量门槛", "range": "BatteryThreshold 50（低于则要求先充电）", "type": "guard" },
-        { "name": "状态机", "range": "未知/准备中/升级中/重启中/正在完成/完成", "type": "status" }
+        {
+          "name": "固件文件",
+          "range": "*.bin（另接受 *.fot）",
+          "type": "file picker"
+        },
+        {
+          "name": "文件元数据",
+          "range": "ProjectID / ModelName / FirmwareVersion / FirmwareType（缺一即拒）",
+          "type": "validation"
+        },
+        {
+          "name": "电量门槛",
+          "range": "BatteryThreshold 50（低于则要求先充电）",
+          "type": "guard"
+        },
+        {
+          "name": "状态机",
+          "range": "未知/准备中/升级中/重启中/正在完成/完成",
+          "type": "status"
+        }
       ],
       "impl": "hid",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     },
     {
       "id": "jack_setting",
@@ -341,9 +642,21 @@
       "source": "Language/zh-CN/JackSetting.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "默认装置", "range": "单选：设为默认装置 / 设为默认通讯装置", "type": "radio" },
-        { "name": "装置格式", "range": "下拉，形如 {ch} ch, {bit} bit, {Hz}（取值由 IsFormatSupported 决定）", "type": "dropdown" },
-        { "name": "装置信息", "range": "装置名称 / 固件版本 / 硬件驱动版本 / 编解码器名称（只读）", "type": "readonly" }
+        {
+          "name": "默认装置",
+          "range": "单选：设为默认装置 / 设为默认通讯装置",
+          "type": "radio"
+        },
+        {
+          "name": "装置格式",
+          "range": "下拉，形如 {ch} ch, {bit} bit, {Hz}（取值由 IsFormatSupported 决定）",
+          "type": "dropdown"
+        },
+        {
+          "name": "装置信息",
+          "range": "装置名称 / 固件版本 / 硬件驱动版本 / 编解码器名称（只读）",
+          "type": "readonly"
+        }
       ],
       "impl": "coreaudio",
       "reuse": "reuse_public_api"
@@ -355,12 +668,36 @@
       "source": "Language/zh-CN/EndpointControl.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "音量", "range": "滑块，百分比↔dB 点击切换（VolumeLevelScalar）", "type": "slider" },
-        { "name": "平衡", "range": "左↔右滑块（Balance）", "type": "slider" },
-        { "name": "静音", "range": "复选框（MutingState）", "type": "checkbox" },
-        { "name": "峰值表", "range": "左/右两路（PeakValue，NAudio metering）", "type": "meter" },
-        { "name": "主特效开关", "range": "EffectSwitch（EffectStatus_0xVID_0xPID_<jack>.json）", "type": "checkbox" },
-        { "name": "电量", "range": "BatteryLevel + BatteryStatus/ChargingState（HID 上报）", "type": "icon" }
+        {
+          "name": "音量",
+          "range": "滑块，百分比↔dB 点击切换（VolumeLevelScalar）",
+          "type": "slider"
+        },
+        {
+          "name": "平衡",
+          "range": "左↔右滑块（Balance）",
+          "type": "slider"
+        },
+        {
+          "name": "静音",
+          "range": "复选框（MutingState）",
+          "type": "checkbox"
+        },
+        {
+          "name": "峰值表",
+          "range": "左/右两路（PeakValue，NAudio metering）",
+          "type": "meter"
+        },
+        {
+          "name": "主特效开关",
+          "range": "EffectSwitch（EffectStatus_0xVID_0xPID_<jack>.json）",
+          "type": "checkbox"
+        },
+        {
+          "name": "电量",
+          "range": "BatteryLevel + BatteryStatus/ChargingState（HID 上报）",
+          "type": "icon"
+        }
       ],
       "impl": "coreaudio",
       "reuse": "reuse_public_api"
@@ -372,8 +709,16 @@
       "source": "Language/zh-CN/EndpointList.xaml",
       "ui": "list",
       "params": [
-        { "name": "端点可见性", "range": "EndpointListShow.json（每条 0/1）", "type": "checkbox" },
-        { "name": "端点排序", "range": "EndpointListOrder.json", "type": "drag order" }
+        {
+          "name": "端点可见性",
+          "range": "EndpointListShow.json（每条 0/1）",
+          "type": "checkbox"
+        },
+        {
+          "name": "端点排序",
+          "range": "EndpointListOrder.json",
+          "type": "drag order"
+        }
       ],
       "impl": "coreaudio",
       "reuse": "reuse_public_api"
@@ -385,9 +730,21 @@
       "source": "Language/zh-CN/AutoSwitch.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "串联条目", "range": "名称 / 应用 exe 路径 / 图标（png,jpg,bmp,gif,tif,ico）/ 绑定配置文件", "type": "list + form" },
-        { "name": "存储", "range": "AutoSwitches.json", "type": "config" },
-        { "name": "触发", "range": "前台进程路径匹配后自动切换（WinEvent 监听）", "type": "runtime" }
+        {
+          "name": "串联条目",
+          "range": "名称 / 应用 exe 路径 / 图标（png,jpg,bmp,gif,tif,ico）/ 绑定配置文件",
+          "type": "list + form"
+        },
+        {
+          "name": "存储",
+          "range": "AutoSwitches.json",
+          "type": "config"
+        },
+        {
+          "name": "触发",
+          "range": "前台进程路径匹配后自动切换（WinEvent 监听）",
+          "type": "runtime"
+        }
       ],
       "impl": "ui_only",
       "reuse": "reuse_public_api"
@@ -399,9 +756,21 @@
       "source": "Language/zh-CN/GlobalProfile.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "配置名", "range": "非空且不重名（空名/重名有专用报错文案）", "type": "text" },
-        { "name": "操作", "range": "新建 / 重命名 / 删除（二次确认）/ 导入 / 导出（*.json）", "type": "button set" },
-        { "name": "模板", "range": "DefaultProfiles.json：FPS / MOBA / MMORPG；用户档 Profiles.json", "type": "preset list" }
+        {
+          "name": "配置名",
+          "range": "非空且不重名（空名/重名有专用报错文案）",
+          "type": "text"
+        },
+        {
+          "name": "操作",
+          "range": "新建 / 重命名 / 删除（二次确认）/ 导入 / 导出（*.json）",
+          "type": "button set"
+        },
+        {
+          "name": "模板",
+          "range": "DefaultProfiles.json：FPS / MOBA / MMORPG；用户档 Profiles.json",
+          "type": "preset list"
+        }
       ],
       "impl": "ui_only",
       "reuse": "reuse_public_api"
@@ -413,9 +782,21 @@
       "source": "Language/zh-CN/Information.xaml",
       "ui": "mixed",
       "params": [
-        { "name": "版本信息", "range": "UI 软件版本 / SDK 插件版本（只读）", "type": "readonly" },
-        { "name": "语言", "range": "18 个语言目录（da-DK…zh-TW），写入 Settings.json 的 Language", "type": "dropdown" },
-        { "name": "入口", "range": "官网 www.cmedia.com.tw、固件更新", "type": "button" }
+        {
+          "name": "版本信息",
+          "range": "UI 软件版本 / SDK 插件版本（只读）",
+          "type": "readonly"
+        },
+        {
+          "name": "语言",
+          "range": "18 个语言目录（da-DK…zh-TW），写入 Settings.json 的 Language",
+          "type": "dropdown"
+        },
+        {
+          "name": "入口",
+          "range": "官网 www.cmedia.com.tw、固件更新",
+          "type": "button"
+        }
       ],
       "impl": "ui_only",
       "reuse": "reuse_public_api"
@@ -427,10 +808,15 @@
       "source": "",
       "ui": "radio",
       "params": [
-        { "name": "模式", "range": "VigilanceMode 0/1/2（RadioButton_VigilanceMode_0-2）；语义未在静态资源中暴露", "type": "radio x3" }
+        {
+          "name": "模式",
+          "range": "VigilanceMode 0/1/2（RadioButton_VigilanceMode_0-2）；语义未在静态资源中暴露",
+          "type": "radio x3"
+        }
       ],
       "impl": "sdk",
-      "reuse": "not_possible"
+      "reuse": "not_possible",
+      "note": "厂商 SDK 独占：CmXearSDK 无许可证（CE_LicenseError=2），属性总线不可用；仅能经 SOMIC 存储合约面写部分参数"
     }
   ]
 }

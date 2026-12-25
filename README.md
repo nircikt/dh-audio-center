@@ -40,6 +40,10 @@ app\run-as-admin.bat
 | POST | `/api/eq` | `{"enabled":true,"bands":[0,0,1,2,3,2,1,0,-1,-1]}` |
 | POST | `/api/preset` | `{"name":"脚步"}` / `{"name":"FPS"}` |
 | POST | `/api/bypass` | `{"enabled":true}` |
+| GET | `/api/vendor` | 厂商效果存储（`Profiles.json` / `EffectStatus` / 当前档位 / 哈希） |
+| POST | `/api/vendor/prop` | `{"props":{"EqBnad1":3},"profile":"FPS"}` 写厂商参数（自动备份） |
+| POST | `/api/vendor/eq_sync` | `{"to":"vendor"}` 当前 EQ → 厂商存储 / `{"to":"apo"}` 厂商档位 → 当前 EQ |
+| POST | `/api/vendor/profile` | `{"name":"FPS"}` 切换当前档位 |
 
 ## 逆向结论（静态分析，未执行厂商安装包）
 

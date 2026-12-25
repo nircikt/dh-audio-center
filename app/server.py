@@ -10,6 +10,11 @@ import urllib.request as _urlreq
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+try:
+    import vendorstore as vs
+except Exception:  # 厂商存储不可用时不影响 APO 控制面
+    vs = None
+
 HOST, PORT = "127.0.0.1", 8737
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 PF = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -119,6 +124,27 @@ def apply_settings(mutator):
     mutator(d)
     ok, out, err = cli("set", encode(d))
     return (ok, "" if ok else (err or out or "写入失败（需要管理员权限）"))
+
+
+def vendor_eq_to_apo(values, unit=None):
+    """厂商 EqBnad 整数 -> APO eq 原始值。unit 由 APO 当前刻度决定（默认启发式）。"""
+    vals = [int(round(float(v))) for v in values][:10]
+    while len(vals) < 10:
+        vals.append(0)
+    if unit is None:
+        unit = 100.0 if any(abs(v) > 6 for v in vals) else 1.0
+    return unit, [round(v * unit, 2) for v in vals]
+
+
+def apo_eq_to_vendor(bands):
+    """APO eq 归一化分贝 -> 厂商 EqBnad 整数（厂商档位用 ±6..±10 的整数刻度）。"""
+    out = []
+    for b in bands[:10]:
+        v = int(round(float(b)))
+        out.append(max(-12, min(12, v)))
+    while len(out) < 10:
+        out.append(0)
+    return out
 
 
 def eq_unit():
@@ -308,6 +334,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_driver())
         if p == "/api/catalog":
             return self._json(api_catalog())
+        if p == "/api/vendor":
+            return self._json(vs.read_all() if vs else {"available": False, "error": "vendorstore 未加载"})
         return self._static(p)
 
     def do_POST(self):
@@ -346,6 +374,44 @@ class Handler(BaseHTTPRequestHandler):
                 u = eq_unit()
                 ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[round(x * u, 2) for x in pr["eq"]])
                 ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
+            elif p == "/api/vendor/prop":
+                if not vs:
+                    return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
+                props = b.get("props") or {}
+                r = vs.set_props(props, live_only=bool(b.get("live_only", True)),
+                                 profile=b.get("profile") or None, tag="dh-api")
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/vendor/eq_sync":
+                if not vs:
+                    return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
+                dest = b.get("to", "vendor")
+                if dest == "vendor":
+                    st = get_status_raw() or {}
+                    raw = [float(x) for x in ((st.get("eq") or {}).get("bands") or [0] * 10)][:10]
+                    u = eq_unit()
+                    vals = apo_eq_to_vendor([x / u for x in raw])
+                    props = {"Equalizer10Bands": 1 if any(vals) else 0}
+                    props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
+                    r = vs.set_props(props, live_only=bool(b.get("live_only", True)),
+                                     profile=b.get("profile") or None, tag="dh-eqsync")
+                    r["eqbnad"] = vals
+                    return self._json(r, 200 if r.get("ok") else 400)
+                name = b.get("profile") or vs.active_profile() or "Default"
+                prof = vs.profile_eq(name)
+                if prof is None:
+                    return self._json({"ok": False, "error": "未知档位 %s" % name}, 400)
+                if not prof.get("equalizer10bands") and not any(prof["eqbnad"]):
+                    return self._json({"ok": False, "error": "该档位 EQ 全为 0，无需写入", "profile": name}, 400)
+                unit = eq_unit()  # 沿用 APO 当前刻度，避免单位错配
+                _, raw = vendor_eq_to_apo(prof["eqbnad"], unit=unit)
+                ok, out, err = cli("eq", 1, *raw)
+                return self._json({"ok": ok, "error": "" if ok else (err or out or "写入失败（需要管理员权限）"),
+                                   "profile": name, "eqbnad": prof["eqbnad"], "apo_raw": raw, "unit": unit})
+            elif p == "/api/vendor/profile":
+                if not vs:
+                    return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
+                r = vs.set_active_profile(str(b.get("name", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
             else:
                 return self._json({"ok": False, "error": "not found"}, 404)
             return self._json({"ok": ok, "error": None if ok else msg, "status": api_status()})

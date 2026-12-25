@@ -279,6 +279,23 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .sync-note { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 10px; }
 .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
+/* ---------- 厂商效果存储 ---------- */
+.vs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.vs-card { padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--panel-raised); }
+.vs-label { display: block; color: var(--faint); font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+.vs-value { display: block; margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--text); }
+.vs-chip { display: inline-flex; align-items: center; gap: 5px; margin: 3px 6px 0 0; padding: 2px 7px; border: 1px solid var(--border-soft); border-radius: 9999px; font-size: 11px; color: var(--muted); background: #fff; }
+.vs-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 10px; margin-top: 14px; }
+.vs-bar { display: flex; flex-direction: column; gap: 5px; }
+.vs-bar-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 10px; color: var(--faint); }
+.vs-bar-val { font-weight: 600; color: var(--text); }
+.vs-bar-track { height: 6px; border-radius: 9999px; background: var(--bg-sunken); overflow: hidden; }
+.vs-bar-fill { height: 100%; border-radius: 9999px; background: var(--accent); }
+.vs-bar-fill.neg { background: var(--accent-soft); border: 1px solid rgba(var(--accent-rgb), .45); }
+.vs-actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.vs-select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); font-size: 13px; font-family: inherit; }
+.vs-note { margin: 12px 0 0; color: var(--faint); font-size: 10px; }
+
 /* ---------- 关于 / 信息卡 ---------- */
 .about-hero { display: flex; align-items: center; gap: 20px; padding: 26px 28px; }
 .about-logo { width: 52px; height: 52px; flex: none; display: grid; place-items: center; color: var(--accent); border: 1px solid rgba(var(--accent-rgb), .35); border-radius: 14px; background: var(--accent-soft); }
@@ -498,6 +515,23 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           <article class="panel">
             <div class="panel-head"><div><h2>模块矩阵</h2><p>rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
             <div class="panel-body"><div class="spec-grid" id="catModules"></div></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2>厂商效果存储</h2><p>读写厂商程序与 APO 之间的活合约面 <span class="mono">C:\ProgramData\SOMIC\DAILING</span>，写入前自动备份。</p></div><span class="badge" id="vsBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="vs-grid">
+                <div class="vs-card"><span class="vs-label">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
+                <div class="vs-card"><span class="vs-label">端点文件</span><span class="vs-value mono" id="vsFiles">—</span></div>
+                <div class="vs-card"><span class="vs-label">写入备份</span><span class="vs-value" id="vsBackups">—</span></div>
+              </div>
+              <div class="vs-bars" id="vsBars"><div class="loader-row">读取中…</div></div>
+              <div class="vs-actions">
+                <select class="vs-select" id="vsProfile" aria-label="目标档位"></select>
+                <button class="button" id="vsWrite" type="button"><svg class="icon"><use href="#i-arrow"></use></svg>当前 EQ → 厂商存储</button>
+                <button class="btn btn-ghost" id="vsApply" type="button">厂商档位 → 当前 EQ</button>
+              </div>
+              <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
+            </div>
           </article>
         </section>
         <!-- 关于 -->
@@ -901,6 +935,7 @@ function init() {
       const $ = (s) => document.querySelector(s);
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const badgeOf = (r) => (r === "rewrite" ? "本应用重写" : r === "reuse_public_api" ? "复用公开接口" : "厂商 SDK 独占");
+      const EQ_LABEL = ["63Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "6k", "8k", "16k"];
 
       async function applyPreset(name) {
         const msg = $("#catMsg");
@@ -946,9 +981,79 @@ function init() {
         }
       }
 
+      // 厂商效果存储：/api/vendor 读取，/api/vendor/eq_sync 双向同步
+      const vsBars = $("#vsBars");
+      const vsRenderBars = (vals) => {
+        vsBars.innerHTML = vals.map((v, i) => {
+          const frac = Math.min(12, Math.abs(v)) / 12;
+          return `<div class="vs-bar">
+            <div class="vs-bar-top"><span>${EQ_LABEL[i]}</span><span class="vs-bar-val">${v > 0 ? "+" + v : v}</span></div>
+            <div class="vs-bar-track"><div class="vs-bar-fill" style="width:${(frac * 100).toFixed(1)}%"></div></div>
+          </div>`;
+        }).join("");
+        document.querySelectorAll("#vsBars .vs-bar-fill").forEach((el, i) => { if (vals[i] < 0) el.classList.add("neg"); });
+      };
+
+      async function loadVendor() {
+        const badge = $("#vsBadge");
+        try {
+          const j = await (await fetch("/api/vendor")).json();
+          if (!j.available) {
+            badge.textContent = "未检测到";
+            vsBars.innerHTML = '<div class="loader-row">未检测到厂商存储目录</div>';
+            $("#vsMsg").textContent = "GET /api/vendor · " + (j.error || j.root || "不可用");
+            return;
+          }
+          const live = (j.effect_status || []).find((x) => /Headphone/i.test(x.file));
+          const props = (live && live.data && live.data.Properties) || {};
+          const vals = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => parseInt(props["EqBnad" + i], 10) || 0);
+          vsRenderBars(vals);
+          $("#vsCurrent").textContent = j.settings && j.settings.CurrentProfileName ? j.settings.CurrentProfileName : "—";
+          $("#vsFiles").textContent = (j.effect_status || []).length + " 个端点";
+          $("#vsBackups").textContent = j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) + "…" : "—";
+          const sel = $("#vsProfile");
+          const cur = j.settings && j.settings.CurrentProfileName ? j.settings.CurrentProfileName : "";
+          const names = (j.profiles || []).map((x) => x.name).filter(Boolean);
+          if (sel.options.length !== names.length + 1) {
+            sel.innerHTML = '<option value="">不写入档位</option>' + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+          }
+          sel.value = cur && names.includes(cur) ? cur : "";
+          badge.textContent = vals.some((v) => v) ? "已写入 EQ" : "空存储";
+          $("#vsMsg").textContent = "GET /api/vendor · 哈希 " + (j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) : "—");
+        } catch (e) {
+          badge.textContent = "读取失败";
+          $("#vsMsg").textContent = String(e.message || e);
+        }
+      }
+
+      async function vsSync(to) {
+        const msg = $("#vsMsg");
+        msg.textContent = "正在同步（" + (to === "vendor" ? "当前 EQ → 厂商存储" : "厂商档位 → 当前 EQ") + "）…";
+        const body = to === "vendor" ? { to, live_only: true, profile: $("#vsProfile").value || null } : { to, profile: $("#vsProfile").value || undefined };
+        try {
+          const r = await fetch("/api/vendor/eq_sync", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(body) });
+          const j = await r.json();
+          if (!r.ok || !j.ok) { msg.textContent = "失败：" + (j.error || "未知错误"); return; }
+          msg.textContent = to === "vendor"
+            ? "已写入 EqBnad：" + (j.eqbnad || []).join(" ") + " · 备份 " + (j.backups || []).length + " 份"
+            : "已应用档位 EQ（原始值 " + (j.apo_raw || []).join(" ") + "）";
+          loadVendor(); loadCatalog();
+        } catch (e) {
+          msg.textContent = "请求失败：" + e.message;
+        }
+      }
+
+      $("#vsWrite")?.addEventListener("click", () => vsSync("vendor"));
+      $("#vsApply")?.addEventListener("click", () => vsSync("apo"));
+      $("#vsRefresh")?.addEventListener("click", loadVendor);
+
       $("#catRefresh")?.addEventListener("click", loadCatalog);
       loadCatalog();
-      setInterval(() => { if (!document.hidden && $("#view-catalog") && !$("#view-catalog").hidden) loadCatalog(); }, 15000);
+      loadVendor();
+      setInterval(() => {
+        if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
+        loadCatalog(); loadVendor();
+      }, 15000);
     })();
   </script>
 </body>
