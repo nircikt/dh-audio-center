@@ -44,6 +44,8 @@ app\run-as-admin.bat
 | POST | `/api/vendor/prop` | `{"props":{"EqBnad1":3},"profile":"FPS"}` 写厂商参数（自动备份） |
 | POST | `/api/vendor/eq_sync` | `{"to":"vendor"}` 当前 EQ → 厂商存储 / `{"to":"apo"}` 厂商档位 → 当前 EQ |
 | POST | `/api/vendor/profile` | `{"name":"FPS"}` 切换当前档位 |
+| GET | `/api/modules` | 15 个效果模块规格 + 当前生效值 |
+| POST | `/api/module` | `{"id":"smart_volume","values":{"XearSmartVolume":1,"XearSmartVolume_Level":55},"profile":"FPS"}` |
 
 ## 逆向结论（静态分析，未执行厂商安装包）
 

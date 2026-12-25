@@ -279,6 +279,21 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .sync-note { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 10px; }
 .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
+/* ---------- 效果模块 ---------- */
+.mod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.mod-card { border: 1px solid var(--border-soft); border-radius: 14px; background: var(--panel-raised); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; transition: border-color .16s ease, box-shadow .16s ease; }
+.mod-card.is-on { border-color: rgba(var(--accent-rgb), .45); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .08); }
+.mod-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mod-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.mod-controls { display: flex; flex-direction: column; gap: 8px; }
+.mod-row { display: grid; grid-template-columns: 1fr 86px; align-items: center; gap: 10px; }
+.mod-key { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: inherit; color: var(--text); background: #fff; }
+.mod-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.mod-foot { display: flex; justify-content: flex-end; }
+.mod-write { padding: 6px 14px; border: 1px solid var(--border); border-radius: 9999px; background: #fff; color: var(--text); font-size: 12px; cursor: pointer; }
+.mod-write:hover { background: var(--accent-soft); border-color: rgba(var(--accent-rgb), .4); }
+
 /* ---------- 厂商效果存储 ---------- */
 .vs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .vs-card { padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--panel-raised); }
@@ -503,7 +518,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           <div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1>参数库</h1><p>从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
             <button class="button" id="catRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
           <article class="panel">
-            <div class="panel-head"><div><h2>场景档位</h2><p>「应用」= 把该档位的 10 段 EQ 写入当前耳机端点（需要管理员）。</p></div><span class="badge" id="catBadge">读取中</span></div>
+            <div class="panel-head"><div><h2>场景档位</h2><p>「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge">读取中</span></div>
             <div class="panel-body">
               <div class="table-scroll"><table class="device-table">
                 <thead><tr><th>档位</th><th>EQ（30Hz→16kHz）</th><th>虚拟扬声器</th><th>环绕扩增</th><th>操作</th></tr></thead>
@@ -522,7 +537,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
               <div class="vs-grid">
                 <div class="vs-card"><span class="vs-label">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
                 <div class="vs-card"><span class="vs-label">端点文件</span><span class="vs-value mono" id="vsFiles">—</span></div>
-                <div class="vs-card"><span class="vs-label">写入备份</span><span class="vs-value" id="vsBackups">—</span></div>
+                <div class="vs-card"><span class="vs-label">Profiles 哈希</span><span class="vs-value mono" id="vsBackups">—</span></div>
               </div>
               <div class="vs-bars" id="vsBars"><div class="loader-row">读取中…</div></div>
               <div class="vs-actions">
@@ -531,6 +546,13 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
                 <button class="btn btn-ghost" id="vsApply" type="button">厂商档位 → 当前 EQ</button>
               </div>
               <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2>效果模块</h2><p>15 个可重写模块直接写厂商存储（自动备份）；LED 走 HID，未列入。</p></div><span class="badge" id="modBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="mod-grid" id="modGrid"><div class="loader-row">读取中…</div></div>
+              <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
         </section>
@@ -981,6 +1003,76 @@ function init() {
         }
       }
 
+      // 效果模块：/api/modules 读取，/api/module 写入
+      const modGrid = $("#modGrid");
+      const modValue = (c, v) => {
+        if (c.type === "switch") return v ? "1" : "0";
+        return v === null || v === undefined ? "" : String(v);
+      };
+      const modControl = (c, v) => {
+        if (c.type === "switch") {
+          return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
+            <label class="mod-switch"><input type="checkbox" data-k="${esc(c.key)}" ${v ? "checked" : ""}> 开</label></div>`;
+        }
+        return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
+          <input class="mod-input" type="number" data-k="${esc(c.key)}" min="${c.min}" max="${c.max}" value="${esc(modValue(c, v))}"></div>`;
+      };
+
+      async function loadModules() {
+        const badge = $("#modBadge");
+        try {
+          const j = await (await fetch("/api/modules")).json();
+          const mods = j.modules || [];
+          modGrid.innerHTML = mods.map((m) => `
+            <div class="mod-card" data-mod="${esc(m.id)}">
+              <div class="mod-head"><span class="mod-name">${esc(m.name)}</span>
+                <span class="badge">${m.scope === "capture" ? "录音" : "播放"}</span></div>
+              <div class="mod-controls">${m.controls.map((c) => modControl(c, m.values[c.key])).join("")}</div>
+              <div class="mod-foot"><button class="mod-write" type="button" data-write="${esc(m.id)}">写入</button></div>
+            </div>`).join("");
+          modGrid.querySelectorAll("[data-write]").forEach((btn) => {
+            btn.addEventListener("click", () => writeModule(btn.dataset.write, btn));
+          });
+          modGrid.querySelectorAll(".mod-card").forEach((card) => {
+            const sw = card.querySelector('input[type="checkbox"]');
+            const paint = () => card.classList.toggle("is-on", !!(sw && sw.checked));
+            if (sw) { sw.addEventListener("change", paint); paint(); }
+          });
+          badge.textContent = mods.length + " 个模块";
+          $("#modMsg").textContent = "GET /api/modules · 当前档位 " + (j.profile || "—");
+        } catch (e) {
+          badge.textContent = "读取失败";
+          modGrid.innerHTML = '<div class="loader-row">读取失败</div>';
+          $("#modMsg").textContent = String(e.message || e);
+        }
+      }
+
+      async function writeModule(mid, btn) {
+        const card = btn.closest(".mod-card");
+        const values = {};
+        card.querySelectorAll("[data-k]").forEach((el) => {
+          values[el.dataset.k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.value;
+        });
+        btn.disabled = true;
+        const msg = $("#modMsg");
+        msg.textContent = "正在写入 " + mid + " …";
+        try {
+          const r = await fetch("/api/module", {
+            method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ id: mid, values, live_only: true, profile: $("#vsProfile").value || null })
+          });
+          const j = await r.json();
+          msg.textContent = j.ok
+            ? "已写入 " + mid + "：" + Object.entries(j.props || {}).map(([k, v]) => k + "=" + v).join(", ")
+            : "失败：" + (j.error || "未知错误");
+          if (j.ok) loadVendor();
+        } catch (e) {
+          msg.textContent = "请求失败：" + e.message;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
       // 厂商效果存储：/api/vendor 读取，/api/vendor/eq_sync 双向同步
       const vsBars = $("#vsBars");
       const vsRenderBars = (vals) => {
@@ -1008,7 +1100,7 @@ function init() {
           const props = (live && live.data && live.data.Properties) || {};
           const vals = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => parseInt(props["EqBnad" + i], 10) || 0);
           vsRenderBars(vals);
-          $("#vsCurrent").textContent = j.settings && j.settings.CurrentProfileName ? j.settings.CurrentProfileName : "—";
+          $("#vsCurrent").textContent = j.effective_profile || (j.settings && j.settings.CurrentProfileName) || "—";
           $("#vsFiles").textContent = (j.effect_status || []).length + " 个端点";
           $("#vsBackups").textContent = j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) + "…" : "—";
           const sel = $("#vsProfile");
@@ -1018,7 +1110,7 @@ function init() {
             sel.innerHTML = '<option value="">不写入档位</option>' + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
           }
           sel.value = cur && names.includes(cur) ? cur : "";
-          badge.textContent = vals.some((v) => v) ? "已写入 EQ" : "空存储";
+          badge.textContent = (j.effective_profile || "—") + " · " + (vals.some((v) => v) ? "EQ 已写入" : "EQ 空");
           $("#vsMsg").textContent = "GET /api/vendor · 哈希 " + (j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) : "—");
         } catch (e) {
           badge.textContent = "读取失败";
@@ -1050,9 +1142,10 @@ function init() {
       $("#catRefresh")?.addEventListener("click", loadCatalog);
       loadCatalog();
       loadVendor();
+      loadModules();
       setInterval(() => {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
-        loadCatalog(); loadVendor();
+        loadCatalog(); loadVendor(); loadModules();
       }, 15000);
     })();
   </script>

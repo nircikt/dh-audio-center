@@ -186,6 +186,135 @@ def load_vendor(name):
         return []
 
 
+# ---------- 效果模块规格（rewrite 模块 -> 厂商存储键） ----------
+# 范围标注：证到的写实值，未证到的写"保守刻度"并在 UI 标注。switch = 0/1。
+MODULE_SPEC = [
+    {"id": "vss", "name": "7.1 虚拟音箱位移", "scope": "playback", "controls": [
+        {"key": "SpeakerShifter", "label": "虚拟音箱", "type": "switch"},
+        {"key": "LF_ANGLE", "label": "LF 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "RF_ANGLE", "label": "RF 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "LS_ANGLE", "label": "LS 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "RS_ANGLE", "label": "RS 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "LB_ANGLE", "label": "LB 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "RB_ANGLE", "label": "RB 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "C_ANGLE", "label": "C 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "LFE_ANGLE", "label": "LFE 角度", "type": "int", "min": -180, "max": 180},
+    ]},
+    {"id": "environment", "name": "环境仿真音效", "scope": "playback", "controls": [
+        {"key": "EnvironmentEffects", "label": "环境音效", "type": "switch"},
+        {"key": "EnvironmentEffects_Mode", "label": "环境预设(0-27)", "type": "int", "min": 0, "max": 27},
+        {"key": "EnvironmentEffects_Room", "label": "房间大小", "type": "int", "min": 0, "max": 2},
+    ]},
+    {"id": "surround_headphone", "name": "Xear 7.1 环绕", "scope": "playback", "controls": [
+        {"key": "XearSurroundHeadphone", "label": "环绕", "type": "switch"},
+        {"key": "XearSurroundHeadphone_Mode", "label": "模式", "type": "int", "min": 0, "max": 1},
+        {"key": "XearSurroundHeadphone_Room", "label": "房间大小", "type": "int", "min": 0, "max": 2},
+    ]},
+    {"id": "smart_volume", "name": "智能音量", "scope": "playback", "controls": [
+        {"key": "XearSmartVolume", "label": "智能音量", "type": "switch"},
+        {"key": "XearSmartVolume_Level", "label": "等级", "type": "int", "min": 0, "max": 100},
+        {"key": "XearSmartVolume_Mode", "label": "模式", "type": "int", "min": 0, "max": 1},
+    ]},
+    {"id": "voice_clarity", "name": "人声清晰化", "scope": "playback", "controls": [
+        {"key": "XearVoiceClarity", "label": "人声清晰化", "type": "switch"},
+        {"key": "XearVoiceClarity_Level", "label": "等级", "type": "int", "min": 0, "max": 10},
+        {"key": "XearVoiceClarity_NSLevel", "label": "噪音抑制", "type": "int", "min": 0, "max": 10},
+    ]},
+    {"id": "audio_brilliant", "name": "音频明亮化", "scope": "playback", "controls": [
+        {"key": "XearAudioBrilliant", "label": "明亮化", "type": "switch"},
+        {"key": "XearAudioBrilliant_Level", "label": "等级", "type": "int", "min": 0, "max": 10},
+    ]},
+    {"id": "dynamic_bass", "name": "动态低频", "scope": "playback", "controls": [
+        {"key": "XearDynamicBass", "label": "动态低频", "type": "switch"},
+        {"key": "XearDynamicBass_Level", "label": "等级", "type": "int", "min": 0, "max": 10},
+        {"key": "XearDynamicBass_Freq", "label": "截取频率(Hz)", "type": "int", "min": 50, "max": 500},
+    ]},
+    {"id": "miceq", "name": "麦克风均衡器", "scope": "capture", "controls": [
+        {"key": "Equalizer10Bands", "label": "麦克风 EQ 开关", "type": "switch"},
+        {"key": "EqBnad1", "label": "63Hz", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad2", "label": "125Hz", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad3", "label": "250Hz", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad4", "label": "500Hz", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad5", "label": "1k", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad6", "label": "2k", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad7", "label": "4k", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad8", "label": "6k", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad9", "label": "8k", "type": "int", "min": -12, "max": 12},
+        {"key": "EqBnad10", "label": "16k", "type": "int", "min": -12, "max": 12},
+    ]},
+    {"id": "noise_reduction", "name": "麦克风降噪", "scope": "capture", "controls": [
+        {"key": "NoiseReduction", "label": "降噪", "type": "switch"},
+        {"key": "NoiseReduction_Level", "label": "强度", "type": "int", "min": 0, "max": 30},
+    ]},
+    {"id": "hd_noise_reduction", "name": "HD 降噪", "scope": "capture", "controls": [
+        {"key": "HDNoiseReduction", "label": "HD 降噪", "type": "switch"},
+    ]},
+    {"id": "recording_effect", "name": "麦克风录音特效", "scope": "capture", "controls": [
+        {"key": "Compressor", "label": "压缩器", "type": "switch"},
+        {"key": "NoiseGate", "label": "噪声门", "type": "switch"},
+        {"key": "LDR", "label": "长距离录音", "type": "switch"},
+    ]},
+    {"id": "singfx_echo", "name": "Xear SingFX 回音", "scope": "capture", "controls": [
+        {"key": "XearSingFX_Echo", "label": "回音", "type": "switch"},
+        {"key": "XearSingFX_Echo_Level", "label": "强度", "type": "int", "min": 0, "max": 100},
+    ]},
+    {"id": "singfx_keyshifting", "name": "Xear SingFX 音阶", "scope": "capture", "controls": [
+        {"key": "XearSingFX_KeyShifting", "label": "音阶升降", "type": "switch"},
+        {"key": "XearSingFX_KeyShifting_Level", "label": "半音", "type": "int", "min": -12, "max": 12},
+    ]},
+    {"id": "singfx_vocalfading", "name": "Xear SingFX 原音消除", "scope": "capture", "controls": [
+        {"key": "XearSingFX_VocalFading", "label": "原音消除", "type": "switch"},
+        {"key": "XearSingFX_VocalFading_Level", "label": "人声↔无人声", "type": "int", "min": 0, "max": 100},
+    ]},
+    {"id": "xear_magic_voice", "name": "Xear 魔幻音效", "scope": "capture", "controls": [
+        {"key": "XearSingFX_MagicVoice", "label": "魔幻音效", "type": "switch"},
+        {"key": "XearSingFX_MagicVoice_Mode", "label": "模式", "type": "int", "min": 0, "max": 3},
+    ]},
+]
+
+
+def module_lookup(mid):
+    return next((m for m in MODULE_SPEC if m["id"] == mid), None)
+
+
+def api_modules():
+    """返回模块规格 + 当前档位值 + 当前生效值。"""
+    cur = vs.active_profile() or "Default"
+    prof = None
+    try:
+        allp = vs.read_all()["profiles"]
+        prof = next((p for p in allp if p["name"] == cur), None)
+        if prof is None:
+            prof = next((p for p in allp if p["name"] == "Default"), None)
+            cur = "Default" if prof else cur
+    except Exception:
+        prof = None
+    live, live_mic = {}, {}
+    try:
+        for es in vs.read_all().get("effect_status", []):
+            props = es["data"].get("Properties", {}) or {}
+            if "Headphone" in es["file"]:
+                live.update(props)
+            else:
+                live_mic.update(props)
+    except Exception:
+        pass
+    out = []
+    for m in MODULE_SPEC:
+        vals = {}
+        for c in m["controls"]:
+            eff = live_mic if m["scope"] == "capture" else live
+            if prof is None:
+                v = eff.get(c["key"])
+            else:
+                src = prof["capture"] if m["scope"] == "capture" else prof["playback"]
+                v = eff.get(c["key"], src.get(c["key"]))
+            vals[c["key"]] = v
+        out.append({"id": m["id"], "name": m["name"], "scope": m["scope"],
+                    "controls": m["controls"], "values": vals})
+    return {"profile": cur, "modules": out}
+
+
 def api_catalog():
     """返回 30 个模块的实现矩阵 + 厂商 3 套场景档位 + 12 组 EQ 预设。"""
     docs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "features.json")
@@ -336,6 +465,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_catalog())
         if p == "/api/vendor":
             return self._json(vs.read_all() if vs else {"available": False, "error": "vendorstore 未加载"})
+        if p == "/api/modules":
+            return self._json(api_modules())
         return self._static(p)
 
     def do_POST(self):
@@ -374,6 +505,15 @@ class Handler(BaseHTTPRequestHandler):
                 u = eq_unit()
                 ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[round(x * u, 2) for x in pr["eq"]])
                 ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
+                # 厂商档位：同时写 SOMIC 存储，非管理员也能让厂商 APO 生效
+                if vs and name in {p["name"] for p in api_catalog()["vendor_profiles"]}:
+                    vals = [max(-12, min(12, int(round(float(x))))) for x in pr["eq"]]
+                    props = {"Equalizer10Bands": 1 if any(vals) else 0}
+                    props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
+                    vr = vs.set_props(props, live_only=True, profile=None, tag="dh-preset", scope="playback")
+                    if vr.get("ok"):
+                        ok = True
+                        msg = "已同步厂商存储" + (" · APO 写入失败（需管理员）" if not ok3 else "")
             elif p == "/api/vendor/prop":
                 if not vs:
                     return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
@@ -393,7 +533,8 @@ class Handler(BaseHTTPRequestHandler):
                     props = {"Equalizer10Bands": 1 if any(vals) else 0}
                     props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
                     r = vs.set_props(props, live_only=bool(b.get("live_only", True)),
-                                     profile=b.get("profile") or None, tag="dh-eqsync")
+                                     profile=b.get("profile") or None, tag="dh-eqsync",
+                                     scope="playback")
                     r["eqbnad"] = vals
                     return self._json(r, 200 if r.get("ok") else 400)
                 name = b.get("profile") or vs.active_profile() or "Default"
@@ -407,6 +548,30 @@ class Handler(BaseHTTPRequestHandler):
                 ok, out, err = cli("eq", 1, *raw)
                 return self._json({"ok": ok, "error": "" if ok else (err or out or "写入失败（需要管理员权限）"),
                                    "profile": name, "eqbnad": prof["eqbnad"], "apo_raw": raw, "unit": unit})
+            elif p == "/api/module":
+                if not vs:
+                    return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
+                m = module_lookup(str(b.get("id", "")))
+                if not m:
+                    return self._json({"ok": False, "error": "未知模块"}, 400)
+                values = b.get("values") or {}
+                allowed = {c["key"] for c in m["controls"]}
+                props = {}
+                for k, v in values.items():
+                    if k not in allowed:
+                        continue
+                    try:
+                        props[k] = int(round(float(v)))
+                    except Exception:
+                        continue
+                if not props:
+                    return self._json({"ok": False, "error": "没有可写参数"}, 400)
+                r = vs.set_props(props, live_only=bool(b.get("live_only", True)),
+                                 profile=b.get("profile") or None, tag="dh-mod-" + m["id"],
+                                 scope=m["scope"])
+                r["module"] = m["id"]
+                r["props"] = props
+                return self._json(r, 200 if r.get("ok") else 400)
             elif p == "/api/vendor/profile":
                 if not vs:
                     return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)

@@ -88,6 +88,9 @@ def read_all():
         res["settings_error"] = str(e)
     res["hashes"] = {"Profiles.json": sha256(_path("Profiles.json")),
                      "Settings.json": sha256(_path("Settings.json"))}
+    names = [p.get("name") for p in res.get("profiles", [])]
+    cur = (res.get("settings") or {}).get("CurrentProfileName", "")
+    res["effective_profile"] = cur if cur in names else ("Default" if "Default" in names else "")
     return res
 
 
@@ -103,29 +106,43 @@ def active_profile():
         return ""
 
 
-def set_props(props, live_only=True, profile=None, tag="dh"):
+def set_props(props, live_only=True, profile=None, tag="dh", scope=None):
     """写效果属性。live_only=True 只写 EffectStatus（当前设备已生效）；
-    profile 给定档位名时，同时把属性写进该档位的播放/录音参数。"""
+    profile 给定档位名时，同时把属性写进该档位的播放/录音参数。
+    scope="playback" 只写耳机端点，scope="capture" 只写麦克风端点，None 写两者。"""
     backups = backup(tag)
     written = []
     if live_only:
         for p in _glob("EffectStatus", "*.json"):
+            name = os.path.basename(p)
+            is_mic = "Microphone" in name
+            if scope == "playback" and is_mic:
+                continue
+            if scope == "capture" and not is_mic:
+                continue
             data = _load(p)
             props_map = data.setdefault("Properties", {})
             props_map.update(props)
             _dump(p, data)
-            written.append(os.path.basename(p))
+            written.append(name)
     if profile:
         prof = _load(_path("Profiles.json"))
         hit = next((x for x in prof if x.get("ProfileName") == profile), None)
         if hit is None:
             return {"ok": False, "error": "未知档位 %s" % profile, "backups": backups}
         tpl = hit["Templates"][0]
+        pb, cap = tpl.get("PlaybackProperties", {}), tpl.get("CaptureProperties", {})
         for k, v in props.items():
-            if k in tpl.get("PlaybackProperties", {}):
-                tpl["PlaybackProperties"][k] = v
-            elif k in tpl.get("CaptureProperties", {}):
-                tpl["CaptureProperties"][k] = v
+            if scope == "capture":
+                if k in cap:
+                    cap[k] = v
+            elif scope == "playback":
+                if k in pb:
+                    pb[k] = v
+            elif k in pb:
+                pb[k] = v
+            elif k in cap:
+                cap[k] = v
         _dump(_path("Profiles.json"), prof)
         written.append("Profiles.json:" + profile)
     return {"ok": True, "written": written, "backups": backups,

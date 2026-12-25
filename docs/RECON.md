@@ -277,3 +277,37 @@ innoextract 1.9（支持到 6.0.5）报 `Unexpected setup loader revision: 2`。
 **双向同步**：`POST /api/vendor/eq_sync` 支持 `to=vendor`（当前 APO EQ → EqBnad）与 `to=apo`
 （厂商档位 EqBnad → APO EQ）。单位换算沿用 APO 当前 `raw_unit`（实测 100 倍刻度），避免单位错配。
 APO 写操作（`/api/eq`、`/api/gain`）需管理员权限，非管理员下 APO 返回 `{"error":5,"instances":[]}`。
+
+## 10. 效果模块映射层（15 个 rewrite 模块 → 厂商存储键）
+
+在 `server.py` 建立 `MODULE_SPEC`：每个 rewrite 模块声明 `scope`（playback / capture）与控件
+（键名、类型、范围），由 `/api/modules` 返回规格 + 当前生效值，`/api/module` 按模块写入。
+
+| 模块 | scope | 键 |
+|---|---|---|
+| vss 7.1 虚拟音箱位移 | playback | `SpeakerShifter`、`{LF,RF,LS,RS,LB,RB,C,LFE}_ANGLE` |
+| environment 环境仿真 | playback | `EnvironmentEffects`、`_Mode`(0-27)、`_Room` |
+| surround_headphone Xear 7.1 环绕 | playback | `XearSurroundHeadphone`、`_Mode`、`_Room` |
+| smart_volume 智能音量 | playback | `XearSmartVolume`、`_Level`、`_Mode` |
+| voice_clarity 人声清晰化 | playback | `XearVoiceClarity`、`_Level`、`_NSLevel` |
+| audio_brilliant 音频明亮化 | playback | `XearAudioBrilliant`、`_Level` |
+| dynamic_bass 动态低频 | playback | `XearDynamicBass`、`_Level`、`_Freq` |
+| miceq 麦克风均衡器 | capture | `Equalizer10Bands`、`EqBnad1..10` |
+| noise_reduction 麦克风降噪 | capture | `NoiseReduction`、`_Level` |
+| hd_noise_reduction HD 降噪 | capture | `HDNoiseReduction` |
+| recording_effect 录音特效 | capture | `Compressor`、`NoiseGate`、`LDR` |
+| singfx_echo 回音 | capture | `XearSingFX_Echo`、`_Level` |
+| singfx_keyshifting 音阶 | capture | `XearSingFX_KeyShifting`、`_Level` |
+| singfx_vocalfading 原音消除 | capture | `XearSingFX_VocalFading`、`_Level` |
+| xear_magic_voice 魔幻音效 | capture | `XearSingFX_MagicVoice`、`_Mode` |
+
+**端点隔离（实测）**：`scope=playback` 只写 `EffectStatus_*_Headphone.json` 与档位 `PlaybackProperties`；
+`scope=capture` 只写 `EffectStatus_*_Microphone.json` 与 `CaptureProperties`。
+早期版本把 playback 键同时写进麦克风端点，已修正并复测（麦克风 `EqBnad3=4` 时播放侧保持 `-6`）。
+
+**免管理员生效**：`/api/preset` 应用厂商档位时，除尝试写 APO 外，同步把 `EqBnad1..10` +
+`Equalizer10Bands` 写入 SOMIC 存储 → 厂商 APO 读取同一合约面，非管理员也能听到变化（实测 FPS 档写入后
+EffectStatus 回读 EqBnad 全段与 `DefaultProfiles.json` 一致）。
+
+**范围标注**：证到的写实测值（角度 ±180、智能音量 0-100、环境预设 0-27 等），未证到的按保守刻度并在
+UI 标"未证"；不编造厂商真实上下限。
