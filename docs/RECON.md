@@ -199,3 +199,39 @@ $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{98
 报 `Unexpected setup loader revision: 2` / `Could not determine setup data version` → 静态解包受阻。
 替代取证：本机 `dailing_hub` 进程在运行（窗口 `DAILING HUB`），可直接对已安装目录做同样分析。
 
+### HUB 1.0.20 已安装目录实测（`D:\DAILING HUB`）
+
+`dailing_hub_setup_latest.exe` 解包受阻，但新版已装在本机，静态取证直接对安装目录做：
+
+- **技术栈**：Flutter AOT（`data\app.so` 20,595,592 bytes）+ WebView2 外壳（`flutter_windows.dll`、
+  `flutter_inappwebview_windows_plugin.dll`、`WebView2Loader.dll`）+ `cnativeapi.dll`（621 个导出，原生能力封装）。
+- **UI 不是本地资源**：`app.so` 里没有中文字符串（Dart 字符串为单字节 latin1），界面从
+  `https://www.dailing.top` 的 Vue SPA 加载（`dailing.html` + `chunk.js`），本地只剩模型、插件与逻辑。
+- **本地推理**：`onnxruntime.dll`（17.8 MB）+ `sherpa-onnx-c-api.dll`（4.6 MB），
+  ASR 模型从 `https://cs-zhub-oss.oss-cn-shenzhen.aliyuncs.com/exes/models/x-asr-480ms-zh-en-punct-int8-...`
+  拉取并缓存到 `ota_models`。
+- **配套插件**：`hid4flutter_plugin.dll` + `hidapi.dll`、`libdongle.dll` / `lib_dongle_bridge.dll`、
+  `audioplayers_windows_plugin.dll`、`record_windows_plugin.dll`、`connectivity_plus_plugin.dll`、
+  `cs_protocol_plugin.dll`、`tray_manager_plugin.dll`、`pdfium.dll`、`dotlottie_player.dll`、`url_launcher_windows_plugin.dll`。
+- **静态提取到的新版功能名（`app.so` 标识符）**：
+
+  | 分类 | 标识符 |
+  |---|---|
+  | EQ | `advanced_eq_graph`、`eq_tab_button`、`EqBandDto`、`EqBandData`、`EqCurveChart`、`EqGraphPainter`、`EqViewMode`、`ai_eq_state`、`ai_eq_bloc`、`set_eq_preset`、`local_eq_preset_storage`、`EqUserConfigDto`、`EqCategoryDto`、`eq_community`、`dock_eq_config`、`eqSel`、`eqBands`、`app_slider` |
+  | ANC / 空间 | `AncMode`、`AncModeSegment`、`spatialAudio`、`AudioSurroundModeNext`、`AudioBassBoostToggle`、`AudioTrebleUp`、`AudioTrebleDown`、`AudioFaderRear` |
+  | 音效/录音 | `AudioPage`、`AudioPageState`、`AudioCardAnchorLayout`、`audioplayers`、`record_windows_plugin`、`AudioInterruptionMode`、`Voice`、`noiseSuppress` |
+  | 灯光 / 电池 / 外观 | `lighting_settings_view`、`LedMode`、`ledSpeed`、`ledColor`、`AmbientLightingEnabled`、`battery_image`、`batteryIcon`、`theme_settings`、`theme_settings_event` |
+  | 加密狗 / 固件 / 场景 | `dongle`、`DongleFfi`、`DongleDeviceInfo`、`DongleFw`、`DongleEvent`、`Firmware`、`FirmwareUpdatePrompt`、`home_mode`、`release_mode`、`ota_models` |
+  | AI 语音 | `asr_service`、`AsrService`、`AsrModelManager`、`LocalAsrService`、`SherpaOnnxOfflineSpeakerDiarization*`、`SherpaOnnxOfflineTts*`、`SherpaOnnxOnlineSpeechDenoiser*`、`SherpaOnnxVoiceActivityDetector*`、`SherpaOnnxKeywordSpotter*`、`SherpaOnnxCreateAudioTagging` |
+  | 设置与存储 | `FeatureConfig`、`sampleRate`、`micMuted`、`mic_event`、`onMicVolumeChanged`、`audio_settings`、`debug_logging_settings`、`micrografx` |
+
+- **结论**：新版把「厂商 SDK 独占」的那 8 项做成了原生能力（ANC 模式、空间音频、AI EQ、头追、固件、灯光），
+  但实现依赖 `app.so` + WebView2 + onnx/sherpa 模型，无法在轻量前端里复刻；
+  本项目保持「复用已装驱动 + 自写控制面」边界，这些项标注为调用厂商 SDK。
+
+### 安装包仍不可静态解包
+
+两个安装包（`DAILINGCENTER.exe` 15.3 MB、`dailing_hub_setup_latest.exe` 31.9 MB）都是 Inno Setup 6.4.3，
+innoextract 1.9（支持到 6.0.5）报 `Unexpected setup loader revision: 2`。
+可用替代：直接分析已安装目录（旧版 `D:\DAILING`、新版 `D:\DAILING HUB`），已覆盖本文档全部内容。
+
