@@ -46,6 +46,7 @@ app\run-as-admin.bat
 | POST | `/api/vendor/profile` | `{"name":"FPS"}` 切换当前档位 |
 | GET | `/api/modules` | 15 个效果模块规格 + 当前生效值 |
 | POST | `/api/module` | `{"id":"smart_volume","values":{"XearSmartVolume":1,"XearSmartVolume_Level":55},"profile":"FPS"}` |
+| GET | `/api/led` | LED 色表只读预览（128 项 + VID + 4 模式） |
 
 ## 桌面外壳（Tauri 2，可选）
 

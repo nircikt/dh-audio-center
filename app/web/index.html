@@ -440,6 +440,22 @@ h2 { font-size: 15px; font-weight: 600; }
 /* ---------- 参数库 ---------- */
 .spec-grid .spec-grid { grid-template-columns: 1fr; gap: 4px; }
 
+/* ---------- LED 灯效色表（只读预览） ---------- */
+.led-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.led-swatch {
+  display: block; aspect-ratio: 1 / 1; border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xs); background-clip: padding-box;
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.led-swatch:hover { transform: scale(1.28); border-color: var(--text); box-shadow: 0 8px 20px -10px rgba(20, 24, 32, .55); position: relative; z-index: 2; }
+.led-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.led-mode-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+  border-radius: var(--radius-sm); background: #f2f2f4; color: var(--faint); font-size: 11px;
+}
+.led-mode-chip b { color: var(--text); font-weight: 600; }
+.led-mode-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+
 /* ---------- Toast ---------- */
 .toast-stack { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: grid; gap: 10px; }
 .toast {
@@ -664,6 +680,14 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="panel-body">
               <div class="mod-grid" id="modGrid"><div class="loader-row">读取中…</div></div>
               <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2>LED 灯效色表</h2><p>厂商插值色表 <span class="mono">LEDColorArrayConfig.json</span>，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</p></div><span class="badge" id="ledBadge">128 色 · 只读</span></div>
+            <div class="panel-body">
+              <div class="led-grid" id="ledGrid"><div class="loader-row">读取中…</div></div>
+              <div class="led-modes" id="ledModes"></div>
+              <p class="sync-note" id="ledMsg">GET /api/led · 只读预览 · 实际下发需厂商 HID 报文</p>
             </div>
           </article>
         </section>
@@ -1248,6 +1272,33 @@ function init() {
         }
       }
 
+      // LED 灯效色表：/api/led 只读预览（下发需厂商 HID，本应用不持有该协议）
+      async function loadLed() {
+        const badge = $("#ledBadge");
+        const grid = $("#ledGrid");
+        const msg = $("#ledMsg");
+        try {
+          const j = await (await fetch("/api/led")).json();
+          const colors = j.colors || [];
+          if (!j.available || !colors.length) {
+            badge.textContent = "不可用";
+            grid.innerHTML = '<div class="loader-row">' + esc(j.error || "未找到 LEDColorArrayConfig.json") + "</div>";
+            msg.textContent = "GET /api/led · " + (j.error || "不可用");
+            return;
+          }
+          grid.innerHTML = colors.map((c, i) =>
+            `<span class="led-swatch" style="background:${esc(c)}" title="索引 ${i} · ${esc(c)}"></span>`).join("");
+          $("#ledModes").innerHTML = (j.modes || []).map((m) =>
+            `<span class="led-mode-chip"><span class="led-mode-dot"></span><b>${esc(m.name)}</b><span class="mono">${m.id}</span></span>`).join("");
+          badge.textContent = colors.length + " 色 · 只读";
+          msg.textContent = "GET /api/led · 只读预览 · 实际下发需厂商 HID 报文" + (j.vid ? " · VID " + j.vid : "");
+        } catch (e) {
+          badge.textContent = "读取失败";
+          grid.innerHTML = '<div class="loader-row">读取失败</div>';
+          msg.textContent = "GET /api/led · " + e.message;
+        }
+      }
+
       $("#vsWrite")?.addEventListener("click", () => vsSync("vendor"));
       $("#vsApply")?.addEventListener("click", () => vsSync("apo"));
       $("#vsRefresh")?.addEventListener("click", loadVendor);
@@ -1256,9 +1307,10 @@ function init() {
       loadCatalog();
       loadVendor();
       loadModules();
+      loadLed();
       setInterval(() => {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
-        loadCatalog(); loadVendor(); loadModules();
+        loadCatalog(); loadVendor(); loadModules(); loadLed();
       }, 15000);
     })();
   </script>

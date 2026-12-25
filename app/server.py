@@ -417,6 +417,40 @@ def api_driver():
                          "date": r.get("releaseDate"), "url": r.get("downloadUrl")} for r in rows]}
 
 
+LED_MODES = [
+    {"id": 0, "name": "长亮"},
+    {"id": 1, "name": "循环变色"},
+    {"id": 2, "name": "呼吸"},
+    {"id": 3, "name": "心跳"},
+]
+
+
+def api_led():
+    """只读：LEDColorArrayConfig.json 的 128 项插值色表 + Settings.json 的 LED 设备 VID。
+
+    实际下发走厂商 HID 报文（ledKeys / LedMode），本应用不持有该协议，故只做预览。
+    """
+    out = {"available": False, "colors": [], "vid": None, "modes": LED_MODES}
+    try:
+        cfg = load_vendor("LEDColorArrayConfig.json")
+        raw = cfg.get("ColorArray") if isinstance(cfg, dict) else None
+        if not raw:
+            out["error"] = "LEDColorArrayConfig.json 缺少 ColorArray"
+            return out
+        out["colors"] = [str(c) for c in raw]
+        out["available"] = True
+    except Exception as e:
+        out["error"] = str(e)
+        return out
+    try:
+        st = load_vendor("Settings.json")
+        if isinstance(st, dict):
+            out["vid"] = st.get("LEDControlDevice_VID")
+    except Exception as e:
+        out["error"] = str(e)
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
 
@@ -473,6 +507,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(vs.read_all() if vs else {"available": False, "error": "vendorstore 未加载"})
         if p == "/api/modules":
             return self._json(api_modules())
+        if p == "/api/led":
+            return self._json(api_led())
         return self._static(p)
 
     def do_POST(self):

@@ -11,7 +11,7 @@ src-tauri/
 ├─ build.rs              tauri-build
 ├─ tauri.conf.json       窗口 1280×860、浅色主题、把 ../app/web 作为前端
 ├─ capabilities/default.json  默认能力集（core + shell）
-├─ icons/                32/128/256 PNG + icon.ico（占位纯色，可替换）
+├─ icons/                32/128/256/512 PNG + 多尺寸 icon.ico（脚本生成，见下）
 └─ src/
    ├─ main.rs            入口
    └─ lib.rs             启动/退出时托管 Python 后端子进程 + backend_status 命令
@@ -67,4 +67,7 @@ pyinstaller --onefile --name dh-server server.py
   或保留 `run-as-admin.bat` 由用户提权。
 - `tauri.conf.json` 的 `resources` 用通配符收集 `app/data/**`，构建前确认
   `app/data/vendor/` 里的厂商 JSON 已就位（仓库内已含）。
-- 图标是纯色占位，发布前替换为正式图标（512×512 PNG 即可，`cargo tauri icon` 自动生成全套）。
+- 图标由 `work/make_icons.py` 生成（BOSE 风格：#15171a 圆角底 + 白色耳机声波），
+  可用 `python work/make_icons.py` 重新生成。全套为 `32x32.png` / `128x128.png` /
+  `128x128@2x.png`（256）/ `icon.png`（512）/ `icon.ico`（16·32·48·64·128·256 六个条目），
+  全部 RGBA、圆角外 alpha=0。修改配色或图形后重跑脚本即可覆盖，无需 Rust 工具链。

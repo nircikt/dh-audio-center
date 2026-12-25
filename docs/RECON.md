@@ -339,3 +339,18 @@ spectral_apo_runtime models | init | status | set PACKED
 `eq` 返回 `{"error":0,"eq_revision":N}`，每次写入 revision 递增，可用于确认实际落盘。
 测试后已用整数调用把 EQ 恢复为原始 `[0,0,100,0,0,0,0,0,-100,0]`（即归一化 `[0,0,1,0,0,0,0,0,-1,0]`），
 `gain=75.0`、`bypass=true`、`settings=232619282` 与测试前一致。
+
+## 12. LED 灯效色表（只读预览，不含 HID 下发）
+
+`app/data/vendor/LEDColorArrayConfig.json` 只有一个键 `ColorArray`，共 **128 项** `#rrggbb`，
+是从 `#c80a00` 起按色相匀速插值的 RGB 环（红→黄→绿→青→蓝→紫→品红→红）。
+`app/data/vendor/Settings.json` 记录 `LEDControlDevice_VID = "3654"`（0x0E46）。
+
+模式枚举来自 features.json 的 led 模块：`0 长亮 / 1 循环变色 / 2 呼吸 / 3 心跳`。
+
+**边界**：实际下发走厂商 HID 报文（`ledKeys`、`LedMode`、`DwellTime`、`Speed`、`CmGetLedColorLerp`），
+本应用不持有该报文协议，因此 `GET /api/led` 只做**只读预览**：`available` / `colors[128]` /
+`vid` / `modes`，UI 明确标注「只读 · 实际下发需厂商 HID 报文」。
+
+**实测**：`available=True count=128 vid=3654 modes=4`；色表末 4 项在厂商配置里本身就是
+`#c80000`（数据如此，不是渲染重复）；UI 128 格 hover 显示 `索引 N · #rrggbb`。
