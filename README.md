@@ -1,0 +1,68 @@
+# DH Audio Center
+
+戴灵（DaiLing）G3 耳机驱动的**轻量控制面**：单进程本地服务 + 单页 UI，不打包厂商驱动、不注入游戏进程，只通过 Windows 音频链路（SpectralAudio APO / 端点枚举）改参数。
+
+面向三角洲这类 FPS 的脚步声、方位感与响度平衡，也提供红队模式配色与场景预设。
+
+## 现状
+
+| 项 | 值 |
+|---|---|
+| 后端 | Python 3.13 标准库 `http.server`，`127.0.0.1:8737` |
+| 前端 | 单文件 `app/web/index.html`（深色主题，参考 xiaohei-ui 的层级与密度） |
+| 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
+| 覆盖 | 厂商 30 个模块：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK |
+| 数据 | 厂商 `EQPreset.json`（12 组）、`DefaultProfiles.json`（FPS/MOBA/MMORPG）、LED/头追配置 |
+
+## 运行
+
+```bat
+rem 普通权限：只读（状态、设备、参数库）
+app\run.bat
+rem 管理员：可写入 EQ / 增益 / DRC
+app\run-as-admin.bat
+```
+
+浏览器打开 <http://127.0.0.1:8737/>。
+
+## API
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/status` | 增益、DRC、EQ、回调统计 |
+| GET | `/api/devices` | WASAPI 输出端点（采样率 / 声道 / 是否默认） |
+| GET | `/api/presets` | 内置预设 |
+| GET | `/api/driver` | 本机驱动版本 vs 官网最新（按 `releaseDate`） |
+| GET | `/api/catalog` | 30 模块矩阵 + 厂商 3 档位 + 12 组 EQ |
+| POST | `/api/gain` | `{"percent":75}` |
+| POST | `/api/drc` | `{"enabled":true,"mode":1}` |
+| POST | `/api/eq` | `{"enabled":true,"bands":[0,0,1,2,3,2,1,0,-1,-1]}` |
+| POST | `/api/preset` | `{"name":"脚步"}` / `{"name":"FPS"}` |
+| POST | `/api/bypass` | `{"enabled":true}` |
+
+## 逆向结论（静态分析，未执行厂商安装包）
+
+- 官网驱动接口 `https://api.dailing.top/front/driverSoftware/list` 返回 2 条：`DAILINGCENTER.exe`（1.0.0.5 / 15.3 MB）与 `dailing_hub_setup_latest.exe`（`DaiLing HUB驱动` / 31.9 MB，2026-10-12）。
+- `driverVersion` 是占位符（`public-ip-*`），不能比大小，只能按 `releaseDate` 排序。
+- 旧版安装在 `D:\DAILING`：.NET WinForms + `CmXearSDK.dll`（15 个导出）+ `CmApoIce.dll`（5 个 APO）+ `DAILING.sys`。
+- 控制总线是**字符串属性**：`CmXearInit` / `CmGetProperty` / `CmSetProperty`（x64，属性名宽字符串）。
+  已提取 273 个属性键，例如 `Enable_MAGICVOICE`、`VIRTUALBASS_Mode`、`RFX_ENVIRONMENT`、
+  `HeadTracking_OrientationYaw`、`MultiChannelEQ_LF`、`AI_MagicVoice_Pitch`、`MicEQ_PreGain`。
+- 效果参数以 `Configs\*.json` 落盘：`EQPreset.json`、`EQ2Preset.json`（含 Freq/Q/FilterType）、
+  `DefaultProfiles.json`（FPS/MOBA/MMORPG 全套播放/录音参数）、`HeadTracking.json`、`LEDColorArrayConfig.json`。
+
+## 边界
+
+- 不分发厂商 DLL/驱动/APO 二进制，仓库只含配置文件与自写代码。
+- 不注入游戏进程、不读游戏内存、不模拟输入。
+- 8 个只能走厂商 SDK 的模块（Xear 7.1 环绕、环绕扩增、AI 降噪播放/录音、魔幻音效 II、3D 头追、固件更新、警戒模式）在 UI 中标注为「厂商 SDK 独占」。
+
+## 目录
+
+```text
+app/            本地服务 + 单页 UI + 厂商配置数据
+docs/           RECON.md（逆向记录）、FEATURES.md / features.json（30 模块矩阵）、ARCHITECTURE.md
+scripts/        辅助脚本
+```
+
+MIT License.

@@ -1,0 +1,5 @@
+{
+  "DisableMainGuide": 1,
+  "HideAppWhenNoDeviceDetected": 1,
+  "LEDControlDevice_VID": "3654"
+}

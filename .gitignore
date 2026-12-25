@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.log
+*.err
+srv.log
+srv.err
+venv/

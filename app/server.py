@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+DH Audio Center · 本地后端
+只做三件事：读 SpectralAudio APO 运行时状态、写它的参数、枚举 Windows 输出端点 + 官网驱动版本比对。
+不注入游戏进程、不读写游戏内存、不分发第三方驱动/APO 二进制。
+"""
+import json, os, re, subprocess, glob, time, sys
+import urllib.request as _urlreq
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+HOST, PORT = "127.0.0.1", 8737
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+PF = os.environ.get("ProgramFiles", r"C:\Program Files")
+PROGRAMDATA = os.environ.get("ProgramData", r"C:\ProgramData")
+DRIVER_API = "https://api.dailing.top/front/driverSoftware/list"
+
+
+def find_install_dir():
+    for p in sorted(glob.glob(os.path.join(PF, "SpectralAudio", "*"))):
+        if os.path.isfile(os.path.join(p, "spectral_apo_runtime.exe")):
+            return p
+    return None
+
+
+INSTALL_DIR = find_install_dir()
+
+
+def cli(*args, timeout=15):
+    if not INSTALL_DIR:
+        return False, "", "未找到 SpectralAudio 安装目录"
+    exe = os.path.join(INSTALL_DIR, "spectral_apo_runtime.exe")
+    try:
+        r = subprocess.run([exe, *map(str, args)], capture_output=True, timeout=timeout)
+        return (r.returncode == 0), r.stdout.decode("utf-8", "replace").strip(), r.stderr.decode("utf-8", "replace").strip()
+    except Exception as e:
+        return False, "", str(e)
+
+
+# ---------- settings 位域（与 SpectralAudio-Panel.ps1 一致，实测 100%=97538 / 75%=89538） ----------
+def decode(word):
+    w = int(word) & 0xFFFFFFFF
+    return {
+        "game": (w & 3) | ((w >> 13) & 4),
+        "level": ((w >> 2) & 3) | ((w >> 14) & 4),
+        "bypass": bool((w >> 4) & 1),
+        "gain": (w >> 5) & 1023,
+        "strength10": 1000 if not ((w >> 27) & 1) else (((w >> 17) & 1023) | ((w >> 18) & 1024)),
+    }
+
+
+def encode(d):
+    g, lv = int(d["game"]), int(d["level"])
+    w = (g & 3) | ((g & 4) << 13) | ((lv & 3) << 2) | ((lv & 4) << 14)
+    if d.get("bypass"):
+        w |= 1 << 4
+    w |= (int(d["gain"]) & 1023) << 5
+    s10 = int(d.get("strength10", 1000))
+    if s10 != 1000:
+        w |= ((s10 & 1023) << 17) | ((s10 & 1024) << 18) | (1 << 27)
+    return w & 0xFFFFFFFF
+
+
+def get_status_raw():
+    ok, out, err = cli("status")
+    if not ok or not out:
+        return None
+    try:
+        return json.loads(out)
+    except Exception:
+        return None
+
+
+def read_install_meta():
+    try:
+        with open(os.path.join(PROGRAMDATA, "SpectralAudio", "install.json"), encoding="utf-8-sig") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def live_instance(st):
+    inst = [i for i in st.get("instances", []) if i.get("frames")]
+    return max(inst, key=lambda i: i.get("frames", 0)) if inst else {}
+
+
+def api_status():
+    st = get_status_raw()
+    meta = read_install_meta()
+    if not st or st.get("error"):
+        return {"connected": False, "device": meta.get("endpoint_name", ""), "rate": 48000, "channels": 2,
+                "gain": 100.0, "bypass": False, "drc": {"enabled": False, "mode": 0},
+                "eq": {"enabled": False, "bands": [0] * 10, "raw_unit": 1.0},
+                "stats": {"callbacks": 0, "faults": 0, "max_callback_us": 0}}
+    d = decode(st.get("settings", 0))
+    li = live_instance(st)
+    eq = st.get("eq", {}) or {}
+    raw_bands = [float(x) for x in (eq.get("bands") or [0] * 10)][:10]
+    unit = 100.0 if any(abs(b) > 6 for b in raw_bands) else 1.0
+    bands = [round(b / unit, 2) for b in raw_bands]
+    while len(bands) < 10:
+        bands.append(0.0)
+    return {"connected": True, "device": meta.get("endpoint_name", ""),
+            "rate": li.get("rate") or 48000, "channels": li.get("channels") or 2,
+            "gain": round(d["strength10"] / 10.0, 1), "bypass": d["bypass"],
+            "drc": {"enabled": bool((st.get("drc") or {}).get("enabled")), "mode": int((st.get("drc") or {}).get("mode") or 0)},
+            "eq": {"enabled": bool(eq.get("enabled")), "bands": bands, "raw_unit": unit},
+            "stats": {"callbacks": li.get("callbacks", 0), "faults": li.get("faults", 0),
+                      "max_callback_us": li.get("max_callback_us", 0)},
+            "settings": st.get("settings")}
+
+
+def apply_settings(mutator):
+    st = get_status_raw()
+    if not st:
+        return False, "读取状态失败"
+    d = decode(st.get("settings", 0))
+    mutator(d)
+    ok, out, err = cli("set", encode(d))
+    return (ok, "" if ok else (err or out or "写入失败（需要管理员权限）"))
+
+
+def eq_unit():
+    st = get_status_raw() or {}
+    raw = [float(x) for x in ((st.get("eq") or {}).get("bands") or [0] * 10)]
+    return 100.0 if any(abs(b) > 6 for b in raw) else 1.0
+
+
+PRESETS = {
+    "均衡": {"gain": 100, "drc": [False, 0], "eq": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "eq_enabled": False},
+    "脚步": {"gain": 120, "drc": [False, 0], "eq": [0, 0, 1, 2, 2, 1, 0, -1, -1, 0], "eq_enabled": True},
+    "夜间": {"gain": 80, "drc": [True, 1], "eq": [0, 0, 0, 0, 0, 0, 0, -2, -2, -1], "eq_enabled": True},
+    "红队": {"gain": 150, "drc": [True, 3], "eq": [1, 2, 2, 1, 0, 0, 1, -1, -2, -2], "eq_enabled": True},
+    "7.1定位": {"gain": 120, "drc": [False, 0], "eq": [0, 0, 1, 2, 3, 2, 1, 0, -1, -1], "eq_enabled": True},
+}
+
+
+def api_devices():
+    if not INSTALL_DIR:
+        return []
+    exe = os.path.join(INSTALL_DIR, "spectral_apo_measure.exe")
+    try:
+        r = subprocess.run([exe, "--list"], capture_output=True, timeout=20)
+        txt = r.stdout.decode("utf-8", "replace")
+        start = txt.find("[")
+        return json.loads(txt[start:]) if start >= 0 else []
+    except Exception:
+        return []
+
+
+# ---------- 厂商参数库（从 D:\DAILING\UI\Configs 静态提取，仅数据） ----------
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "vendor")
+
+
+def load_vendor(name):
+    try:
+        with open(os.path.join(DATA_DIR, name), encoding="utf-8-sig") as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def api_catalog():
+    """返回 30 个模块的实现矩阵 + 厂商 3 套场景档位 + 12 组 EQ 预设。"""
+    docs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "features.json")
+    mods = []
+    try:
+        with open(os.path.normpath(docs), encoding="utf-8") as f:
+            mods = json.load(f).get("modules", [])
+    except Exception:
+        pass
+    profiles = []
+    for p in load_vendor("DefaultProfiles.json"):
+        tpl = (p.get("Templates") or [{}])[0]
+        pb = tpl.get("PlaybackProperties") or {}
+        profiles.append({
+            "name": p.get("ProfileName"),
+            "eq": [pb.get("EqBnad%d" % i, 0) for i in range(1, 11)],
+            "eq_enabled": bool(pb.get("Equalizer10Bands")),
+            "shifter": bool(pb.get("SpeakerShifter")),
+            "surroundmax": bool(pb.get("SurroundMax")),
+            "brilliant": [pb.get("XearAudioBrilliant"), pb.get("XearAudioBrilliant_Level")],
+            "dynamic_bass": [pb.get("XearDynamicBass"), pb.get("XearDynamicBass_Level"), pb.get("XearDynamicBass_Freq")],
+            "angles": {k: pb.get(k) for k in ("LF_ANGLE", "RF_ANGLE", "C_ANGLE", "LS_ANGLE", "RS_ANGLE", "LB_ANGLE", "RB_ANGLE")},
+        })
+    return {
+        "modules": [{"id": m.get("id"), "name": m.get("name_zh") or m.get("id"),
+                     "source": m.get("source"), "impl": m.get("impl"), "reuse": m.get("reuse"),
+                     "params": m.get("params")} for m in mods],
+        "vendor_profiles": profiles,
+        "vendor_eq": load_vendor("EQ2Preset.json"),
+        "counts": {k: sum(1 for m in mods if m.get("reuse") == k)
+                   for k in ("rewrite", "reuse_public_api", "not_possible")},
+    }
+
+
+# ---------- 官网驱动列表 ----------
+_driver_cache = {"ts": 0, "data": None}
+
+
+def fetch_driver_list(max_age=6 * 3600):
+    if _driver_cache["data"] and time.time() - _driver_cache["ts"] < max_age:
+        return _driver_cache["data"]
+    try:
+        req = _urlreq.Request(DRIVER_API, headers={"User-Agent": "DHAudioCenter/0.1"})
+        with _urlreq.urlopen(req, timeout=12) as r:
+            rows = json.loads(r.read().decode("utf-8", "replace")).get("rows") or []
+        _driver_cache.update(ts=time.time(), data=rows)
+        return rows
+    except Exception:
+        return _driver_cache["data"] or []
+
+
+def installed_driver():
+    import winreg
+    roots = [r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+             r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"]
+    best = {}
+    for root in roots:
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, root) as k:
+                for i in range(winreg.QueryInfoKey(k)[0]):
+                    try:
+                        with winreg.OpenKey(k, winreg.EnumKey(k, i)) as sub:
+                            dn = str(winreg.QueryValueEx(sub, "DisplayName")[0])
+                            if "DAILING" not in dn.upper():
+                                continue
+                            item = {"name": dn}
+                            for f in ("DisplayVersion", "InstallLocation", "InstallDate"):
+                                try:
+                                    item[f] = winreg.QueryValueEx(sub, f)[0]
+                                except Exception:
+                                    pass
+                            if "version" not in best:
+                                best = {"name": dn, "version": item.get("DisplayVersion", ""),
+                                        "location": item.get("InstallLocation", ""),
+                                        "install_date": str(item.get("InstallDate", ""))}
+                    except Exception:
+                        continue
+        except Exception:
+            continue
+    return best
+
+
+def api_driver():
+    """官网 driverVersion 是占位符（如 1.0.20.1），不可比大小：按 releaseDate 取最新。"""
+    local = installed_driver()
+    rows = sorted(fetch_driver_list(), key=lambda r: str(r.get("releaseDate") or ""))
+    latest = rows[-1] if rows else None
+    rel = str((latest or {}).get("releaseDate") or "").replace("-", "")
+    ins = str(local.get("install_date") or "")
+    newer = bool(rel and ins and rel > ins)
+    return {"installed": local, "latest": latest, "update_available": newer,
+            "catalog": [{"name": r.get("driverName"), "version": r.get("driverVersion"),
+                         "size_mb": round((r.get("fileSize") or 0) / 1048576, 1),
+                         "date": r.get("releaseDate"), "url": r.get("downloadUrl")} for r in rows]}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "DHAudioCenter/0.1"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _json(self, obj, code=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _static(self, path):
+        if path in ("/", ""):
+            path = "/index.html"
+        fp = os.path.normpath(os.path.join(WEB_DIR, path.lstrip("/")))
+        if not fp.startswith(WEB_DIR) or not os.path.isfile(fp):
+            self.send_error(404)
+            return
+        ctype = ("text/html; charset=utf-8" if fp.endswith(".html") else
+                 "application/javascript" if fp.endswith(".js") else
+                 "text/css" if fp.endswith(".css") else "application/octet-stream")
+        data = open(fp, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if not n:
+            return {}
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            return {}
+
+    def do_GET(self):
+        p = urlparse(self.path).path
+        if p == "/api/status":
+            return self._json(api_status())
+        if p == "/api/devices":
+            return self._json(api_devices())
+        if p == "/api/presets":
+            return self._json(PRESETS)
+        if p == "/api/driver":
+            return self._json(api_driver())
+        if p == "/api/catalog":
+            return self._json(api_catalog())
+        return self._static(p)
+
+    def do_POST(self):
+        p = urlparse(self.path).path
+        b = self._body()
+        try:
+            if p == "/api/gain":
+                pct = max(0, min(200, float(b.get("percent", 100))))
+                ok, msg = apply_settings(lambda d: d.update(strength10=int(round(pct * 10))))
+            elif p == "/api/bypass":
+                en = bool(b.get("enabled"))
+                ok, msg = apply_settings(lambda d: d.update(bypass=en))
+            elif p == "/api/drc":
+                ok, out, err = cli("drc", 1 if b.get("enabled") else 0, max(0, min(4, int(b.get("mode", 0)))))
+                msg = "" if ok else (err or out)
+            elif p == "/api/eq":
+                bands = [max(-6, min(6, float(x))) for x in (b.get("bands") or [0] * 10)][:10]
+                while len(bands) < 10:
+                    bands.append(0.0)
+                u = eq_unit()
+                ok, out, err = cli("eq", 1 if b.get("enabled") else 0, *[round(x * u, 2) for x in bands])
+                msg = "" if ok else (err or out)
+            elif p == "/api/preset":
+                name = b.get("name", "")
+                pr = PRESETS.get(name)
+                if not pr:
+                    # 厂商场景档（FPS/MOBA/MMORPG）：EQ 来自厂商 DefaultProfiles.json
+                    vp = next((x for x in api_catalog()["vendor_profiles"] if x["name"] == name), None)
+                    if not vp:
+                        return self._json({"ok": False, "error": "未知预设"}, 400)
+                    pr = {"gain": 120 if vp["shifter"] else 100, "drc": [False, 0],
+                          "eq": [max(-15, min(15, int(x))) for x in vp["eq"]],
+                          "eq_enabled": bool(vp["eq_enabled"])}
+                ok1, m1 = apply_settings(lambda d: d.update(strength10=int(pr["gain"] * 10)))
+                ok2, o2, e2 = cli("drc", 1 if pr["drc"][0] else 0, pr["drc"][1])
+                u = eq_unit()
+                ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[round(x * u, 2) for x in pr["eq"]])
+                ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
+            else:
+                return self._json({"ok": False, "error": "not found"}, 404)
+            return self._json({"ok": ok, "error": None if ok else msg, "status": api_status()})
+        except Exception as e:
+            return self._json({"ok": False, "error": str(e)}, 500)
+
+
+def main():
+    print(f"[dh] http://{HOST}:{PORT}  install={INSTALL_DIR}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
