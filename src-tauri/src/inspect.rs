@@ -441,7 +441,6 @@ pub fn asr_status() -> Value {
             "library_supplied": supplied,
             "library_path": if lib_path.is_empty() { Value::Null } else { Value::String(lib_path.clone()) },
             "loaded": false,
-            "note": loader_note,
         },
         "tts": {"ready": false, "note": "未发现本地 TTS 模型；TTS 保持 hub_only"},
         "reasons": reasons,

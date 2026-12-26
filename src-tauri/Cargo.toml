@@ -1,6 +1,6 @@
 [package]
 name = "dh-audio-center"
-version = "0.4.0"
+version = "0.4.1"
 description = "DH Audio Center — 戴灵耳机声音增强控制台"
 authors = ["dh-audio-center contributors"]
 edition = "2021"
@@ -18,6 +18,8 @@ path = "src/main.rs"
 [[bin]]
 name = "api-smoke"
 path = "src/bin/api-smoke.rs"
+# 开发自测工具，不打进安装包：只有 `cargo build --features smoke --bin api-smoke` 才构建。
+required-features = ["smoke"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -54,6 +56,7 @@ windows = { version = "0.62", features = [
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 console = []
+smoke = []
 
 [profile.release]
 codegen-units = 1

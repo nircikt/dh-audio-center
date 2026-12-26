@@ -20,7 +20,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::ffi::{c_void, OsStr};
 use std::os::windows::ffi::OsStrExt;
 use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 use windows::core::{GUID, PWSTR};
@@ -106,7 +106,7 @@ const POLICY_ALLOWED: &[&str] = &[
     "HidD_GetFeature(rid=237)",
 ];
 const POLICY_EXCLUDED: &[&str] = &[
-    "WriteFile(except COL02 rid=2 battery query)",
+    "WriteFile",
     "HidD_SetFeature",
     "HidD_SetOutputReport",
     "DeviceIoControl",
@@ -130,12 +130,61 @@ static FEATURE_CACHE: Mutex<FeatureCache> = Mutex::new(FeatureCache {
     last: None,
 });
 
+/// `hid_status.now_local()` 等价物：本地时间 + 毫秒 + 时区偏移，例如
+/// `2026-12-27T02:20:34.504+08:00`（对应 Python `datetime.now().astimezone()
+/// .isoformat(timespec="milliseconds")`）。
 fn now_local() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    format!("{}Z", millis_iso(secs * 1000))
+    use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
+    use windows::Win32::System::Time::{
+        FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime,
+    };
+    windows::core::link!("kernel32.dll" "system" fn GetSystemTimeAsFileTime(lpfiletime: *mut FILETIME));
+
+    fn ft_u64(ft: FILETIME) -> u64 {
+        ((ft.dwHighDateTime as u64) << 32) | ft.dwLowDateTime as u64
+    }
+
+    let mut ft = FILETIME::default();
+    unsafe { GetSystemTimeAsFileTime(&mut ft) };
+    let mut utc = SYSTEMTIME::default();
+    if unsafe { FileTimeToSystemTime(&ft, &mut utc) }.is_err() {
+        return format!("{}Z", millis_iso(ft_u64(ft) / 10_000));
+    }
+    let mut local = SYSTEMTIME::default();
+    if unsafe { SystemTimeToTzSpecificLocalTime(None, &utc, &mut local) }.is_err() {
+        return format!("{}Z", millis_iso(ft_u64(ft) / 10_000));
+    }
+    let mut lft = FILETIME::default();
+    if unsafe { SystemTimeToFileTime(&local, &mut lft) }.is_err() {
+        return format!("{}Z", millis_iso(ft_u64(ft) / 10_000));
+    }
+    // SYSTEMTIME 只有秒精度：用「秒对齐」的 UTC 一起换算，避免出现 +07:59 这种截断偏移。
+    let mut uft = FILETIME::default();
+    let _ = unsafe { SystemTimeToFileTime(&utc, &mut uft) };
+    // FILETIME 单位是 100 ns：1 分钟 = 60 * 10^7 = 600_000_000
+    let offset_min = (ft_u64(lft) as i64 - ft_u64(uft) as i64) / 600_000_000;
+    let millis = (ft_u64(ft) / 10_000) % 1000;
+    let sign = if offset_min < 0 { '-' } else { '+' };
+    let abs = offset_min.abs();
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}{}{:02}:{:02}",
+        local.wYear,
+        local.wMonth,
+        local.wDay,
+        local.wHour,
+        local.wMinute,
+        local.wSecond,
+        millis,
+        sign,
+        abs / 60,
+        abs % 60
+    )
+}
+
+/// `time.monotonic() * 1000` 等价物（Windows 上同为开机以来的毫秒数）。
+fn monotonic_ms() -> f64 {
+    windows::core::link!("kernel32.dll" "system" fn GetTickCount64() -> u64);
+    (unsafe { GetTickCount64() }) as f64
 }
 
 fn millis_iso(total_ms: u64) -> String {
@@ -274,22 +323,37 @@ fn container_from_text(text: &str) -> String {
 }
 
 fn parse_vid_pid(text: &str) -> (Option<u16>, Option<u16>) {
+    // 对齐 hid_endpoint_map.py 的 VIDPID_RE：VID_XXXX&PID_YYYY 必须成对出现；
+    // 只有 VID_ 而没有 PID_ 的字符串（如 TENCENTMYAPPSHIDBUS 的兼容 ID）返回 (None, None)。
     let upper = text.to_ascii_uppercase();
-    if let Some(pos) = upper.find("VID_") {
-        let rest = &upper[pos + 4..];
-        if rest.len() >= 4 && rest[..4].chars().all(|c| c.is_ascii_hexdigit()) {
-            let vid = u16::from_str_radix(&rest[..4], 16).ok();
-            let pid = rest
-                .find("PID_")
-                .and_then(|p| {
-                    let after = &rest[p + 4..];
-                    if after.len() >= 4 && after[..4].chars().all(|c| c.is_ascii_hexdigit()) {
-                        u16::from_str_radix(&after[..4], 16).ok()
-                    } else {
-                        None
-                    }
-                });
-            return (vid, pid);
+    let bytes = upper.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = upper[from..].find("VID_") {
+        let start = from + rel + 4;
+        if start + 13 <= bytes.len() {
+            let w = &bytes[start..start + 13];
+            let hex4 = |s: &[u8]| -> Option<u16> {
+                let mut v: u16 = 0;
+                for &b in s {
+                    let d = match b {
+                        b'0'..=b'9' => b - b'0',
+                        b'A'..=b'F' => b - b'A' + 10,
+                        b'a'..=b'f' => b - b'a' + 10,
+                        _ => return None,
+                    };
+                    v = (v << 4) | d as u16;
+                }
+                Some(v)
+            };
+            if &w[4..9] == b"&PID_" {
+                if let (Some(vid), Some(pid)) = (hex4(&w[..4]), hex4(&w[9..])) {
+                    return (Some(vid), Some(pid));
+                }
+            }
+        }
+        from = start;
+        if from >= bytes.len() {
+            break;
         }
     }
     (None, None)
@@ -737,6 +801,7 @@ fn read_feature_rid237(h: HANDLE, length: u16, errors: &mut Vec<Value>) -> Optio
         "report_id": FEATURE_RID,
         "length": len,
         "t_local": now_local(),
+        "t_monotonic_ms": monotonic_ms(),
         "ok": true,
         "gle": 0,
         "cached": false,
@@ -783,21 +848,28 @@ fn derived_json() -> Value {
             "charging_state": null,
             "evidence": concat!(
                 "1480 GetFeature(rid=0xED) samples across a charge plug/unplug edge: 0 byte changes; ",
-                "64 feature-report ids scanned: only 0xED readable; COL01/COL02 feature_report_byte_length=0; ",
-                "vendor battery query lives on the COL02 64 B bidirectional report (write path)"
+                "64 feature-report ids scanned (0x00-0x1F, 0xE0-0xFF): only 0xED readable; ",
+                "COL01/COL02 feature_report_byte_length=0; no PnP battery device and no Bluetooth link; ",
+                "vendor battery query lives on the COL02 64 B bidirectional report (write path, out of read-only scope)"
             ),
         },
         "buttons": {
             "status": "confirmed",
             "frame": "COL01 rid=1, 3 bytes; press frame then release 01 00 00 after 11-19 ms",
             "map": {"01": "vol_up", "02": "vol_down", "08": "play_pause_short"},
-            "note": "long press on the same key is power on/off and emits no rid=1 frame",
+            "note": concat!(
+                "long press on the same key is power on/off and emits no rid=1 frame; ",
+                "the mute key emitted no frame in two runs"
+            ),
         },
     })
 }
 
 /// GET /api/hid/status — full read-only HID snapshot equivalent to `app/hid_status.py::status`.
 pub fn hid_status() -> Value {
+    // Python 版在 import 时就启动了 endpoint 轮询线程；这里按需拉起，保证
+    // `endpoint_signature.enabled` 与 Python 语义一致（线程已运行 = true）。
+    crate::audio::start_watcher();
     let generated_local = now_local();
     let mut errors: Vec<Value> = Vec::new();
     let mut result = json!({
@@ -820,7 +892,7 @@ pub fn hid_status() -> Value {
         "endpoint_signature": {
             "version": 0,
             "changed": false,
-            "enabled": false,
+            "enabled": crate::audio::watcher_running(),
             "source": "endpoint_notify.poll_events(since=0, wait=0)",
         },
         "capture": capture_state(),

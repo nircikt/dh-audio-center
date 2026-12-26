@@ -25,7 +25,7 @@ src-tauri/
    ├─ inspect.rs         固件包只读校验（SHA-256 + 四要素）与离线 ASR 状态
    ├─ i18n.rs            内置兜底字符串
    ├─ update.rs          GitHub Release 自更新（下载 → 静默覆盖安装 → 重启）
-   └─ bin/api-smoke.rs   无 GUI 冒烟测试（见下）
+   └─ bin/api-smoke.rs   无 GUI 冒烟测试（`smoke` feature，不打进安装包）
 ```
 
 ## 路由分发
@@ -49,12 +49,13 @@ cargo tauri build --bundles msi,nsis                  # 出安装包（CI 同款
 ## 接口冒烟测试
 
 ```powershell
-cargo build --profile release-fast --bin api-smoke
+cargo build --profile release-fast --features smoke --bin api-smoke
 $env:DH_API_TEST="C:\path\api_rust.json"
 $env:DH_API_CMDS="get:status;get:modules;post:gain|{`"percent`":120}"
 .\target\release-fast\api-smoke.exe
 ```
 
+`api-smoke` 挂了 `required-features = ["smoke"]`，所以 `cargo tauri build` / `cargo build` 默认不会产出它，安装包里也没有这个 exe。
 一次跑完写成一个 JSON 对象，键是 `get:status` 这样的 `方法:路径`。
 `work/cmp_diff.py` 会把这份输出与 Python 版基线（`work/api_py.json`）逐字段比对，忽略 `stats`/`peak`/时间戳/哈希。
 

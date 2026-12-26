@@ -10,7 +10,7 @@ use std::ffi::c_void;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -1194,12 +1194,8 @@ pub fn endpoint_list() -> Result<Value, String> {
         } else {
             (0, Vec::new(), None, None)
         };
-        let sysfx = prop_bool(&dev, &PKEY_AudioEndpoint_Disable_SysFx);
-        let format_hresult: Option<i64> = active.then(|| {
-            let _client: Option<IAudioClient> =
-                unsafe { dev.Activate(CLSCTX_INPROC_SERVER, None) }.ok();
-            0
-        });
+        // `/api/endpoint` 与 winendpoint.py 逐字段一致：sysfx_disabled / format_hresult
+        // 只属于 `/api/devices` 的精简视图，这里不输出。
         let mut entry = json!({
             "id": did,
             "name": friendly_name(&dev),
@@ -1213,8 +1209,6 @@ pub fn endpoint_list() -> Result<Value, String> {
             "balance": balance_from_channels(&ch_vols),
             "peak": peak,
             "mix": mix,
-            "sysfx_disabled": sysfx.unwrap_or(false),
-            "format_hresult": format_hresult,
         });
         if defaults.contains_key(&did) && state == DEVICE_STATE_ACTIVE.0 {
             entry["supported_formats"] = json!(supported_formats(&dev));
@@ -1542,10 +1536,16 @@ pub fn set_enabled(device_id: &str, enabled: bool, restart: bool) -> Result<Valu
 // ---------------------------------------------------------------------------
 
 static WATCH_VERSION: AtomicU64 = AtomicU64::new(0);
+static WATCH_RUNNING: AtomicBool = AtomicBool::new(false);
 static WATCH_EVENT: OnceLock<Mutex<Option<Value>>> = OnceLock::new();
 
 fn watch_event_slot() -> &'static Mutex<Option<Value>> {
     WATCH_EVENT.get_or_init(|| Mutex::new(None))
+}
+
+/// `endpoint_notify.poll_events(...)["enabled"]` 的等价物：轮询线程是否已起来。
+pub fn watcher_running() -> bool {
+    WATCH_RUNNING.load(Ordering::SeqCst)
 }
 
 pub fn poll_events(since: u64, wait_ms: u64) -> Value {
@@ -1577,7 +1577,9 @@ pub fn start_watcher() {
     if STARTED.set(()).is_err() {
         return;
     }
-    std::thread::Builder::new()
+    // 先置位再起线程：`hid/status` 可能紧跟着 `start_watcher()` 读取该标志。
+    WATCH_RUNNING.store(true, Ordering::SeqCst);
+    let spawned = std::thread::Builder::new()
         .name("dh-endpoint-watch".into())
         .spawn(|| {
             let mut prev = endpoint_signature();
@@ -1625,7 +1627,10 @@ pub fn start_watcher() {
                 prev = sig;
             }
         })
-        .ok();
+        .is_ok();
+    if !spawned {
+        WATCH_RUNNING.store(false, Ordering::SeqCst);
+    }
 }
 
 fn emit_event(kind: &str, summary: Value) {

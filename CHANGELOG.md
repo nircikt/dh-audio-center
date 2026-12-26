@@ -2,6 +2,31 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.1] - 2026-12-27
+
+### Changed
+
+- **22 条只读 GET 与 Python 版逐字段一致**：`status` / `presets` / `devices` / `i18n` / `catalog` / `modules` / `vendor` / `eqpreset` / `eqvendor` / `endpoint` /
+  `endpointlist` / `deviceinfo` / `driver` / `led` / `hub` / `firmware` / `eqwizard` / `asr/status` / `hid/endpoints` / `userprofile` / `autoswitch` / `hid/status`
+  全部 `IDENTICAL`（比对时忽略 `stats` / `peak` / 时间戳 / `userprofile.dir` / `autoswitch.foreground` 这些天然随环境变化的字段）。
+- **`/api/endpoint` 去掉两个多余的只读字段** `sysfx_disabled` / `format_hresult`：Python 版从未返回它们，前端也不读取；`/api/devices` 仍保留。
+- **`/api/hid/endpoints` 的 VID/PID 改成严格配对**：旧实现按单边 `VID_` / `PID_` 扫描，把 `TENCENTMYAPPSHIDBUS` 误判成 `vid=65450(0xFFAA)`；
+  现在必须出现完整的 `VID_XXXX&PID_YYYY` 才记录，7 处差异归零。
+- **`/api/hid/status` 对齐时间语义**：`t` 改成带本地时区偏移的 ISO-8601（`2026-12-27T02:54:41.512+08:00`，FILETIME 100 ns 精度 + `SystemTimeToTzSpecificLocalTime`），
+  新增 `t_monotonic_ms`（`GetTickCount64`，等价 Python `time.monotonic()*1000`）；`policy_excluded[0]` 恢复成 `WriteFile`，`derived.battery.evidence` 与 `derived.buttons.note` 逐字对齐。
+- **`/api/asr/status` 的 `abi` 去掉 Python 版没有的 `note` 字段**；`loader_note` 仍用于 `reasons`。
+- **`endpoint_signature.enabled` 语义修正**：`start_watcher()` 先置位再 spawn，`hid_status()` 进入时确保端点轮询已启动，首次调用即返回 `true`（等价 Python 在 import 时起线程）。
+- **`api-smoke` 移出安装包**：`[[bin]] api-smoke` 加 `required-features = ["smoke"]`，默认 `cargo tauri build` 不再构建/打包它；
+  开发自测用 `cargo build --profile release-fast --features smoke --bin api-smoke`。
+- **`tauri.conf.json` 去掉重复的 `build` 键**（原文件有两段相同的 `frontendDist`），版本对齐 `0.4.1`（`Cargo.toml` / `tauri.conf.json` / 界面版本行）。
+
+### Verified
+
+- 同机、同一台耳机、同一时刻：22/22 GET `IDENTICAL`；`cargo check --profile release-fast` 与带 `smoke` feature 的 `api-smoke` 构建均通过。
+- 本地 `cargo tauri build --bundles msi,nsis`：NSIS `4,278,406 B`（4.08 MiB，0.4.0 为 4,449,913 B），MSI `5,890,048 B`。
+- NSIS 静默安装到 `%LOCALAPPDATA%\DH Audio Center`（perMachine 布局），`ProductVersion=0.4.1`，安装目录只有 `dh-audio-center.exe`（无 `api-smoke.exe`）；
+  启动截图 `work/shot_041b_install.png`：已连接 / 耳机 (DaiLing G3) / 48 kHz / 2 ch / 均衡器已启用 / 音频回调 252,867。
+
 ## [0.4.0] - 2026-12-27
 
 ### Changed
