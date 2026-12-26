@@ -263,7 +263,10 @@ def probe() -> dict:
                 "(cmhidra.dll) on the real COL02 endpoint also returns False; "
                 "(3) Cmedia.FirmwareUpdateSDK GetDevices(0x3654,0x4255) returns CE_OK with "
                 "0 devices, so its BatteryLevel/BatteryStatus properties cannot be queried; "
-                "(4) no vendor battery cache file or registry value exists"
+                "(4) no vendor battery cache file or registry value exists; "
+                "(5) the vendor's own DAILING Audio Center, opened against this unit, shows "
+                "no battery widget at all on the headset card (only volume, effects and "
+                "balance), so the device itself reports no battery telemetry"
             ),
             "vendor_paths": ["raw HID (Win32)", "cmhidra via CmHIDSDK",
                              "CmFirmwareUpdateSDK GetDevices/GetProperty"],
