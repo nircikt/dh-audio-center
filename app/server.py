@@ -766,6 +766,90 @@ def api_endpoints():
     return we.list_endpoints()
 
 
+EQ_PRESET_FILE = os.path.join(APP_DIR, "data", "eq_presets.json")
+
+
+def _eq_store():
+    try:
+        d = _readable(EQ_PRESET_FILE)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _eq_write(d):
+    os.makedirs(os.path.dirname(EQ_PRESET_FILE), exist_ok=True)
+    tmp = EQ_PRESET_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+    os.replace(tmp, EQ_PRESET_FILE)
+
+
+def list_eq_presets():
+    out = []
+    for name, v in _eq_store().items():
+        if not isinstance(v, dict):
+            continue
+        out.append({"name": name, "bands": v.get("bands") or [0] * 10,
+                    "enabled": bool(v.get("enabled")), "saved_at": v.get("saved_at", "")})
+    out.sort(key=lambda x: x.get("saved_at", ""), reverse=True)
+    return out
+
+
+def save_eq_preset(name, bands, enabled):
+    name = str(name or "").strip()[:32]
+    if not name:
+        return {"ok": False, "error": "预设名称不能为空"}
+    vals = []
+    for x in (bands or [])[:10]:
+        try:
+            vals.append(round(max(-6.0, min(6.0, float(x))), 1))
+        except Exception:
+            vals.append(0.0)
+    while len(vals) < 10:
+        vals.append(0.0)
+    store = _eq_store()
+    overwrite = name in store
+    store[name] = {"bands": vals, "enabled": bool(enabled),
+                   "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    _eq_write(store)
+    return {"ok": True, "name": name, "bands": vals, "overwrite": overwrite,
+            "count": len(store)}
+
+
+def delete_eq_preset(name):
+    name = str(name or "").strip()
+    store = _eq_store()
+    if name not in store:
+        return {"ok": False, "error": "预设不存在"}
+    store.pop(name)
+    _eq_write(store)
+    return {"ok": True, "name": name, "count": len(store)}
+
+
+def apply_eq_preset(name):
+    name = str(name or "").strip()
+    v = _eq_store().get(name)
+    if not isinstance(v, dict):
+        return {"ok": False, "error": "预设不存在"}
+    bands = [max(-6.0, min(6.0, float(x))) for x in (v.get("bands") or [0] * 10)][:10]
+    while len(bands) < 10:
+        bands.append(0.0)
+    enabled = bool(v.get("enabled"))
+    u = eq_unit()
+    ok, out, err = cli("eq", 1 if enabled else 0, *[int(round(x * u)) for x in bands])
+    synced = False
+    if vs:
+        vals = [max(-12, min(12, int(round(x)))) for x in bands]
+        props = {"Equalizer10Bands": 1 if enabled else 0}
+        props.update({"EqBnad%d" % (i + 1): val for i, val in enumerate(vals)})
+        vr = vs.set_props(props, live_only=True, tag="dh-eqpreset", scope="playback")
+        synced = bool(vr.get("ok"))
+    return {"ok": bool(ok or synced), "name": name, "bands": bands, "enabled": enabled,
+            "apo_ok": bool(ok), "vendor_synced": synced,
+            "error": "" if (ok or synced) else (err or out or "写入失败（需要管理员权限）")}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
 
@@ -843,6 +927,8 @@ class Handler(BaseHTTPRequestHandler):
                                [x["name"] for x in api_catalog()["vendor_profiles"] if x.get("name")]))
             return self._json({"ok": True, "config": load_autoswitch(),
                                "foreground": foreground_exe(), "presets": names})
+        if p == "/api/eqpreset":
+            return self._json({"ok": True, "presets": list_eq_presets()})
         return self._static(p)
 
     def do_POST(self):
@@ -981,6 +1067,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "config": cfg})
             elif p == "/api/firmware/inspect":
                 r = inspect_firmware(str(b.get("path", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/eqpreset/save":
+                r = save_eq_preset(str(b.get("name", "")), b.get("bands"),
+                                   bool(b.get("enabled", True)))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/eqpreset/delete":
+                r = delete_eq_preset(str(b.get("name", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/eqpreset/apply":
+                r = apply_eq_preset(str(b.get("name", "")))
                 return self._json(r, 200 if r.get("ok") else 400)
             else:
                 return self._json({"ok": False, "error": "not found"}, 404)

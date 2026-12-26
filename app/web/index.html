@@ -253,6 +253,15 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .eq-number input { width: 58px; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: #fff; color: var(--text); text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
 .eq-number input:focus { border-color: var(--accent); outline: 2px solid rgba(var(--accent-rgb), .25); }
 .eq-number span { color: var(--faint); font-size: 10px; }
+.eq-preset-panel { margin-top: 20px; }
+.eq-preset-list { display: grid; gap: 8px; }
+.eq-preset-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f7f7f9; }
+.eq-preset-item.is-active { background: #fff; box-shadow: 0 0 0 1.5px var(--text) inset; }
+.eq-preset-main { flex: 1 1 auto; min-width: 0; }
+.eq-preset-name { display: block; font-size: 12.5px; font-weight: 600; }
+.eq-preset-bands { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-preset-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.eq-preset-empty { padding: 18px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 12px; text-align: center; }
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .preset-grid .card, .preset-item {
   padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
@@ -635,6 +644,18 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
             <div class="eq-bands-scroll"><div class="eq-bands" id="eqBands"></div></div>
           </article>
+          <article class="panel eq-preset-panel">
+            <div class="panel-head"><div><h2>EQ 预设</h2><p>保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge">0 个</span></div>
+            <div class="panel-body">
+              <div class="form-row">
+                <input class="form-input" id="eqPresetName" type="text" maxlength="32" placeholder="预设名称，例如「脚步增强」">
+                <button class="button" id="eqPresetSave" type="button">保存当前</button>
+                <button class="button" id="eqPresetRefresh" type="button">刷新</button>
+              </div>
+              <div class="eq-preset-list" id="eqPresetList"><div class="loader-row">读取中…</div></div>
+              <p class="vs-note" id="eqPresetMsg">GET /api/eqpreset</p>
+            </div>
+          </article>
         </section>
 <section class="view" id="view-devices" data-view-panel="devices" hidden>
           <section class="panel" id="driverPanel">
@@ -760,7 +781,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>效果模块</h2><p>15 个可重写模块直接写厂商存储（自动备份）；LED 走 HID，未列入。</p></div><span class="badge" id="modBadge">读取中</span></div>
+            <div class="panel-head"><div><h2>效果模块</h2><p>19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge">读取中</span></div>
             <div class="panel-body">
               <div class="mod-grid" id="modGrid"><div class="loader-row">读取中…</div></div>
               <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
@@ -817,7 +838,9 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         drcEnabled: $("#drcEnabled"), drcModes: $("#drcModes"), drcStatus: $("#drcStatus"), drcModeHint: $("#drcModeHint"),
         bypassToggle: $("#bypassToggle"), bypassState: $("#bypassState"), bypassBadge: $("#bypassBadge"), eqEnabled: $("#eqEnabled"),
         eqStateBadge: $("#eqStateBadge"), eqReset: $("#eqReset"), eqBands: $("#eqBands"), eqLine: $("#eqLine"), eqArea: $("#eqArea"),
-        eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh")
+        eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh"),
+        eqPresetName: $("#eqPresetName"), eqPresetSave: $("#eqPresetSave"), eqPresetRefresh: $("#eqPresetRefresh"),
+        eqPresetList: $("#eqPresetList"), eqPresetBadge: $("#eqPresetBadge"), eqPresetMsg: $("#eqPresetMsg")
       };
       // 本地后端基址（同一服务托管页面，用相对根即可）
       const API = "";
@@ -995,6 +1018,45 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         if (ok) { state.eqDirty = false; loadStatus({ quiet: true }); }
         if (state.eqQueued) { state.eqQueued = false; commitEq(); }
       }
+      // EQ 预设：保存 / 应用 / 删除（本机 app/data/eq_presets.json）
+      let eqPresetActive = "";
+      function renderEqPresets(list) {
+        els.eqPresetBadge.textContent = `${list.length} 个`;
+        if (!list.length) {
+          els.eqPresetList.innerHTML = '<div class="eq-preset-empty">还没有 EQ 预设。调好曲线后填名称，点「保存当前」。</div>';
+          return;
+        }
+        els.eqPresetList.innerHTML = list.map(p => {
+          const active = p.name === eqPresetActive ? "is-active" : "";
+          return `<div class="eq-preset-item ${active}">
+            <div class="eq-preset-main"><span class="eq-preset-name">${escapeHtml(p.name)}</span>
+              <span class="eq-preset-bands">${(p.bands || []).map(v => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(1)}`).join(" ")} · ${p.enabled ? "EQ 开" : "EQ 关"} · ${escapeHtml(p.saved_at || "")}</span></div>
+            <div class="eq-preset-actions">
+              <button class="button button-sm" type="button" data-eq-apply="${escapeHtml(p.name)}">应用</button>
+              <button class="button button-sm" type="button" data-eq-del="${escapeHtml(p.name)}">删除</button>
+            </div></div>`;
+        }).join("");
+      }
+      async function loadEqPresets() {
+        try {
+          const d = await request("/api/eqpreset");
+          const list = Array.isArray(d?.presets) ? d.presets : [];
+          renderEqPresets(list);
+          els.eqPresetMsg.textContent = `GET /api/eqpreset · 本机 ${list.length} 个 · app/data/eq_presets.json`;
+        } catch (error) {
+          els.eqPresetList.innerHTML = `<div class="eq-preset-empty">${escapeHtml(errorText(error))}</div>`;
+        }
+      }
+      async function saveEqPreset() {
+        const name = els.eqPresetName.value.trim();
+        if (!name) { notifyError("保存 EQ 预设失败", "先填预设名称。"); return; }
+        const ok = await send("/api/eqpreset/save", { name, bands: getEqValues(), enabled: els.eqEnabled.checked }, "保存 EQ 预设");
+        if (ok) {
+          eqPresetActive = name;
+          els.eqPresetMsg.textContent = `已保存「${name}」：${getEqValues().map(v => Number(v).toFixed(1)).join(" ")}`;
+          await loadEqPresets();
+        }
+      }
       function renderPresets(presets) {
         const entries = Object.entries(presets || {});
         if (!entries.length) { els.presetGrid.innerHTML = '<div class="empty-note">后端未返回预设。</div>'; return; }
@@ -1092,6 +1154,35 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           commitEq();
         });
         els.eqReset.addEventListener("click", () => { setEqValues(new Array(10).fill(0)); state.eqDirty = true; commitEq(); });
+        els.eqPresetSave.addEventListener("click", saveEqPreset);
+        els.eqPresetRefresh.addEventListener("click", loadEqPresets);
+        els.eqPresetList.addEventListener("click", async event => {
+          const apply = event.target.closest("[data-eq-apply]"), del = event.target.closest("[data-eq-del]");
+          if (apply) {
+            const name = apply.dataset.eqApply;
+            apply.disabled = true;
+            try {
+              const r = await request("/api/eqpreset/apply", { method: "POST", body: { name } });
+              setEqValues(r.bands || []);
+              els.eqEnabled.checked = Boolean(r.enabled);
+              state.eqDirty = false;
+              eqPresetActive = name;
+              const d = await request("/api/eqpreset");
+              renderEqPresets(d.presets || []);
+              els.eqPresetMsg.textContent = `已应用「${name}」· APO ${r.apo_ok ? "✓" : "✗"} · 厂商存储 ${r.vendor_synced ? "✓" : "✗"}`;
+              loadStatus({ quiet: true });
+            } catch (error) {
+              notifyError("应用 EQ 预设失败", errorText(error));
+            } finally { apply.disabled = false; }
+          } else if (del) {
+            const name = del.dataset.eqDel;
+            if (!confirm(`删除预设「${name}」？`)) return;
+            if (await send("/api/eqpreset/delete", { name }, "删除 EQ 预设")) {
+              if (eqPresetActive === name) eqPresetActive = "";
+              await loadEqPresets();
+            }
+          }
+        });
         els.presetGrid.addEventListener("click", async event => {
           if (event.target.closest("[data-retry-presets]")) { loadPresets(); return; }
           const card = event.target.closest("[data-preset]");
@@ -1166,6 +1257,7 @@ function init() {
         setView(location.hash.slice(1), false);
         loadStatus();
         loadPresets();
+        loadEqPresets();
         loadDevices();
         setInterval(() => { if (!document.hidden) loadStatus({ quiet: true }); }, 2000);
       }

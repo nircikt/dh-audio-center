@@ -408,3 +408,18 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 因此 `/api/firmware` 只做检测，`/api/firmware/inspect` 做文件校验：实测 2,131 B 测试文件返回
 `sha256=ee458645a40cc54f…`，四要素 `ProjectID=CMA196 / ModelName=DaiLing-G3 / FirmwareVersion=1.0.7 / FirmwareType=APP` 全命中。
 刷写仍由官方 HUB 完成，本应用不发 HID 烧写报文。
+
+### 13.6 EQ 预设（保存 / 应用 / 删除）
+
+`app/data/eq_presets.json` 保存 `{name, bands[10], enabled, saved_at}`，同名保存覆盖，删除直接移除本机条目。
+
+| 路由 | 行为 |
+|---|---|
+| `GET /api/eqpreset` | 列出预设，按保存时间倒序 |
+| `POST /api/eqpreset/save` | 10 段曲线夹到 ±6 dB，名称限 32 字符 |
+| `POST /api/eqpreset/apply` | 先写 APO `eq`；同时把 `EqBnad1..10` + `Equalizer10Bands` 写入厂商存储（免管理员也生效） |
+| `POST /api/eqpreset/delete` | 删除条目 |
+
+实测：保存 `脚步增强 [0,0,1,2,2,1,0,-1,-1,0]` → 同名再存 `overwrite=true` 且 count 仍为 1；
+非管理员应用返回 `apo_ok=false / vendor_synced=true`，`EffectStatus_*_Headphone.json` 的 `EqBnad3..9` 命中
+`1,2,2,1,0,-1,-1`、`ceffaroz=1`；测试后四文件回拷，哈希回到 `2094d227 / 812a393c`。

@@ -41,6 +41,10 @@ app\run-as-admin.bat
 | POST | `/api/gain` | `{"percent":75}` |
 | POST | `/api/drc` | `{"enabled":true,"mode":1}` |
 | POST | `/api/eq` | `{"enabled":true,"bands":[0,0,1,2,3,2,1,0,-1,-1]}` |
+| GET | `/api/eqpreset` | EQ 预设列表（本机 `app/data/eq_presets.json`） |
+| POST | `/api/eqpreset/save` | `{"name":"脚步增强","bands":[...10],"enabled":true}`，同名覆盖 |
+| POST | `/api/eqpreset/apply` | `{"name":"脚步增强"}`，写 APO + 同步厂商存储 |
+| POST | `/api/eqpreset/delete` | `{"name":"脚步增强"}` |
 | POST | `/api/preset` | `{"name":"脚步"}` / `{"name":"FPS"}` |
 | POST | `/api/bypass` | `{"enabled":true}` |
 | GET | `/api/vendor` | 厂商效果存储（`Profiles.json` / `EffectStatus` / 当前档位 / 哈希） |

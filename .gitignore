@@ -8,5 +8,6 @@ venv/
 app/data/vendor_backup/
 app/data/user_profiles/
 app/data/autoswitch.json
+app/data/eq_presets.json
 src-tauri/target/
 src-tauri/gen/
