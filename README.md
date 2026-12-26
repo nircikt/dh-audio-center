@@ -10,9 +10,12 @@
 | 项 | 值 |
 |---|---|
 | 后端 | Python 3.13 标准库 `http.server`，`127.0.0.1:8737` |
-| 前端 | 单文件 `app/web/index.html`（风格按戴灵 HUB / 官网实测设计令牌重写：浅色 `#fbfbfd`、主色 `#ec7347`、胶囊按钮、18px 卡片、SF Pro / PingFang 字体栈） |
+| 前端 | 单文件 `app/web/index.html`（BOSE 风格设计令牌：`#f4f4f5` 底、白色 20px 圆角卡、零边框零阴影、`#15171a` 单色、大数字 300 字重、Inter / Segoe UI / PingFang SC） |
 | 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
-| 覆盖 | 厂商 30 个模块：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK |
+| 覆盖 | 19 个效果模块 / 67 个参数已接（原厂 30 模块矩阵：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK） |
+| 端点 | Windows Core Audio 直控：设默认、音量、静音、启用/禁用（禁用需管理员） |
+| 配置档 | 自定义快照保存 / 应用 / 导入导出；按前台进程自动切换预设 |
+| 固件 | 只读检测 + 官方安装包下载 + `.bin/.fot` 四要素与 SHA-256 校验（刷写仍走官方 HUB） |
 | 数据 | 厂商 `EQPreset.json`（12 组）、`DefaultProfiles.json`（FPS/MOBA/MMORPG）、LED/头追配置 |
 
 ## 运行
@@ -44,9 +47,23 @@ app\run-as-admin.bat
 | POST | `/api/vendor/prop` | `{"props":{"EqBnad1":3},"profile":"FPS"}` 写厂商参数（自动备份） |
 | POST | `/api/vendor/eq_sync` | `{"to":"vendor"}` 当前 EQ → 厂商存储 / `{"to":"apo"}` 厂商档位 → 当前 EQ |
 | POST | `/api/vendor/profile` | `{"name":"FPS"}` 切换当前档位 |
-| GET | `/api/modules` | 15 个效果模块规格 + 当前生效值 |
+| GET | `/api/modules` | 19 个效果模块规格 + 当前生效值 |
 | POST | `/api/module` | `{"id":"smart_volume","values":{"XearSmartVolume":1,"XearSmartVolume_Level":55},"profile":"FPS"}` |
 | GET | `/api/led` | LED 色表只读预览（128 项 + VID + 4 模式） |
+| GET | `/api/endpoint` | 全部渲染端点：状态 / 默认 / 音量 / 静音（含已禁用、未插入） |
+| POST | `/api/endpoint/default` | `{"id":"{0.0.0...}"}` 设为 Console/Multimedia/Communications 默认 |
+| POST | `/api/endpoint/volume` | `{"id":"...","percent":56}` / `{"id":"...","mute":true}` |
+| POST | `/api/endpoint/state` | `{"id":"...","enabled":false,"restart":true}` 写 DeviceState（需管理员） |
+| GET | `/api/userprofile` | 自定义配置档列表 |
+| POST | `/api/userprofile/save` | `{"name":"夜间 FPS"}` 快照当前播放 54 键 + 录音 24 键 + 增益/DRC/EQ |
+| POST | `/api/userprofile/apply` | `{"name":"夜间 FPS","profile":"FPS"}` 应用并写入指定厂商档位 |
+| POST | `/api/userprofile/delete` | `{"name":"夜间 FPS"}` |
+| POST | `/api/userprofile/import` | `{"name":"...","data":{...},"apply":false}` |
+| GET | `/api/userprofile/export?name=...` | 导出完整 JSON |
+| GET | `/api/autoswitch` | 自动切换配置 + 当前前台进程 + 可用预设 |
+| POST | `/api/autoswitch` | `{"enabled":true,"rules":[{"exe":"deltaforce.exe","preset":"FPS"}]}` |
+| GET | `/api/firmware` | 官方 HUB 路径 / 官网最新版本 / 电量门槛 / 是否支持刷写 |
+| POST | `/api/firmware/inspect` | `{"path":"D:\\fw.bin"}` 返回大小、SHA-256、四要素提取结果 |
 
 ## 桌面外壳（Tauri 2，可选）
 
@@ -69,7 +86,7 @@ app\run-as-admin.bat
 
 - 不分发厂商 DLL/驱动/APO 二进制，仓库只含配置文件与自写代码。
 - 不注入游戏进程、不读游戏内存、不模拟输入。
-- 8 个只能走厂商 SDK 的模块（Xear 7.1 环绕、环绕扩增、AI 降噪播放/录音、魔幻音效 II、3D 头追、固件更新、警戒模式）在 UI 中标注为「厂商 SDK 独占」。
+- 仍无协议/许可证的项：LED HID 下发、固件刷写、电量/插孔/按键、录音压缩器 6 参数、魔幻音效 II（RVC）、警戒模式。对应 UI 明确标注只读或厂商独占。
 
 ## 目录
 

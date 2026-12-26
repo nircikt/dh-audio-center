@@ -440,6 +440,27 @@ h2 { font-size: 15px; font-weight: 600; }
 /* ---------- 参数库 ---------- */
 .spec-grid .spec-grid { grid-template-columns: 1fr; gap: 4px; }
 
+/* ---------- 端点控制 / 配置档 ---------- */
+.controls-panel { margin-top: 20px; }
+.form-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.form-input {
+  flex: 1 1 240px; min-width: 180px; padding: 9px 14px; border: 1px solid var(--border);
+  border-radius: 9999px; background: #fff; color: var(--text); font-size: 13px; font-family: inherit;
+}
+.form-input:focus { outline: none; border-color: var(--text); }
+.rule-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+.rule-input, .rule-select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; color: var(--text); font-size: 12px; font-family: inherit;
+}
+.ep-volume { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.ep-volume input { width: 96px; }
+.ep-volume-val { min-width: 36px; text-align: right; font-size: 11px; color: var(--muted); }
+.ep-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.button-sm { padding: 6px 12px; font-size: 11.5px; }
+.prof-switch { gap: 8px; }
+.button:disabled { opacity: .4; cursor: not-allowed; }
+
 /* ---------- LED 灯效色表（只读预览） ---------- */
 .led-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .led-swatch {
@@ -489,6 +510,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
     <symbol id="i-eq" viewBox="0 0 24 24"><path d="M5 21V10M12 21V4M19 21V13M2.5 15h5M9.5 8h5M16.5 17h5"/></symbol>
     <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2v-2Zm16 0a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2v-2Z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><path d="M3 4h18v4H3zM10 12h4"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 3 7.5 7 9 4-1.5 7-4.6 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-5"/></symbol>
     <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
@@ -509,6 +531,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <button class="nav-button" type="button" data-view="enhance"><svg class="icon"><use href="#i-sliders"></use></svg>增强</button>
         <button class="nav-button" type="button" data-view="equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
         <button class="nav-button" type="button" data-view="devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
+        <button class="nav-button" type="button" data-view="profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
         <button class="nav-button" type="button" data-view="catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
         <button class="nav-button" type="button" data-view="about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
@@ -639,6 +662,67 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </table></div>
             <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/devices</span><span>目标格式：48,000 Hz / 2 ch</span></div>
           </article>
+          <article class="panel controls-panel">
+            <div class="panel-head"><div><h2>端点控制</h2><p>Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
+              <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新端点</button></div>
+            <div class="table-scroll"><table class="device-table">
+              <thead><tr><th>端点</th><th>状态</th><th>默认</th><th>音量</th><th>静音</th><th>操作</th></tr></thead>
+              <tbody id="epRows"><tr><td class="loader-row" colspan="6">正在读取端点…</td></tr></tbody>
+            </table></div>
+            <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/endpoint</span><span id="epMsg">IAudioEndpointVolume + IPolicyConfig</span></div>
+          </article>
+          <article class="panel controls-panel">
+            <div class="panel-head"><div><h2>固件更新（只读校验）</h2><p>检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
+              <span class="badge" id="fwBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="spec-grid">
+                <div><span class="spec-label">官方 HUB</span><span class="spec-value" id="fwHub">—</span></div>
+                <div><span class="spec-label">官网最新</span><span class="spec-value" id="fwLatest">—</span></div>
+                <div><span class="spec-label">电量门槛</span><span class="spec-value" id="fwBattery">—</span></div>
+                <div><span class="spec-label">本应用刷写</span><span class="spec-value" id="fwWrite">—</span></div>
+              </div>
+              <div class="form-row">
+                <input class="form-input" id="fwPath" type="text" placeholder="固件文件绝对路径，例如 D:\firmware.bin">
+                <button class="button" id="fwInspect" type="button">校验文件</button>
+                <a class="button" id="fwDownload" href="#" target="_blank" rel="noopener">下载官方 HUB</a>
+              </div>
+              <div class="spec-grid" id="fwGrid"></div>
+              <p class="vs-note" id="fwMsg">GET /api/firmware</p>
+            </div>
+          </article>
+        </section>
+        <!-- 配置档 -->
+        <section class="view" id="view-profiles" data-view-panel="profiles" hidden>
+          <div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1>配置档</h1><p>保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge">读取中</span></div>
+          <article class="panel">
+            <div class="panel-head"><div><h2>自定义配置档</h2><p>快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
+            <div class="panel-body">
+              <div class="form-row">
+                <input class="form-input" id="profName" type="text" maxlength="48" placeholder="配置档名称，例如「夜间 FPS」">
+                <button class="button" id="profSave" type="button">保存当前</button>
+                <label class="button" for="profFile">导入 JSON</label>
+                <input id="profFile" type="file" accept="application/json,.json" hidden>
+              </div>
+              <div class="table-scroll"><table class="device-table">
+                <thead><tr><th>名称</th><th>来源档位</th><th>参数</th><th>保存时间</th><th>操作</th></tr></thead>
+                <tbody id="profRows"><tr><td class="loader-row" colspan="5">读取中…</td></tr></tbody>
+              </table></div>
+              <p class="vs-note" id="profMsg">GET /api/userprofile</p>
+            </div>
+          </article>
+          <article class="panel controls-panel">
+            <div class="panel-head"><div><h2>串联游戏自动切换</h2><p>前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
+              <span class="switch-row prof-switch"><span class="switch-copy"><strong>启用</strong></span><span class="switch"><input id="autoEnabled" type="checkbox"><span class="switch-ui" aria-hidden="true"></span></span></span></div>
+            <div class="panel-body">
+              <div id="autoRules"></div>
+              <div class="row-actions">
+                <button class="button" id="autoAdd" type="button">添加规则</button>
+                <button class="button" id="autoSave" type="button">保存规则</button>
+                <span class="badge" id="autoFg">前台 —</span>
+              </div>
+              <p class="vs-note" id="autoMsg">GET /api/autoswitch</p>
+            </div>
+          </article>
         </section>
         <!-- 参数库 -->
         <section class="view" id="view-catalog" data-view-panel="catalog" hidden>
@@ -695,11 +779,11 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <section class="view" id="view-about" data-view-panel="about" hidden>
           <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1>关于</h1><p>本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.1.0</span></div><p>面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.2.0</span></div><p>面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3>运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt>版本</dt><dd class="mono">0.1.0</dd></div><div class="detail-row"><dt>声音依赖</dt><dd>SpectralAudio APO</dd></div><div class="detail-row"><dt>开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt>本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt>版本</dt><dd class="mono">0.2.0</dd></div><div class="detail-row"><dt>声音依赖</dt><dd>SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt>已接模块</dt><dd>19 个 / 67 参数</dd></div><div class="detail-row"><dt>端点控制</dt><dd>Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt>开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt>本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3>设计边界</h3><p class="boundary-note"><strong>不注入游戏进程。</strong>只通过 Windows APO 音频链路处理耳机输出。</p>
               <ul class="plain-list"><li>无需内核驱动</li><li>不读取游戏内存或画面</li><li>配置与状态保存在本机</li></ul>
@@ -859,7 +943,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
 
       // 视图与主题
       function setView(name, updateHash = true) {
-        const valid = ["overview", "enhance", "equalizer", "devices", "catalog", "about"], view = valid.includes(name) ? name : "overview";
+        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(name) ? name : "overview";
         $$("[data-view-panel]").forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
         $$(".nav-button").forEach(button => button.dataset.view === view ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
         if (view === "equalizer") requestAnimationFrame(updateEqCurve);
@@ -1086,6 +1170,259 @@ function init() {
         setInterval(() => { if (!document.hidden) loadStatus({ quiet: true }); }, 2000);
       }
       init();
+    })();
+  </script>
+  <script>
+    // 端点控制 + 固件只读校验
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const STATE_LABEL = { active: "活动", disabled: "已禁用", notpresent: "未插入", unplugged: "已拔出" };
+      const epMsg = () => $("#epMsg");
+      let epBusy = false;
+
+      async function api(path, body) {
+        const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+        const r = await fetch(path, init);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
+      }
+
+      function renderEndpoints(list) {
+        $("#epRows").innerHTML = list.map((d) => {
+          const hasVol = d.volume !== null && d.volume !== undefined;
+          const stateCls = d.state === "active" ? "badge-accent" : "badge-warn";
+          const canAct = d.state === "active";
+          return `<tr class="${d.is_default ? "is-default" : ""}">
+            <td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${esc(d.name || "未命名端点")}</strong><span>${esc(d.id)}</span></div></div></td>
+            <td><span class="badge ${stateCls}">${esc(STATE_LABEL[d.state] || d.state)}</span></td>
+            <td>${d.is_default ? '<span class="badge badge-accent">默认</span>' : '<span class="badge">—</span>'}</td>
+            <td>${hasVol ? `<div class="ep-volume"><input type="range" min="0" max="100" step="1" value="${d.volume}" data-vol="${esc(d.id)}"><span class="ep-volume-val">${d.volume}%</span></div>` : '<span class="ep-volume-val">—</span>'}</td>
+            <td>${d.mute === null ? "—" : `<span class="badge ${d.mute ? "badge-warn" : ""}">${d.mute ? "已静音" : "未静音"}</span>`}</td>
+            <td><div class="ep-actions">
+              <button class="button button-sm" type="button" data-default="${esc(d.id)}" ${d.is_default || !canAct ? "disabled" : ""}>设为默认</button>
+              <button class="button button-sm" type="button" data-mute="${esc(d.id)}" data-mute-on="${d.mute ? 1 : 0}" ${d.mute === null ? "disabled" : ""}>${d.mute ? "取消静音" : "静音"}</button>
+              <button class="button button-sm" type="button" data-state="${esc(d.id)}" data-state-on="${d.state === "active" ? 1 : 0}" ${d.state === "notpresent" ? "disabled" : ""}>${d.state === "active" ? "禁用" : "启用"}</button>
+            </div></td></tr>`;
+        }).join("") || '<tr><td class="loader-row" colspan="6">没有端点。</td></tr>';
+      }
+
+      async function loadEndpoints() {
+        if (epBusy) return;
+        epBusy = true;
+        try {
+          const j = await api("/api/endpoint");
+          renderEndpoints(j.devices || []);
+          epMsg().textContent = "GET /api/endpoint · " + (j.devices || []).length + " 个端点";
+        } catch (e) {
+          $("#epRows").innerHTML = '<tr><td class="loader-row" colspan="6">' + esc(e.message) + "</td></tr>";
+          epMsg().textContent = "GET /api/endpoint · " + e.message;
+        } finally {
+          epBusy = false;
+        }
+      }
+
+      async function epAction(fn) {
+        try { await fn(); epMsg().textContent = "已执行"; await loadEndpoints(); }
+        catch (e) { epMsg().textContent = "失败：" + e.message; }
+      }
+
+      $("#epRows")?.addEventListener("click", (event) => {
+        const b = event.target.closest("button[data-default],button[data-mute],button[data-state]");
+        if (!b) return;
+        if (b.dataset.default) epAction(() => api("/api/endpoint/default", { id: b.dataset.default }));
+        else if (b.dataset.mute) epAction(() => api("/api/endpoint/volume", { id: b.dataset.mute, mute: b.dataset.muteOn !== "1" }));
+        else epAction(() => api("/api/endpoint/state", { id: b.dataset.state, enabled: b.dataset.stateOn !== "1", restart: true }));
+      });
+      $("#epRows")?.addEventListener("change", (event) => {
+        const el = event.target.closest("input[data-vol]");
+        if (!el) return;
+        const label = el.parentElement.querySelector(".ep-volume-val");
+        if (label) label.textContent = el.value + "%";
+        epAction(() => api("/api/endpoint/volume", { id: el.dataset.vol, percent: Number(el.value) }));
+      });
+      $("#epRefresh")?.addEventListener("click", loadEndpoints);
+
+      async function loadFirmware() {
+        try {
+          const j = await api("/api/firmware");
+          $("#fwHub").textContent = j.hub || "未安装";
+          $("#fwHub").title = j.hub || "";
+          $("#fwLatest").textContent = j.latest?.date ? j.latest.date + " · " + (j.latest.name || "") : "—";
+          $("#fwBattery").textContent = j.battery === null ? "≥ " + j.battery_threshold + "% · 需 HID 读取" : j.battery + "%";
+          $("#fwWrite").textContent = j.write_supported ? "支持" : "只读";
+          const url = j.latest?.url || "";
+          const link = $("#fwDownload");
+          if (url) { link.href = url; link.removeAttribute("aria-disabled"); } else { link.href = "#"; link.setAttribute("aria-disabled", "true"); }
+          $("#fwBadge").textContent = j.hub_found ? "HUB 已安装" : "仅下载";
+          $("#fwMsg").textContent = "GET /api/firmware · " + j.note;
+        } catch (e) {
+          $("#fwBadge").textContent = "读取失败";
+          $("#fwMsg").textContent = e.message;
+        }
+      }
+
+      async function inspectFirmware() {
+        const path = $("#fwPath").value.trim();
+        $("#fwMsg").textContent = "正在校验 " + path + " …";
+        try {
+          const j = await api("/api/firmware/inspect", { path });
+          const meta = j.metadata || {};
+          const cells = [
+            ["文件", j.name], ["大小", (j.size / 1048576).toFixed(2) + " MB"], ["扩展名", j.ext || "—"],
+            ["SHA-256", j.sha256], ["四要素", j.metadata_complete ? "完整" : Object.keys(meta).length + "/4"]
+          ].concat(Object.keys(meta).map((k) => [k, meta[k]]));
+          $("#fwGrid").innerHTML = cells.map(([k, v]) => `<div><span class="spec-label">${esc(k)}</span><span class="spec-value mono" style="word-break:break-all">${esc(v)}</span></div>`).join("");
+          $("#fwMsg").textContent = "POST /api/firmware/inspect · " + j.note;
+        } catch (e) {
+          $("#fwGrid").innerHTML = "";
+          $("#fwMsg").textContent = "校验失败：" + e.message;
+        }
+      }
+      $("#fwInspect")?.addEventListener("click", inspectFirmware);
+
+      loadEndpoints();
+      loadFirmware();
+      setInterval(() => { if (!$("#view-devices")?.hidden) loadEndpoints(); }, 20000);
+    })();
+  </script>
+  <script>
+    // 配置档 + 串联游戏自动切换
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const msg = () => $("#profMsg");
+      let presets = [];
+      let currentProfile = "";
+
+      async function api(path, body) {
+        const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+        const r = await fetch(path, init);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
+      }
+
+      function renderProfiles(list) {
+        $("#profRows").innerHTML = list.map((p) => `<tr>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td><span class="badge">${esc(p.source_profile || "—")}</span></td>
+          <td class="mono">${p.playback_keys} / ${p.capture_keys}</td>
+          <td class="mono">${esc(p.saved_at || "—")}</td>
+          <td><div class="ep-actions">
+            <button class="button button-sm" type="button" data-apply="${esc(p.name)}">应用</button>
+            <button class="button button-sm" type="button" data-export="${esc(p.name)}">导出</button>
+            <button class="button button-sm" type="button" data-del="${esc(p.name)}">删除</button>
+          </div></td></tr>`).join("") || '<tr><td class="loader-row" colspan="5">还没有自定义配置档。</td></tr>';
+      }
+
+      async function loadProfiles() {
+        try {
+          const j = await api("/api/userprofile");
+          renderProfiles(j.profiles || []);
+          $("#profBadge").textContent = (j.profiles || []).length + " 个配置档";
+          msg().textContent = "GET /api/userprofile · " + (j.dir || "");
+        } catch (e) {
+          $("#profBadge").textContent = "读取失败";
+          msg().textContent = e.message;
+        }
+      }
+
+      async function loadCurrentProfile() {
+        try {
+          const j = await api("/api/vendor");
+          currentProfile = j.effective_profile || "";
+        } catch (_) { currentProfile = ""; }
+      }
+
+      $("#profRows")?.addEventListener("click", async (event) => {
+        const b = event.target.closest("button[data-apply],button[data-export],button[data-del]");
+        if (!b) return;
+        try {
+          if (b.dataset.apply) {
+            msg().textContent = "正在应用 " + b.dataset.apply + " …";
+            const j = await api("/api/userprofile/apply", { name: b.dataset.apply, profile: currentProfile || null });
+            const steps = Object.entries(j.steps || {}).map(([k, v]) => k + (v.ok ? "✓" : "✗")).join(" ");
+            msg().textContent = "已应用 " + b.dataset.apply + " · " + steps;
+          } else if (b.dataset.export) {
+            const j = await api("/api/userprofile/export?name=" + encodeURIComponent(b.dataset.export));
+            const blob = new Blob([JSON.stringify(j.data, null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = j.name + ".json";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+            msg().textContent = "已导出 " + j.name + ".json";
+          } else {
+            await api("/api/userprofile/delete", { name: b.dataset.del });
+            msg().textContent = "已删除 " + b.dataset.del;
+            await loadProfiles();
+          }
+        } catch (e) { msg().textContent = "失败：" + e.message; }
+      });
+
+      $("#profSave")?.addEventListener("click", async () => {
+        const name = $("#profName").value.trim();
+        if (!name) { msg().textContent = "先填配置档名称。"; return; }
+        try {
+          const j = await api("/api/userprofile/save", { name });
+          msg().textContent = "已保存 " + j.name + " · 播放 " + j.playback_keys + " 键 / 录音 " + j.capture_keys + " 键";
+          $("#profName").value = "";
+          await loadProfiles();
+        } catch (e) { msg().textContent = "保存失败：" + e.message; }
+      });
+
+      $("#profFile")?.addEventListener("change", async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          const j = await api("/api/userprofile/import", { name: data.name || file.name.replace(/\.json$/i, ""), data, apply: false });
+          msg().textContent = "已导入 " + j.name;
+          await loadProfiles();
+        } catch (e) { msg().textContent = "导入失败：" + e.message; }
+        event.target.value = "";
+      });
+
+      function ruleRow(exe, preset) {
+        const row = document.createElement("div");
+        row.className = "rule-row";
+        row.innerHTML = `<input class="rule-input" type="text" data-exe placeholder="进程名，例如 deltaforce.exe" value="${esc(exe)}">
+          <select class="rule-select" data-preset>${presets.map((p) => `<option value="${esc(p)}" ${p === preset ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
+          <button class="button button-sm" type="button" data-del-rule>删除</button>`;
+        row.querySelector("[data-del-rule]").addEventListener("click", () => row.remove());
+        $("#autoRules").append(row);
+      }
+
+      async function loadAuto() {
+        try {
+          const j = await api("/api/autoswitch");
+          presets = j.presets || [];
+          const cfg = j.config || {};
+          $("#autoEnabled").checked = Boolean(cfg.enabled);
+          $("#autoRules").innerHTML = "";
+          (cfg.rules || []).forEach((r) => ruleRow(r.exe || "", r.preset || ""));
+          $("#autoFg").textContent = "前台 " + (j.foreground || "—");
+          $("#autoMsg").textContent = "GET /api/autoswitch · " + (cfg.last ? "上次 " + (cfg.last.exe || "") + " → " + (cfg.last.preset || "") + " " + (cfg.last.at || "") : "尚未触发");
+        } catch (e) { $("#autoMsg").textContent = e.message; }
+      }
+
+      $("#autoAdd")?.addEventListener("click", () => ruleRow("", presets[0] || ""));
+      $("#autoSave")?.addEventListener("click", async () => {
+        const rules = [...document.querySelectorAll("#autoRules .rule-row")].map((row) => ({
+          exe: row.querySelector("[data-exe]").value.trim(),
+          preset: row.querySelector("[data-preset]").value
+        })).filter((r) => r.exe && r.preset);
+        try {
+          await api("/api/autoswitch", { enabled: $("#autoEnabled").checked, rules });
+          $("#autoMsg").textContent = "已保存 " + rules.length + " 条规则";
+          await loadAuto();
+        } catch (e) { $("#autoMsg").textContent = "保存失败：" + e.message; }
+      });
+
+      (async () => { await loadCurrentProfile(); await loadProfiles(); await loadAuto(); })();
+      setInterval(() => { if (!$("#view-profiles")?.hidden) loadAuto(); }, 12000);
     })();
   </script>
   <script>

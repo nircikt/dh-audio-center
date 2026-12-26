@@ -6,5 +6,7 @@ srv.log
 srv.err
 venv/
 app/data/vendor_backup/
+app/data/user_profiles/
+app/data/autoswitch.json
 src-tauri/target/
 src-tauri/gen/

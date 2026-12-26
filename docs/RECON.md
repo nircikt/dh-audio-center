@@ -354,3 +354,57 @@ spectral_apo_runtime models | init | status | set PACKED
 
 **实测**：`available=True count=128 vid=3654 modes=4`；色表末 4 项在厂商配置里本身就是
 `#c80000`（数据如此，不是渲染重复）；UI 128 格 hover 显示 `索引 N · #rrggbb`。
+
+## 13. 控制面扩展（v0.2.0，全部实测）
+
+### 13.1 厂商存储键补全（16 键 → 6 个模块）
+
+对 `Profiles.json` 的 54 播放键 / 24 录音键与 `MODULE_SPEC` 做集合差，剩下的 16 键已全部接入：
+
+| 模块 | 键 | 实测 |
+|---|---|---|
+| 7.1 虚拟音箱位移 | `LF/RF/LS/RS/LB/RB/C/LFE_DIST` 8 键 | 写入回读全为 `-4`，17 键规格 |
+| 环绕扩增 | `SurroundMax` | 写入 `0`，回读一致 |
+| AI 降噪（播放） | `AINoiseReduction`、`_Level` | 写入 `0/0`，回读一致 |
+| AI 降噪（录音） | `AINoiseReduction`、`_Level` | 写入 `1/1` 后麦克风 `Properties` 命中，耳机侧保持 `{}` |
+| 3D 头追 | `HeadTracking`、`HeadTracking_Reverb` | 写入 `0/0`，回读一致 |
+| 魔幻音效 | `AIMagicVoice` | 写入 `0`，回读一致 |
+
+`MODULE_SPEC` 现为 **19 模块 / 67 键**。端点隔离复测：`ai_nr_capture` 写入后
+`EffectStatus_*_Headphone.json` 的 `Properties` 仍为 `{}`，`*_Microphone.json` 为
+`{"AINoiseReduction":1,"AINoiseReduction_Level":1}`。
+
+### 13.2 Windows Core Audio 端点控制
+
+`app/winendpoint.py` 纯 ctypes 实现，无第三方库：
+
+- 枚举：`IMMDeviceEnumerator::EnumAudioEndpoints(eRender, 0xF)`，含 active/disabled/notpresent/unplugged。
+- 默认：`IPolicyConfig::SetDefaultEndpoint`（CLSID `870AF99C-171D-4F9E-AF0D-E63DF40C2BC9`，vtable 10），一次写 Console/Multimedia/Communications 三角色。
+- 音量/静音：`IAudioEndpointVolume::SetMasterVolumeLevelScalar` / `SetMute`（返回 `S_FALSE=1` 视为成功）。
+- 启用/禁用：写 `HKLM\...\MMDevices\Audio\Render\{guid}\DeviceState`（1 / `0x10000001`），需管理员，可选重启 `AudioEndpointBuilder` + `Audiosrv`。
+
+实测：18 个端点；默认 `耳机 (DaiLing G3)`；重复设默认返回三角色 `hr=0`；音量写回 `56.0%`、静音 `false` 不变。
+
+### 13.3 自定义配置档
+
+快照 `PlaybackProperties` + `CaptureProperties` 全量键值 + 当前增益/DRC/EQ，写入
+`app/data/user_profiles/<name>.json`（不入库）。实测保存返回 `54 / 24` 键，列表、导出、导入、
+应用、删除全通；应用时 APO 三步因非管理员返回 `ok=false`，厂商存储两步 `ok=true`，接口如实分步返回。
+
+### 13.4 串联游戏自动切换
+
+`app/data/autoswitch.json` 保存 `{enabled, rules:[{exe,preset}]}`，后台线程每 3 秒取前台进程名匹配，
+命中变化时调用与 `/api/preset` 相同的 `apply_preset()`。不改厂商 `AutoSwitches.json`（该文件仍为 `[]`）。
+
+实测：保存 `definitely-not-running.exe → 均衡` 后 `GET /api/autoswitch` 回读一致；关闭并清空规则后
+配置文件为 `{"enabled": false, "rules": []}`。
+
+### 13.5 固件更新边界
+
+官网接口只返回驱动安装包清单（`driverName/driverVersion/downloadUrl/fileSize`），没有固件字段；
+HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFirmwareUpdateSDK.dll`（603,304 B）
+只导出 HID 原语（`CmSetFeatureReport` / `CmWrite` / `CmRegisterEvent`）。
+
+因此 `/api/firmware` 只做检测，`/api/firmware/inspect` 做文件校验：实测 2,131 B 测试文件返回
+`sha256=ee458645a40cc54f…`，四要素 `ProjectID=CMA196 / ModelName=DaiLing-G3 / FirmwareVersion=1.0.7 / FirmwareType=APP` 全命中。
+刷写仍由官方 HUB 完成，本应用不发 HID 烧写报文。

@@ -5,7 +5,7 @@ DH Audio Center · 本地后端
 只做三件事：读 SpectralAudio APO 运行时状态、写它的参数、枚举 Windows 输出端点 + 官网驱动版本比对。
 不注入游戏进程、不读写游戏内存、不分发第三方驱动/APO 二进制。
 """
-import json, os, re, subprocess, glob, time, sys
+import json, os, re, subprocess, glob, time, sys, threading
 import urllib.request as _urlreq
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
@@ -14,6 +14,11 @@ try:
     import vendorstore as vs
 except Exception:  # 厂商存储不可用时不影响 APO 控制面
     vs = None
+
+try:
+    import winendpoint as we
+except Exception:  # 非 Windows / COM 不可用时端点控制降级
+    we = None
 
 HOST, PORT = "127.0.0.1", 8737
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -205,6 +210,14 @@ MODULE_SPEC = [
         {"key": "RB_ANGLE", "label": "RB 角度", "type": "int", "min": -180, "max": 180},
         {"key": "C_ANGLE", "label": "C 角度", "type": "int", "min": -180, "max": 180},
         {"key": "LFE_ANGLE", "label": "LFE 角度", "type": "int", "min": -180, "max": 180},
+        {"key": "LF_DIST", "label": "LF 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "RF_DIST", "label": "RF 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "LS_DIST", "label": "LS 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "RS_DIST", "label": "RS 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "LB_DIST", "label": "LB 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "RB_DIST", "label": "RB 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "C_DIST", "label": "C 距离", "type": "int", "min": -10, "max": 10},
+        {"key": "LFE_DIST", "label": "LFE 距离", "type": "int", "min": -10, "max": 10},
     ]},
     {"id": "environment", "name": "环境仿真音效", "scope": "playback", "controls": [
         {"key": "EnvironmentEffects", "label": "环境音效", "type": "switch"},
@@ -275,6 +288,22 @@ MODULE_SPEC = [
     {"id": "xear_magic_voice", "name": "Xear 魔幻音效", "scope": "capture", "controls": [
         {"key": "XearSingFX_MagicVoice", "label": "魔幻音效", "type": "switch"},
         {"key": "XearSingFX_MagicVoice_Mode", "label": "模式", "type": "int", "min": 0, "max": 3},
+        {"key": "AIMagicVoice", "label": "AI 魔幻音效", "type": "switch"},
+    ]},
+    {"id": "surround_max", "name": "环绕扩增", "scope": "playback", "controls": [
+        {"key": "SurroundMax", "label": "环绕扩增", "type": "switch"},
+    ]},
+    {"id": "ai_nr_playback", "name": "AI 降噪（播放）", "scope": "playback", "controls": [
+        {"key": "AINoiseReduction", "label": "AI 降噪", "type": "switch"},
+        {"key": "AINoiseReduction_Level", "label": "等级 0-3", "type": "int", "min": 0, "max": 3},
+    ]},
+    {"id": "ai_nr_capture", "name": "AI 降噪（录音）", "scope": "capture", "controls": [
+        {"key": "AINoiseReduction", "label": "AI 降噪", "type": "switch"},
+        {"key": "AINoiseReduction_Level", "label": "等级 0-3", "type": "int", "min": 0, "max": 3},
+    ]},
+    {"id": "head_tracking", "name": "3D 头追", "scope": "playback", "controls": [
+        {"key": "HeadTracking", "label": "头部追踪", "type": "switch"},
+        {"key": "HeadTracking_Reverb", "label": "空间混响", "type": "switch"},
     ]},
 ]
 
@@ -451,6 +480,292 @@ def api_led():
     return out
 
 
+# ---------- 预设应用（HTTP 与自动切换共用） ----------
+def apply_preset(name):
+    pr = PRESETS.get(name)
+    vendor_names = {p["name"] for p in api_catalog()["vendor_profiles"]}
+    if not pr:
+        vp = next((x for x in api_catalog()["vendor_profiles"] if x["name"] == name), None)
+        if not vp:
+            return {"ok": False, "error": "未知预设", "name": name}
+        pr = {"gain": 120 if vp["shifter"] else 100, "drc": [False, 0],
+              "eq": [max(-15, min(15, int(x))) for x in vp["eq"]],
+              "eq_enabled": bool(vp["eq_enabled"])}
+    ok1, m1 = apply_settings(lambda d: d.update(strength10=int(pr["gain"] * 10)))
+    ok2, o2, e2 = cli("drc", 1 if pr["drc"][0] else 0, pr["drc"][1])
+    u = eq_unit()
+    ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[int(round(x * u)) for x in pr["eq"]])
+    ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
+    synced = False
+    # 厂商档位：同时写 SOMIC 存储，非管理员也能让厂商 APO 生效
+    if vs and name in vendor_names:
+        vals = [max(-12, min(12, int(round(float(x))))) for x in pr["eq"]]
+        props = {"Equalizer10Bands": 1 if any(vals) else 0}
+        props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
+        vr = vs.set_props(props, live_only=True, profile=None, tag="dh-preset", scope="playback")
+        synced = bool(vr.get("ok"))
+        if synced:
+            ok = True
+            msg = "已同步厂商存储" + (" · APO 写入失败（需管理员）" if not ok3 else "")
+    return {"ok": ok, "error": "" if ok else msg, "name": name,
+            "vendor_synced": synced, "apo_ok": bool(ok1 and ok2 and ok3)}
+
+
+# ---------- 自定义配置档（本应用侧，不动厂商文件） ----------
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+USER_DIR = os.path.join(APP_DIR, "data", "user_profiles")
+
+
+def _user_path(name):
+    safe = re.sub(r'[\\/:*?"<>|]+', "_", str(name)).strip()[:48]
+    return os.path.join(USER_DIR, safe + ".json"), safe
+
+
+def _readable(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def save_user_profile(name):
+    if not vs:
+        return {"ok": False, "error": "vendorstore 未加载"}
+    path, safe = _user_path(name)
+    if not safe:
+        return {"ok": False, "error": "配置档名称不能为空"}
+    allp = vs.read_all()
+    cur = allp.get("effective_profile") or "Default"
+    prof = next((p for p in allp.get("profiles", []) if p["name"] == cur), None)
+    if prof is None:
+        return {"ok": False, "error": "读不到厂商档位 %s" % cur}
+    st = api_status()
+    snap = {"name": safe, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "source_profile": cur,
+            "playback": prof.get("playback") or {},
+            "capture": prof.get("capture") or {},
+            "apo": {"gain": st.get("gain"), "drc": st.get("drc"),
+                    "eq": st.get("eq"), "bypass": st.get("bypass")}}
+    os.makedirs(USER_DIR, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(snap, ensure_ascii=False, indent=2) + "\n")
+    os.replace(tmp, path)
+    return {"ok": True, "name": safe, "path": path,
+            "playback_keys": len(snap["playback"]), "capture_keys": len(snap["capture"])}
+
+
+def list_user_profiles():
+    out = []
+    if os.path.isdir(USER_DIR):
+        for p in sorted(glob.glob(os.path.join(USER_DIR, "*.json"))):
+            try:
+                d = _readable(p)
+            except Exception:
+                continue
+            out.append({"name": d.get("name") or os.path.basename(p)[:-5],
+                        "saved_at": d.get("saved_at", ""),
+                        "source_profile": d.get("source_profile", ""),
+                        "playback_keys": len(d.get("playback") or {}),
+                        "capture_keys": len(d.get("capture") or {})})
+    return out
+
+
+def apply_user_profile(name, target=None):
+    path, safe = _user_path(name)
+    if not os.path.isfile(path):
+        return {"ok": False, "error": "配置档不存在"}
+    if not vs:
+        return {"ok": False, "error": "vendorstore 未加载"}
+    snap = _readable(path)
+    pb = snap.get("playback") or {}
+    cap = snap.get("capture") or {}
+    steps = {}
+    if pb:
+        steps["playback"] = vs.set_props(pb, live_only=True, profile=target or None,
+                                         tag="dh-userprofile", scope="playback")
+    if cap:
+        steps["capture"] = vs.set_props(cap, live_only=True, profile=target or None,
+                                        tag="dh-userprofile", scope="capture")
+    apo = snap.get("apo") or {}
+    if apo.get("gain") is not None:
+        ok, msg = apply_settings(lambda d: d.update(strength10=int(round(float(apo["gain"]) * 10))))
+        steps["gain"] = {"ok": ok, "error": msg}
+    if apo.get("drc"):
+        ok, out, err = cli("drc", 1 if apo["drc"].get("enabled") else 0, int(apo["drc"].get("mode") or 0))
+        steps["drc"] = {"ok": ok, "error": "" if ok else (err or out)}
+    if apo.get("eq") and apo["eq"].get("bands"):
+        u = eq_unit()
+        bands = [int(round(float(x) * u)) for x in apo["eq"]["bands"]][:10]
+        ok, out, err = cli("eq", 1 if apo["eq"].get("enabled") else 0, *bands)
+        steps["eq"] = {"ok": ok, "error": "" if ok else (err or out)}
+    vendor_ok = any(v.get("ok") for k, v in steps.items() if k in ("playback", "capture"))
+    return {"ok": bool(vendor_ok), "name": safe, "target": target or "", "steps": steps,
+            "error": "" if vendor_ok else "厂商存储写入失败"}
+
+
+def import_user_profile(name, data, apply_now=False):
+    if not isinstance(data, dict):
+        return {"ok": False, "error": "data 必须是 JSON 对象"}
+    path, safe = _user_path(name or data.get("name") or "")
+    if not safe:
+        return {"ok": False, "error": "配置档名称不能为空"}
+    snap = {"name": safe, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "source_profile": str(data.get("source_profile") or "import"),
+            "playback": data.get("playback") or {}, "capture": data.get("capture") or {},
+            "apo": data.get("apo") or {}}
+    os.makedirs(USER_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(json.dumps(snap, ensure_ascii=False, indent=2) + "\n")
+    res = {"ok": True, "name": safe, "path": path}
+    if apply_now:
+        res["apply"] = apply_user_profile(safe)
+    return res
+
+
+# ---------- 串联游戏自动切换（本应用侧调度，不写 AutoSwitches.json） ----------
+AUTO_CFG = os.path.join(APP_DIR, "data", "autoswitch.json")
+_auto_lock = threading.Lock()
+
+
+def load_autoswitch():
+    try:
+        cfg = _readable(AUTO_CFG)
+    except Exception:
+        cfg = {}
+    cfg.setdefault("enabled", False)
+    cfg.setdefault("rules", [])
+    return cfg
+
+
+def save_autoswitch(cfg):
+    os.makedirs(os.path.dirname(AUTO_CFG), exist_ok=True)
+    tmp = AUTO_CFG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+    os.replace(tmp, AUTO_CFG)
+    return cfg
+
+
+def foreground_exe():
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        h = kernel32.OpenProcess(0x1000, False, pid.value)
+        if not h:
+            return ""
+        try:
+            buf = ctypes.create_unicode_buffer(1024)
+            size = wintypes.DWORD(1024)
+            kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD,
+                                                            wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+            if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+                return os.path.basename(buf.value)
+        finally:
+            kernel32.CloseHandle(h)
+    except Exception:
+        pass
+    return ""
+
+
+def autoswitch_loop():
+    last = ""
+    while True:
+        try:
+            cfg = load_autoswitch()
+            exe = foreground_exe()
+            if cfg.get("enabled") and exe and cfg.get("rules"):
+                rule = next((r for r in cfg["rules"]
+                             if str(r.get("exe", "")).lower() == exe.lower()), None)
+                key = (exe + "|" + str(rule.get("preset", ""))) if rule else ""
+                if rule and key != last:
+                    res = apply_preset(str(rule.get("preset", "")))
+                    with _auto_lock:
+                        cfg["last"] = {"exe": exe, "preset": rule.get("preset"), "at": time.strftime("%H:%M:%S"),
+                                       "ok": bool(res.get("ok")), "error": res.get("error", "")}
+                        try:
+                            save_autoswitch(cfg)
+                        except Exception:
+                            pass
+                    last = key
+                elif not rule:
+                    last = ""
+        except Exception:
+            pass
+        time.sleep(3)
+
+
+def start_autoswitch():
+    threading.Thread(target=autoswitch_loop, daemon=True, name="dh-autoswitch").start()
+
+
+# ---------- 固件（只读检测 / 文件元数据校验；刷写仍由官方 HUB 完成） ----------
+FW_FIELDS = ("ProjectID", "ModelName", "FirmwareVersion", "FirmwareType")
+
+
+def hub_exe():
+    for p in (r"D:\DAILING HUB\dailing_hub.exe",
+              os.path.join(PF, "DAILING HUB", "dailing_hub.exe"),
+              os.path.join(PF, "DaiLing HUB", "dailing_hub.exe")):
+        if os.path.isfile(p):
+            return p
+    return ""
+
+
+def api_firmware():
+    drv = api_driver()
+    latest = drv.get("latest") or {}
+    return {"hub": hub_exe(), "hub_found": bool(hub_exe()),
+            "latest": {"name": latest.get("driverName"), "version": latest.get("driverVersion"),
+                       "date": latest.get("releaseDate"), "url": latest.get("downloadUrl")},
+            "fields": list(FW_FIELDS), "battery": None, "battery_threshold": 50,
+            "write_supported": False,
+            "note": "只做检测、下载与文件校验。刷写走厂商 HID（CmFirmwareUpdateSDK / Bootloader），本应用不持有该协议。"}
+
+
+def inspect_firmware(path):
+    path = str(path or "")
+    if not path or not os.path.isfile(path):
+        return {"ok": False, "error": "文件不存在：%s" % path}
+    size = os.path.getsize(path)
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    with open(path, "rb") as f:
+        head = f.read(4 << 20)
+    found = {}
+    for enc in ("latin-1", "utf-16-le"):
+        try:
+            text = head.decode(enc, "ignore")
+        except Exception:
+            continue
+        for k in FW_FIELDS:
+            if k in found:
+                continue
+            m = re.search(k + r'["\']?\s*[:=]\s*["\']?([A-Za-z0-9._\-]{1,48})', text)
+            if m:
+                found[k] = m.group(1)
+    return {"ok": True, "path": path, "name": os.path.basename(path), "size": size,
+            "sha256": h.hexdigest(), "ext": os.path.splitext(path)[1].lower(),
+            "metadata": found, "metadata_complete": len(found) == len(FW_FIELDS),
+            "note": "元数据为文件内字符串启发式提取，仅用于核对；不执行任何刷写。"}
+
+
+# ---------- Windows 端点控制 ----------
+def api_endpoints():
+    if not we:
+        return {"ok": False, "error": "winendpoint 未加载（仅 Windows 可用）", "devices": []}
+    return we.list_endpoints()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
 
@@ -492,7 +807,8 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
-        p = urlparse(self.path).path
+        u = urlparse(self.path)
+        p = u.path
         if p == "/api/status":
             return self._json(api_status())
         if p == "/api/devices":
@@ -509,6 +825,24 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_modules())
         if p == "/api/led":
             return self._json(api_led())
+        if p == "/api/endpoint":
+            return self._json(api_endpoints())
+        if p == "/api/firmware":
+            return self._json(api_firmware())
+        if p == "/api/userprofile":
+            return self._json({"ok": True, "profiles": list_user_profiles(), "dir": USER_DIR})
+        if p == "/api/userprofile/export":
+            from urllib.parse import parse_qs
+            name = (parse_qs(u.query).get("name") or [""])[0]
+            path, safe = _user_path(name)
+            if not os.path.isfile(path):
+                return self._json({"ok": False, "error": "配置档不存在"}, 404)
+            return self._json({"ok": True, "name": safe, "data": _readable(path)})
+        if p == "/api/autoswitch":
+            names = sorted(set(list(PRESETS.keys()) +
+                               [x["name"] for x in api_catalog()["vendor_profiles"] if x.get("name")]))
+            return self._json({"ok": True, "config": load_autoswitch(),
+                               "foreground": foreground_exe(), "presets": names})
         return self._static(p)
 
     def do_POST(self):
@@ -532,30 +866,8 @@ class Handler(BaseHTTPRequestHandler):
                 ok, out, err = cli("eq", 1 if b.get("enabled") else 0, *[int(round(x * u)) for x in bands])
                 msg = "" if ok else (err or out)
             elif p == "/api/preset":
-                name = b.get("name", "")
-                pr = PRESETS.get(name)
-                if not pr:
-                    # 厂商场景档（FPS/MOBA/MMORPG）：EQ 来自厂商 DefaultProfiles.json
-                    vp = next((x for x in api_catalog()["vendor_profiles"] if x["name"] == name), None)
-                    if not vp:
-                        return self._json({"ok": False, "error": "未知预设"}, 400)
-                    pr = {"gain": 120 if vp["shifter"] else 100, "drc": [False, 0],
-                          "eq": [max(-15, min(15, int(x))) for x in vp["eq"]],
-                          "eq_enabled": bool(vp["eq_enabled"])}
-                ok1, m1 = apply_settings(lambda d: d.update(strength10=int(pr["gain"] * 10)))
-                ok2, o2, e2 = cli("drc", 1 if pr["drc"][0] else 0, pr["drc"][1])
-                u = eq_unit()
-                ok3, o3, e3 = cli("eq", 1 if pr.get("eq_enabled") else 0, *[int(round(x * u)) for x in pr["eq"]])
-                ok, msg = (ok1 and ok2 and ok3), (m1 or e2 or e3 or "")
-                # 厂商档位：同时写 SOMIC 存储，非管理员也能让厂商 APO 生效
-                if vs and name in {p["name"] for p in api_catalog()["vendor_profiles"]}:
-                    vals = [max(-12, min(12, int(round(float(x))))) for x in pr["eq"]]
-                    props = {"Equalizer10Bands": 1 if any(vals) else 0}
-                    props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
-                    vr = vs.set_props(props, live_only=True, profile=None, tag="dh-preset", scope="playback")
-                    if vr.get("ok"):
-                        ok = True
-                        msg = "已同步厂商存储" + (" · APO 写入失败（需管理员）" if not ok3 else "")
+                r = apply_preset(str(b.get("name", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
             elif p == "/api/vendor/prop":
                 if not vs:
                     return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
@@ -619,6 +931,57 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "vendorstore 未加载"}, 500)
                 r = vs.set_active_profile(str(b.get("name", "")))
                 return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/endpoint/default":
+                if not we:
+                    return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+                r = we.set_default(str(b.get("id", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/endpoint/volume":
+                if not we:
+                    return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+                r = we.set_volume(str(b.get("id", "")),
+                                  percent=b.get("percent"),
+                                  mute=(None if b.get("mute") is None else bool(b.get("mute"))))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/endpoint/state":
+                if not we:
+                    return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+                r = we.set_enabled(str(b.get("id", "")), bool(b.get("enabled")),
+                                   restart=bool(b.get("restart", False)))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/userprofile/save":
+                r = save_user_profile(str(b.get("name", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/userprofile/apply":
+                r = apply_user_profile(str(b.get("name", "")), b.get("profile") or None)
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/userprofile/delete":
+                path, safe = _user_path(str(b.get("name", "")))
+                if not os.path.isfile(path):
+                    return self._json({"ok": False, "error": "配置档不存在"}, 404)
+                os.remove(path)
+                return self._json({"ok": True, "name": safe})
+            elif p == "/api/userprofile/import":
+                r = import_user_profile(str(b.get("name", "")), b.get("data") or {},
+                                        apply_now=bool(b.get("apply")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/autoswitch":
+                cfg = load_autoswitch()
+                if "enabled" in b:
+                    cfg["enabled"] = bool(b.get("enabled"))
+                if isinstance(b.get("rules"), list):
+                    clean = []
+                    for r in b["rules"][:50]:
+                        exe = os.path.basename(str(r.get("exe", "")).strip())
+                        preset = str(r.get("preset", "")).strip()
+                        if exe and preset:
+                            clean.append({"exe": exe, "preset": preset})
+                    cfg["rules"] = clean
+                save_autoswitch(cfg)
+                return self._json({"ok": True, "config": cfg})
+            elif p == "/api/firmware/inspect":
+                r = inspect_firmware(str(b.get("path", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
             else:
                 return self._json({"ok": False, "error": "not found"}, 404)
             return self._json({"ok": ok, "error": None if ok else msg, "status": api_status()})
@@ -628,6 +991,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     print(f"[dh] http://{HOST}:{PORT}  install={INSTALL_DIR}")
+    start_autoswitch()
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 
