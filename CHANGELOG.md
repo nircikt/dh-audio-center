@@ -2,6 +2,25 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.2] - 2026-12-27
+
+### Fixed
+
+- **安装版启动多出一个全黑窗口**：0.4.0 全量重写时 `src-tauri/src/main.rs` 丢了
+  `#![cfg_attr(not(any(debug_assertions, feature = "console")), windows_subsystem = "windows")]`，
+  链接出的 exe 头部 `Subsystem` 回到 `IMAGE_SUBSYSTEM_WINDOWS_CUI (3)`，Windows 给进程配了一个
+  `ConsoleWindowClass` 控制台窗口，标题与 Tauri 主窗口同为 `DH Audio Center` —— 看上去像"打开了两个窗口"，
+  实际是**同一个进程**（实测 PID 23760 同时拥有 `ConsoleWindowClass` 与 `Tauri Window` 两个顶层窗口）。
+  补回该属性后 `pe_subsystem=2`，可见顶层窗口 2 → 1，`ConsoleWindowClass` 0 个。
+  需要看日志时仍可 `cargo build --features console` 显式构建控制台版。
+
+### Verified
+
+- 修复前：安装版 `dh-audio-center.exe` `pe_subsystem=3`；运行中枚举可见顶层窗口 = 2
+  （`ConsoleWindowClass` + `Tauri Window`，同一个 PID）。
+- 修复后：`cargo build --profile release-fast` 产物 `pe_subsystem=2`；直接运行该 exe，可见顶层窗口 = 1（仅 `Tauri Window`），
+  界面与 0.4.1 一致。
+
 ## [0.4.1] - 2026-12-27
 
 ### Changed
