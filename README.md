@@ -7,16 +7,17 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.0>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.1>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH-Audio-Center_0.3.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64_en-US.msi) | 15679488 B（14.95 MiB） | `301facb9d924011203e0bc96b822e3ad4b8968790546b6e9ceef1c2ed9c3d140` |
-| [DH-Audio-Center_0.3.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64-setup.exe) | 12781418 B（12.19 MiB） | `234bbc9f2b844815199937c9924ecd95194296c9a0bf4514ab1472124a193b8e` |
+| [DH-Audio-Center_0.3.1_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.1/DH-Audio-Center_0.3.1_x64_en-US.msi) | 15691776 B（14.97 MiB） | `81aafde0405175ecd77b673d0acb392fb46629a27e8f24d4f6c8bde92d61dffb` |
+| [DH-Audio-Center_0.3.1_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.1/DH-Audio-Center_0.3.1_x64-setup.exe) | 12782756 B（12.19 MiB） | `652998777315e3171860800d033c0f8f6198cbec193ae8dddba67b5d340f3d52` |
 
-MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.0_x64_en-US.msi" /qn`）；NSIS 双击下一步装。
+MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.1_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.2.0 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>。
+0.3.1 修的是桌面端「一直显示读取中」：健康检查不认 `HTTP/1.0 200` 导致后端 8 秒被 kill、黑窗、`i18n.json` 在 `DH_DATA_DIR` 缺失、WebView 跨源取不到 `127.0.0.1:8737`。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.3.0 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.0>。
 
 ## 现状
 
