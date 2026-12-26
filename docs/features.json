@@ -659,7 +659,9 @@
         }
       ],
       "impl": "coreaudio",
-      "reuse": "reuse_public_api"
+      "reuse": "reuse_public_api",
+      "scope": "excluded_by_user",
+      "scope_note": "用户从不使用 3.5 mm 插孔（2026-12-26 明确要求去掉）：装置/格式/默认装置这些插孔侧配置不做 UI，JackSetting 仅作逆向证据保留"
     },
     {
       "id": "endpoint_control",

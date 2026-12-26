@@ -312,14 +312,16 @@ DERIVED = {
         "status": "unconfirmed", "percent": None, "charging_state": None,
         "candidate_pattern": "55 65 PP CC (.NET callback; not observed in G3 HID)",
     },
-    "jack": {
-        "status": "unconfirmed", "type": None,
-        "candidate_source": "endpoint_notify / DeviceChanged + JackType",
-    },
     "buttons": {
         "status": "unconfirmed",
         "candidate_map": "COL01 rid=1 offsets 1..2 (caps-derived)",
     },
+}
+
+# 3.5 mm 插孔检测：用户明确从不使用 3.5 mm，永久移出本项目的待确认项与抓帧计划。
+# 厂商 JackSetting / JackType 的证据仍保留在 docs/features.json 里备查，不接线、不排期。
+DERIVED_EXCLUDED = {
+    "jack": "user never uses 3.5 mm; removed from capture plan and UI scope (2026-12-26)",
 }
 
 _lock = threading.Lock()
