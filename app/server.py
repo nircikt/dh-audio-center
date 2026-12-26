@@ -25,6 +25,21 @@ try:
 except Exception:  # 非 Windows / COM 不可用时端点控制降级
     we = None
 
+try:
+    import hid_endpoint_map as hem
+except Exception:  # HID->端点只读映射不可用时降级
+    hem = None
+
+try:
+    import eq_wizard as ew
+except Exception:  # 本地 EQ 向导不可用时降级
+    ew = None
+
+try:
+    import asr_local as al
+except Exception:  # 离线 ASR 骨架不可用时降级
+    al = None
+
 HOST, PORT = "127.0.0.1", 8737
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 PF = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -125,7 +140,11 @@ def api_status():
     return {"connected": True, "device": meta.get("endpoint_name", ""),
             "rate": li.get("rate") or 48000, "channels": li.get("channels") or 2,
             "gain": round(d["strength10"] / 10.0, 1), "bypass": d["bypass"],
-            "drc": {"enabled": bool((st.get("drc") or {}).get("enabled")), "mode": int((st.get("drc") or {}).get("mode") or 0)},
+            "drc": {
+                "enabled": bool((st.get("drc") or {}).get("enabled")),
+                "mode": int((st.get("drc") or {}).get("mode") or 0),
+                "code": (int(st.get("settings", 0)) >> 29) & 7,
+            },
             "eq": {"enabled": bool(eq.get("enabled")), "bands": bands, "raw_unit": unit},
             "stats": {"callbacks": li.get("callbacks", 0), "faults": li.get("faults", 0),
                       "max_callback_us": li.get("max_callback_us", 0)},
@@ -1123,6 +1142,18 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": False, "mode": "read-only", "method": "GET",
                 "error": "hid_status 未加载", "feature": None, "errors": []
             })
+        if p == "/api/hid/endpoints":
+            return self._json(hem.map_endpoints() if hem else {
+                "ok": False, "mode": "read-only", "error": "hid_endpoint_map 未加载", "matches": []
+            })
+        if p == "/api/eqwizard":
+            return self._json(ew.steps_metadata() if ew else {
+                "ok": False, "error": "eq_wizard 未加载", "steps": []
+            })
+        if p == "/api/asr/status":
+            return self._json(al.status() if al else {
+                "ok": False, "ready": False, "error": "asr_local 未加载"
+            })
         if p == "/api/firmware":
             return self._json(api_firmware())
         if p == "/api/userprofile":
@@ -1156,6 +1187,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path == "/api/hid/status":
             return self._json({"ok": False, "error": "method not allowed"}, 405)
+        if urlparse(self.path).path == "/api/eqwizard":
+            if not ew:
+                return self._json({"ok": False, "error": "eq_wizard 未加载"}, 500)
+            b = self._body()
+            r = ew.recommend(b.get("answers") or {}, gain=b.get("gain", 0.85))
+            return self._json(r, 200 if r.get("ok") else 400)
         p = urlparse(self.path).path
         b = self._body()
         try:
@@ -1166,8 +1203,20 @@ class Handler(BaseHTTPRequestHandler):
                 en = bool(b.get("enabled"))
                 ok, msg = apply_settings(lambda d: d.update(bypass=en))
             elif p == "/api/drc":
-                ok, out, err = cli("drc", 1 if b.get("enabled") else 0, max(0, min(4, int(b.get("mode", 0)))))
-                msg = "" if ok else (err or out)
+                # 官方面板 SpectrumAudio-Panel.ps1：SelectedIndex 0..4 → CLI drc code 0..4，
+                # 其中 code=1 是「默认曲线」，code=2..4 对应「模式 1..3」；
+                # 实测 CLI 即使返回 error 5，settings bits 29..31 仍常成功写入并回读，
+                # 因此以回读的 settings 为准判定是否生效，避免误报失败。
+                enabled = bool(b.get("enabled"))
+                mode = max(1, min(4, int(b.get("mode", 1))))
+                code = (mode + 1) if enabled else 0
+                ok, out, err = cli("drc", 1 if enabled else 0, code)
+                st = get_status_raw() or {}
+                applied = (int(st.get("settings", 0)) >> 29) & 7
+                if applied == code:
+                    ok, msg = True, ""
+                else:
+                    msg = (err or out) or ("DRC 写入未生效：回读 code=%d，期望=%d" % (applied, code))
             elif p == "/api/eq":
                 bands = [max(-6, min(6, float(x))) for x in (b.get("bands") or [0] * 10)][:10]
                 while len(bands) < 10:

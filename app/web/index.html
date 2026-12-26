@@ -230,6 +230,7 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .intensity-note { margin-top: 12px; color: var(--muted); font-size: 11px; }
 .bypass-state { margin-top: 14px; }
 .hint { margin-top: 12px; color: var(--muted); font-size: 11px; }
+.drc-disclaimer { margin-top: 6px; font-size: 10px; opacity: .8; }
 
 /* ---------- 均衡器 ---------- */
 .eq-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -556,6 +557,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <button class="nav-button" type="button" data-view="devices" data-i18n="ui.nav.devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
         <button class="nav-button" type="button" data-view="profiles" data-i18n="ui.nav.profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
         <button class="nav-button" type="button" data-view="catalog" data-i18n="ui.nav.catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
+        <button class="nav-button" type="button" data-view="hubnew" data-i18n="ui.nav.hubnew" data-i18n-title="ui.hubnew.navTitle" title="HUB-new-only 本地迁移能力"><svg class="icon"><use href="#i-sliders"></use></svg>HUB 新能力</button>
         <button class="nav-button" type="button" data-view="about" data-i18n="ui.nav.about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
       <div class="sidebar-footer"><div class="side-status">
@@ -629,9 +631,11 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
 <div class="panel-head"><div><h2 data-i18n="ui.h2.pop_suppression">爆音抑制</h2><p data-i18n="ui.enhance.drcDesc">限制瞬态峰值，减少削波破音。</p></div><span class="badge" id="drcStatus">—</span></div>
               <label class="switch-row"><span class="switch-copy"><strong data-i18n="ui.enhance.drcEnable">启用压缩保护</strong><small data-i18n="ui.enhance.drcSub">动态范围控制 DRC</small></span><span class="switch"><input type="checkbox" id="drcEnabled"><span class="switch-ui" aria-hidden="true"></span></span></label>
               <div class="segmented" id="drcModes" role="radiogroup" aria-label="爆音抑制模式" data-i18n-aria="ui.enhance.drcAria">
-                <button class="segment active" type="button" role="radio" aria-checked="true" data-mode="1" data-i18n-params="1">模式 1</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="2" data-i18n-params="2">模式 2</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="3" data-i18n-params="3">模式 3</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="4" data-i18n-params="4">模式 4</button>
+                <button class="segment active" type="button" role="radio" aria-checked="true" data-mode="1" title="轻度压缩，保留动态" data-i18n-title="ui.drc.m1Title" data-i18n-params="1">模式 1</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="2" title="中度压缩，平衡峰值与动态" data-i18n-title="ui.drc.m2Title" data-i18n-params="2">模式 2</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="3" title="较强压缩，压低突发爆音" data-i18n-title="ui.drc.m3Title" data-i18n-params="3">模式 3</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="4" title="最强压缩，优先防止削波" data-i18n-title="ui.drc.m4Title" data-i18n-params="4">模式 4</button>
               </div>
-              <p class="hint" id="drcModeHint" data-i18n="ui.drc.modeHintIdle">模式强度逐级提高；关闭时保留当前模式。</p>
+              <p class="hint" id="drcModeHint" data-i18n="ui.drc.modeHintIdle">模式 1→4 压缩强度逐级提高；关闭开关时保留所选模式。</p>
+              <p class="hint" id="drcModeDesc" data-i18n="ui.drc.desc1">模式 1：轻度压缩，保留动态，仅压低突发峰值。</p>
+              <p class="hint drc-disclaimer" data-i18n="ui.drc.disclaimer">压缩强度描述依据官方面板「模式 1–4」与 settings 位域推断；各模式具体阈值 / 压缩比 / 启动释放时间未在厂商配置中公开。</p>
             </article>
             <article class="panel control-card">
 <div class="panel-head"><div><h2 data-i18n="ui.h2.bypass">恢复原音</h2><p data-i18n="ui.enhance.bypassDesc">旁路全部增强处理。</p></div><span class="badge" id="bypassBadge" data-i18n="ui.status.notEnabled">未启用</span></div>
@@ -874,6 +878,28 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
         </section>
+        <!-- HUB-new-only 本地迁移能力 -->
+        <section class="view" id="view-hubnew" data-view-panel="hubnew" hidden>
+<div class="page-heading"><div><span class="eyebrow">HUB NEW · LOCAL MIGRATION</span><h1 data-i18n="ui.hubnew.title">HUB 新能力（本地迁移）</h1><p data-i18n="ui.hubnew.desc" data-i18n-title="ui.hubnew.noCloudTitle" title="全部本地运行，不上传云端">只读 HID→端点映射、本地 5 步听感校准向导与离线 ASR 适配骨架；不运行官方 HUB、不写 HID、不上传云端。</p></div></div>
+          <article class="panel">
+            <div class="panel-head"><div><h2 data-i18n="ui.hubnew.hidTitle">HID → CoreAudio 端点只读映射</h2><p data-i18n="ui.hubnew.hidDesc">GET /api/hid/endpoints · SetupAPI 枚举 + ContainerID / hidLoc / VID_%04X&PID_%04X 关联，只读、不写 HID。</p></div><span class="badge" id="hubNewHidBadge" data-i18n="ui.status.loading">读取中</span></div>
+            <div class="detail-row"><dt data-i18n="ui.hubnew.hidSummary">匹配结果</dt><dd class="mono" id="hubNewHidSummary">--</dd></div>
+            <div class="eq-preset-list" id="hubNewHidList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
+            <p class="sync-note" id="hubNewHidNote" data-i18n="ui.hubnew.hidNote">只读枚举与匹配；无 HID 写操作、无云端上传。</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2 data-i18n="ui.hubnew.eqTitle">本地 5 步听感校准向导</h2><p data-i18n="ui.hubnew.eqDesc">本地替代算法，非厂商 AI_EQ · GET/POST /api/eqwizard · 输出 10 段 [-6,+6] dB 建议值。</p></div><span class="badge badge-accent" id="hubNewEqBadge" data-i18n="ui.hubnew.localReplacement">本地替代算法</span></div>
+            <p class="boundary-note"><strong data-i18n="ui.hubnew.eqWarning">本地替代算法，非厂商 AI_EQ。</strong><span data-i18n="ui.hubnew.eqNoCloud">不调用 /ai/*、厂商 DLL 或云服务，不上传音频。</span></p>
+            <div class="eq-preset-list" id="hubNewEqSteps"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
+            <div class="sync-note" id="hubNewEqResult" data-i18n="ui.hubnew.eqIdle">完成 5 步 A/B 选择后生成建议 EQ；可手动应用到 /api/eq。</div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2 data-i18n="ui.hubnew.asrTitle">离线 ASR 适配骨架</h2><p data-i18n="ui.hubnew.asrDesc">GET /api/asr/status · 只读检查 D:\DAILING HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。</p></div><span class="badge" id="hubNewAsrBadge" data-i18n="ui.status.loading">读取中</span></div>
+            <div class="detail-row"><dt data-i18n="ui.hubnew.asrModel">缓存模型</dt><dd class="mono" id="hubNewAsrModels">--</dd></div>
+            <div class="eq-preset-list" id="hubNewAsrList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
+            <p class="sync-note" id="hubNewAsrNote" data-i18n="ui.hubnew.asrNote">ready: false · 需显式 opt-in 且由用户提供公开 Sherpa 共享库；不复制厂商 DLL、不上传录音、无远端降级。</p>
+          </article>
+        </section>
         <!-- 关于 -->
         <section class="view" id="view-about" data-view-panel="about" hidden>
 <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
@@ -914,6 +940,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         statCallbacks: $("#statCallbacks"), statFaults: $("#statFaults"), statMax: $("#statMax"), presetGrid: $("#presetGrid"),
         gainRange: $("#gainRange"), gainValue: $("#gainValue"), gainFactor: $("#gainFactor"), gainHint: $("#gainHint"),
         drcEnabled: $("#drcEnabled"), drcModes: $("#drcModes"), drcStatus: $("#drcStatus"), drcModeHint: $("#drcModeHint"),
+        drcModeDesc: $("#drcModeDesc"),
         bypassToggle: $("#bypassToggle"), bypassState: $("#bypassState"), bypassBadge: $("#bypassBadge"), eqEnabled: $("#eqEnabled"),
         eqStateBadge: $("#eqStateBadge"), eqReset: $("#eqReset"), eqBands: $("#eqBands"), eqLine: $("#eqLine"), eqArea: $("#eqArea"),
         eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh"),
@@ -989,12 +1016,15 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.overviewGainState.textContent = t(value === 0 ? "ui.status.bypass" : "ui.status.enhancing");
       }
       function setDrcMode(mode) {
-        state.drcMode = clamp(mode, 1, 4) || 1;
+        const raw = clamp(mode, 1, 5) || 1;
+        // settings bits 29..31 中 2..5 对应 UI「模式 1..4」，1 为官方面板「默认曲线」
+        state.drcMode = clamp(raw - 1, 1, 4);
         $$("button[data-mode]", els.drcModes).forEach(button => {
           const active = Number(button.dataset.mode) === state.drcMode;
           button.classList.toggle("active", active);
           button.setAttribute("aria-checked", String(active));
         });
+        if (els.drcModeDesc) els.drcModeDesc.textContent = t("ui.drc.desc" + state.drcMode);
       }
       function renderStatus(data) {
         state.status = data;
@@ -1007,15 +1037,18 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.overviewChannels.textContent = channels ? `${channels} ch` : "—";
         els.overviewRateBadge.textContent = formatRate(rate);
         els.overviewChannelBadge.textContent = `${channels || "—"} ch`;
-        els.overviewDrc.textContent = drc.enabled ? t("ui.drc.mode", { n: drc.mode }) : t("ui.status.off");
+        const drcCode = Number(drc.code || drc.mode || 0);
+        els.overviewDrc.textContent = drc.enabled ? t("ui.drc.mode", { n: clamp(drcCode - 1, 1, 4) }) : t("ui.status.off");
         els.overviewEq.textContent = t(eq.enabled ? "ui.status.enabled" : "ui.status.off");
         paintGain(!state.gainDragging && !state.gainBusy ? gain : els.gainRange.value);
         if (!state.drcBusy) {
           els.drcEnabled.checked = Boolean(drc.enabled);
-          setDrcMode(drc.mode ?? 1);
+          setDrcMode(drcCode);
           els.drcStatus.textContent = drc.enabled ? t("ui.drc.mode", { n: state.drcMode }) : t("ui.status.off");
           els.drcStatus.className = `badge${drc.enabled ? " badge-accent" : ""}`;
-          els.drcModeHint.textContent = drc.enabled ? t("ui.drc.modeHintActive", { n: state.drcMode }) : t("ui.drc.modeHintIdle");
+        els.drcModeHint.textContent = drc.enabled
+          ? (drc.code === 5 && state.drcMode === 4 ? t("ui.drc.modeHintClamped") : t("ui.drc.modeHintActive", { n: state.drcMode }))
+          : t("ui.drc.modeHintIdle");
         }
         if (!state.eqBusy) {
           els.eqEnabled.checked = Boolean(eq.enabled);
@@ -1169,7 +1202,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         if (!entries.length) { els.presetGrid.innerHTML = `<div class="empty-note">${escapeHtml(t("ui.preset.empty"))}</div>`; return; }
         els.presetGrid.innerHTML = entries.map(([name, preset], index) => {
           const gain = Number(preset?.gain), drc = Array.isArray(preset?.drc) ? preset.drc : [false, 0];
-          const meta = `${Number.isFinite(gain) ? `${gain.toFixed(1)}%` : t("ui.label.custom")} · DRC ${drc[0] ? t("ui.drc.mode", { n: drc[1] }) : t("ui.status.off")}`;
+          const meta = `${Number.isFinite(gain) ? `${gain.toFixed(1)}%` : t("ui.label.custom")} · DRC ${drc[0] ? t("ui.drc.mode", { n: clamp(Number(drc[1]) - 1, 1, 4) }) : t("ui.status.off")}`;
           return `<button class="preset-card" type="button" data-preset="${escapeHtml(name)}" aria-pressed="false"><span class="preset-top"><span class="preset-index">P${String(index + 1).padStart(2, "0")}</span><svg class="icon preset-arrow" style="width:13px;height:13px"><use href="#i-arrow"></use></svg></span><span class="preset-name">${escapeHtml(name)}</span><span class="preset-meta">${escapeHtml(meta)}</span></button>`;
         }).join("");
       }
@@ -1214,7 +1247,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           if (state.drcBusy) return;
           const previous = !els.drcEnabled.checked;
           state.drcBusy = true; els.drcEnabled.disabled = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode }, "ui.action.drcToggle");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode + 1 }, "ui.action.drcToggle");
           state.drcBusy = false; els.drcEnabled.disabled = false;
           if (ok) await loadStatus({ quiet: true }); else els.drcEnabled.checked = previous;
         });
@@ -1223,7 +1256,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           if (!button || state.drcBusy) return;
           const previous = state.drcMode, mode = clamp(button.dataset.mode, 1, 4);
           setDrcMode(mode); state.drcBusy = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode }, "ui.action.drcMode");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: mode + 1 }, "ui.action.drcMode");
           state.drcBusy = false;
           if (ok) await loadStatus({ quiet: true }); else setDrcMode(previous);
         });
@@ -1380,6 +1413,7 @@ function init() {
         renderEqPresets(eqPresetListCache);
         updateEqCurve();
         loadPresets(); loadEqPresets(); loadEqVendor(); loadDevices(); loadDriver(); refreshChannelInfo();
+        if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
   </script>
@@ -1641,6 +1675,7 @@ function init() {
         renderEndpointList();
         loadDeviceInfo();
         loadFirmware();
+        if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
   </script>
@@ -1786,6 +1821,7 @@ function init() {
       window.addEventListener("i18n:change", () => {
         if (profileCache.length) renderProfiles(profileCache);
         loadAuto();
+        if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
   </script>
@@ -2124,6 +2160,7 @@ function init() {
       }, 15000);
       window.addEventListener("i18n:change", () => {
         loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub(); loadVendorProps();
+        if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
   </script>
@@ -2184,6 +2221,118 @@ function init() {
         } catch (_) { /* 保持当前语言 */ }
       });
       load();
+    })();
+  </script>
+  <script>
+    // HUB-new-only 本地迁移：只读 HID→端点映射 / 本地 EQ 向导 / 离线 ASR 骨架
+    (() => {
+      "use strict";
+      const $ = (s) => document.querySelector(s);
+      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      let hidData = null, eqMeta = null, eqAnswers = {}, eqResult = null, asrData = null, loaded = false;
+
+      function render() {
+        if (!loaded) return;
+        renderHid();
+        renderEq();
+        renderAsr();
+      }
+
+      function renderHid() {
+        if (!hidData) return;
+        const badge = $("#hubNewHidBadge"), sum = $("#hubNewHidSummary"), list = $("#hubNewHidList");
+        if (badge) badge.textContent = hidData.ok ? t("ui.hubnew.readOnly", "只读") : t("ui.status.error", "错误");
+        const matches = hidData.matches || [];
+        if (sum) sum.textContent = (hidData.hid_count || 0) + " HID / " + (hidData.endpoint_count || 0) + " EP / " + matches.length + " " + t("ui.hubnew.matches", "匹配");
+        if (list) list.innerHTML = matches.length ? matches.map((m) =>
+          `<div class="detail-row"><dt class="mono">${esc(m.confidence)} · ${esc(m.source)}</dt>` +
+          `<dd>${esc(m.endpoint && m.endpoint.name)} <span class="mono">${esc(m.hid && m.hid.vid_pid)}</span></dd></div>`
+        ).join("") : `<div class="empty-note">${esc(t("ui.hubnew.noMatches", "未发现匹配端点"))}</div>`;
+      }
+
+      function renderEq() {
+        const steps = (eqMeta && eqMeta.steps) || [], box = $("#hubNewEqSteps");
+        if (box && steps.length) {
+          box.innerHTML = steps.map((s, i) => {
+            const opts = (s.options || []).map((o) => {
+              const active = eqAnswers[s.id] === o.id;
+              return `<button class="button ${active ? "active" : ""}" type="button" data-eqstep="${esc(s.id)}" data-eqopt="${esc(o.id)}">${esc(o.label)}</button>`;
+            }).join(" ");
+            return `<div class="detail-row"><dt>${i + 1}. ${esc(s.title)}</dt><dd><div class="segmented">${opts}</div></dd></div>`;
+          }).join("");
+          box.querySelectorAll("[data-eqstep]").forEach((btn) => btn.addEventListener("click", () => {
+            eqAnswers[btn.dataset.eqstep] = btn.dataset.eqopt;
+            eqResult = null;
+            renderEq();
+          }));
+        }
+        const out = $("#hubNewEqResult");
+        if (out) {
+          if (eqResult && eqResult.ok) {
+            const b = eqResult.bands || [];
+            out.textContent = t("ui.hubnew.eqResult", "建议 10 段 EQ (dB)") + ": " +
+              b.map((v) => Number(v).toFixed(2)).join(" / ") + " · " +
+              (b.every((v) => v >= -6 && v <= 6) ? t("ui.hubnew.eqInRange", "已限制在 [-6,+6] dB") : "");
+          } else if (eqResult && eqResult.error) {
+            out.textContent = eqResult.error;
+          } else {
+            out.textContent = t("ui.hubnew.eqIdle", "完成 A/B 选择后生成建议 EQ；可手动应用到 /api/eq。");
+          }
+        }
+      }
+
+      async function submitEq() {
+        if (!Object.keys(eqAnswers).length) return;
+        try {
+          const r = await fetch("/api/eqwizard", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers: eqAnswers }) });
+          eqResult = await r.json();
+        } catch (e) {
+          eqResult = { ok: false, error: String(e) };
+        }
+        renderEq();
+      }
+
+      function renderAsr() {
+        if (!asrData) return;
+        const badge = $("#hubNewAsrBadge"), models = $("#hubNewAsrModels"), list = $("#hubNewAsrList");
+        if (badge) badge.textContent = asrData.ready ? "ready" : t("ui.hubnew.notReady", "未就绪");
+        if (models) models.textContent = (asrData.model_files_present ? "4/4" : "0/4") +
+          " · ABI " + (asrData.abi ? asrData.abi.expected_version : "--") +
+          " · ready=" + String(asrData.ready);
+        if (list) {
+          const rows = Object.entries(asrData.models || {}).map(([k, v]) =>
+            `<div class="detail-row"><dt>${esc(k)}</dt><dd class="mono">${v ? esc(v.size) + " B" : esc(t("ui.hubnew.missing", "缺失"))}</dd></div>`
+          );
+          rows.push(`<div class="detail-row"><dt>${esc(t("ui.hubnew.abiEvidence", "ABI 证据"))}</dt><dd class="mono">${esc(asrData.abi ? asrData.abi.observed_version || asrData.abi.expected_version : "--")} · opt-in=${String(asrData.abi && asrData.abi.opt_in)}</dd></div>`);
+          list.innerHTML = rows.join("");
+        }
+      }
+
+      async function load() {
+        try {
+          const [hid, meta, asr] = await Promise.all([
+            fetch("/api/hid/endpoints").then((r) => r.json()),
+            fetch("/api/eqwizard").then((r) => r.json()),
+            fetch("/api/asr/status").then((r) => r.json()),
+          ]);
+          hidData = hid; eqMeta = meta; asrData = asr; loaded = true;
+          render();
+        } catch (e) {
+          const b = $("#hubNewHidBadge");
+          if (b) b.textContent = t("ui.status.error", "错误");
+        }
+      }
+
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-eqopt]")) {
+          if (Object.keys(eqAnswers).length >= ((eqMeta && eqMeta.steps) || []).length) submitEq();
+          return;
+        }
+        if (e.target.closest("[data-view='hubnew']")) load();
+      });
+      window.__dhHubNew = { render, load };
     })();
   </script>
 </body>
