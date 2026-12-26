@@ -11,8 +11,8 @@
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.2_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64_en-US.msi) | CI 构建中 | CI 构建中 |
-| [DH.Audio.Center_0.4.2_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64-setup.exe) | CI 构建中 | CI 构建中 |
+| [DH.Audio.Center_0.4.2_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64_en-US.msi) | 5574656 B（5.32 MiB） | `36b652a429f7b5b321f3f71228c7aa7de535e9ac9058c2366dd4c30f5aa74f8d` |
+| [DH.Audio.Center_0.4.2_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64-setup.exe) | 4278067 B（4.08 MiB） | `6c9297db3f107100dbed07636ce9b02f2239c472d1d676a5ccce51b49793f069` |
 
 MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.2_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
