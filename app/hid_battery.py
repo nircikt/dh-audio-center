@@ -253,11 +253,20 @@ def probe() -> dict:
             "percent": None, "charge_state": None,
             "status": "no_response_on_this_unit",
             "evidence": (
-                "COL02 rid=2 write of 55 65 01 00 accepted (64 B) but no input report on "
-                "COL01/COL02/COL03 within 4 s; COL02 GET_REPORT unsupported (gle=31); "
-                "rid=253 GET_REPORT returns the IMU stream, not battery; rid=237 feature "
-                "never changes across charge edges; no vendor battery cache file/registry"
+                "raw HID, vendor HID SDK (cmhidra) and vendor firmware SDK were all tried "
+                "on 2026-12-26 and all returned nothing: (1) COL02 rid=2 write of "
+                "55 65 01 00 accepted (64 B) but zero input reports on COL01/COL02/COL03 "
+                "within 4 s, also with an uncancelled 3 s overlapped read; COL02 GET_REPORT "
+                "gle=31; rid=253 GET_REPORT returns the IMU stream; rid=237 feature never "
+                "changes across charge edges; (2) the vendor's own "
+                "XearONE.UI.Driver.CmHID.CmHIDSDK GetInputReport/SetOutputReport "
+                "(cmhidra.dll) on the real COL02 endpoint also returns False; "
+                "(3) Cmedia.FirmwareUpdateSDK GetDevices(0x3654,0x4255) returns CE_OK with "
+                "0 devices, so its BatteryLevel/BatteryStatus properties cannot be queried; "
+                "(4) no vendor battery cache file or registry value exists"
             ),
+            "vendor_paths": ["raw HID (Win32)", "cmhidra via CmHIDSDK",
+                             "CmFirmwareUpdateSDK GetDevices/GetProperty"],
         },
     }
 
