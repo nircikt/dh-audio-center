@@ -82,6 +82,8 @@ app\run-as-admin.bat
 | GET | `/api/i18n` | 当前语言、18 语言列表、zh-CN 兜底合并后的字符串表 |
 | POST | `/api/i18n/set` | `{"lang":"en-US"}` 热切换并持久化到 `app/data/i18n_state.json` |
 
+i18n 资源由 `python scripts/gen_i18n.py` 从旧版 `D:\DAILING\UI\Resources\Language` 的 18 语言 XAML 生成 `app/data/i18n.json`（运行时文件，不入库）；导航、页面标题与 `ui.*` 文案随所选语言切换，未覆盖文案以 `zh-CN` 兜底。
+
 ## 桌面外壳（Tauri 2，可选）
 
 `src-tauri/` 提供 Tauri 2 骨架：WebView2 承载现有前端，启动时托管 Python 后端，退出时回收进程。

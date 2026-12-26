@@ -1022,7 +1022,8 @@ def api_i18n():
     strings = dict(UI_STRINGS)
     strings.update(d.get("strings", {}).get("zh-CN", {}))
     strings.update(d.get("strings", {}).get(lang, {}))
-    strings.update(d.get("ui", {}))
+    strings.update(d.get("ui", {}).get("zh-CN", {}))
+    strings.update(d.get("ui", {}).get(lang, {}))
     return {"ok": True, "lang": lang, "languages": locales,
             "displayNames": d.get("displayNames", {}), "strings": strings}
 

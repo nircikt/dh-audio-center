@@ -40,10 +40,12 @@
       "../app/server.py",
       "../app/vendorstore.py",
       "../app/winendpoint.py",
+      "../app/endpoint_notify.py",
       "../app/run.bat",
       "../app/run-as-admin.bat",
       "../app/data/vendor/*",
       "../app/data/i18n.json",
+      "../scripts/gen_i18n.py",
       "../docs/features.json",
       "../app/web/**/*"
     ],

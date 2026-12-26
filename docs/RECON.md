@@ -455,3 +455,10 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 - 改为**只读轻量签名探测**：`app/endpoint_notify.py` 每 2 秒只枚举设备 ID / `DeviceState` / 3 个默认角色，不触碰音量或混音 COM 接口；与 `winendpoint.list_endpoints()` 共用 `_enum_lock` 串行化。签名变化递增 `_version`，唤醒 `GET /api/endpoint/events?since=&wait=` 长轮询；前端 `watchEndpointEvents()` 按版本号去重、`queueEndpointRefresh()` 200 ms 防抖并联用 `epBusy` 单飞，同时保留 20 秒兜底轮询。
 - 实测服务重启后连续交替调用 `/api/endpoint` 与 `/api/endpoint/events?since=0&wait=1` 各 4 次均 200；`/api/endpoint` 0.17–0.19 s、5639 B，`/api/endpoint/events` 1.00 s、61 B `{"ok": true, "version": 0, "changed": false, "enabled": true}`；`python work\_ast.py` → `AST_OK`。厂商存储 7 文件 SHA-256 前 12 位与 `round10_before` 全等。
 - `winendpoint.list_endpoints()` 额外用 `_enum_lock` 与探测串行化，并先读 `_state(dev)` 再取 `_volume(dev)`：已拔出/未插入端点缺少 `IAudioEndpointVolume` 时不继续后续 COM 查询。
+
+### 13.12 18 语言生成脚本与页面文案（第 14 轮）
+
+- `scripts/gen_i18n.py` 递归解析 `D:\DAILING\UI\Resources\Language` 的 18 语言 × 33 XAML，生成 `app/data/i18n.json`：厂商 357 键/语言 + 本应用 48 个 `ui.*` 键（导航、按钮、页面 h1/h2），并保留 `LanguageDisplayName.json` 的语言显示名；实测 `GEN_I18N_OK locales=18 vendor_keys=357..357 ui_keys=48 bytes=408197`。
+- `api_i18n()` 合并顺序改为 `zh-CN` 兜底 → 当前语言厂商键 → `ui.zh-CN` → `ui.<当前语言>`，消除原先 `ui.*` 恒为中文覆盖英文的问题；`GET /api/i18n` 现返回 405 键。实测 `en-US` 导航 `Overview / Enhancement / Equalizer / Devices / Profiles / Parameter Catalog / About`、`ja-JP` `概要 / イコライザー / デバイス`、`zh-CN` `概览 / 均衡器 / 端点控制`，切回 `zh-CN` 后厂商存储 7 文件哈希仍与基线全等。
+- `index.html` 35 个 `data-i18n` 绑定在 18 种语言下缺失计数均为 0；截图 `work/verify/shots/round14_i18n_en.png` 显示英文导航与页面标题生效。
+- `src-tauri/tauri.conf.json` resources 补齐 `../app/endpoint_notify.py` 与 `../scripts/gen_i18n.py`。

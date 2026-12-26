@@ -576,12 +576,12 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <!-- 概览 -->
         <section class="view" id="view-overview" data-view-panel="overview">
           <div class="page-heading">
-            <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>概览</h1><p>耳机输出链路、实时增益与运行健康度。</p></div>
+<div><span class="eyebrow">SYSTEM OVERVIEW</span><h1 data-i18n="ui.page.overview">概览</h1><p>耳机输出链路、实时增益与运行健康度。</p></div>
             <span class="badge badge-accent"><span class="status-light"></span>本地服务</span>
           </div>
           <div class="overview-grid">
             <article class="panel gain-hero">
-              <div><span class="eyebrow">OUTPUT GAIN</span><h2>当前强度</h2><p class="muted">实时作用于耳机输出，100% 为基准电平。</p>
+<div><span class="eyebrow">OUTPUT GAIN</span><h2 data-i18n="ui.h1.gain">当前强度</h2><p class="muted">实时作用于耳机输出，100% 为基准电平。</p>
                 <div class="hero-badges"><span class="badge badge-accent" id="overviewGainState">增强中</span><span class="badge" id="overviewRateBadge">— kHz</span><span class="badge" id="overviewChannelBadge">— ch</span></div>
               </div>
               <div class="gain-dial">
@@ -616,17 +616,17 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 增强 -->
         <section class="view" id="view-enhance" data-view-panel="enhance" hidden>
-          <div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1>增强</h1><p>调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge">实时预览 · 松手写入</span></div>
+<div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1 data-i18n="ui.page.enhance">增强</h1><p>调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge">实时预览 · 松手写入</span></div>
           <div class="enhance-grid">
             <article class="panel intensity-card">
-              <div class="panel-head"><div><h2>输出强度</h2><p>0–200%，以 0.5% 为步进。</p></div><span class="badge badge-accent" id="gainHint">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p>0–200%，以 0.5% 为步进。</p></div><span class="badge badge-accent" id="gainHint">读取中</span></div>
               <div class="intensity-value"><strong id="gainValue">--</strong><span>%</span><span class="intensity-factor" id="gainFactor">×0.00</span></div>
               <input class="gain-slider" id="gainRange" type="range" min="0" max="200" step="0.5" value="75" aria-label="输出强度百分比">
               <div class="slider-scale"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
               <div class="intensity-note"><svg class="icon"><use href="#i-info"></use></svg><span>拖动时界面实时响应，松开滑块后才提交到本地后端。高于 100% 会进一步放大信号。</span></div>
             </article>
             <article class="panel control-card">
-              <div class="panel-head"><div><h2>爆音抑制</h2><p>限制瞬态峰值，减少削波破音。</p></div><span class="badge" id="drcStatus">—</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.pop_suppression">爆音抑制</h2><p>限制瞬态峰值，减少削波破音。</p></div><span class="badge" id="drcStatus">—</span></div>
               <label class="switch-row"><span class="switch-copy"><strong>启用压缩保护</strong><small>动态范围控制 DRC</small></span><span class="switch"><input type="checkbox" id="drcEnabled"><span class="switch-ui" aria-hidden="true"></span></span></label>
               <div class="segmented" id="drcModes" role="radiogroup" aria-label="爆音抑制模式">
                 <button class="segment active" type="button" role="radio" aria-checked="true" data-mode="1">模式 1</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="2">模式 2</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="3">模式 3</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="4">模式 4</button>
@@ -634,7 +634,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
               <p class="hint" id="drcModeHint">模式强度逐级提高；关闭时保留当前模式。</p>
             </article>
             <article class="panel control-card">
-              <div class="panel-head"><div><h2>恢复原音</h2><p>旁路全部增强处理。</p></div><span class="badge" id="bypassBadge">未启用</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.bypass">恢复原音</h2><p>旁路全部增强处理。</p></div><span class="badge" id="bypassBadge">未启用</span></div>
               <label class="switch-row"><span class="switch-copy"><strong>音频旁路</strong><small>直接输出 APO 处理前的原声</small></span><span class="switch"><input type="checkbox" id="bypassToggle"><span class="switch-ui" aria-hidden="true"></span></span></label>
               <div class="bypass-state">当前：<strong id="bypassState">增强链路已开启</strong></div>
               <p class="hint">开启后，增益、爆音抑制与均衡器暂时不参与输出。</p>
@@ -643,7 +643,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 均衡器 -->
         <section class="view" id="view-equalizer" data-view-panel="equalizer" hidden>
-          <div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1>均衡器</h1><p>每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
+<div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p>每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
           <article class="panel eq-toolbar">
             <div class="eq-toolbar-left"><span class="switch"><input type="checkbox" id="eqEnabled"><span class="switch-ui" aria-hidden="true"></span></span><span class="eq-toolbar-title"><strong>启用 EQ</strong><span>关闭时保留曲线参数</span></span></div>
             <div class="eq-actions"><span class="badge" id="eqStateBadge">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>全部归零</button></div>
@@ -660,7 +660,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="eq-bands-scroll"><div class="eq-bands" id="eqBands"></div></div>
           </article>
           <article class="panel eq-preset-panel">
-            <div class="panel-head"><div><h2>EQ 预设</h2><p>保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge">0 个</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.eq_presets">EQ 预设</h2><p>保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge">0 个</span></div>
             <div class="panel-body">
               <div class="eq-vendor-head"><strong>原厂 12 组 EQ</strong><span class="badge" id="eqVendorBadge">读取中</span></div>
               <div class="eq-vendor-grid" id="eqVendorGrid"><div class="loader-row">读取中…</div></div>
@@ -676,7 +676,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
 <section class="view" id="view-devices" data-view-panel="devices" hidden>
           <section class="panel" id="driverPanel">
-            <div class="panel-head"><div><h2>驱动与声道</h2><p>本机驱动版本 / 官网最新版本 / 端点声道能力。</p></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.driver_channels">驱动与声道</h2><p>本机驱动版本 / 官网最新版本 / 端点声道能力。</p></div>
               <span class="badge" id="driverBadge">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
@@ -691,9 +691,9 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
               </div>
             </div>
           </section>
-          <div class="page-heading"><div><span class="eyebrow">AUDIO DEVICES</span><h1>设备</h1><p>检查 Windows 输出终点与目标格式。</p></div><button class="button" id="deviceRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新列表</button></div>
+<div class="page-heading"><div><span class="eyebrow">AUDIO DEVICES</span><h1 data-i18n="ui.page.devices">设备</h1><p>检查 Windows 输出终点与目标格式。</p></div><button class="button" id="deviceRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refresh">刷新</span>列表</button></div>
           <article class="panel device-panel">
-            <div class="panel-head"><div><h2>输出设备</h2><p>要求：48 kHz 采样率，2 / 6 / 8 声道均可（8 声道 = 7.1，可做全向定位）。</p></div><span class="badge" id="deviceSummary">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.output_devices">输出设备</h2><p>要求：48 kHz 采样率，2 / 6 / 8 声道均可（8 声道 = 7.1，可做全向定位）。</p></div><span class="badge" id="deviceSummary">读取中</span></div>
             <div class="table-scroll"><table class="device-table">
               <thead><tr><th>设备</th><th>默认</th><th>采样率</th><th>声道</th><th>系统音效</th><th>格式结论</th></tr></thead>
               <tbody id="deviceRows"><tr><td class="loader-row" colspan="6">正在读取设备列表…</td></tr></tbody>
@@ -701,7 +701,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/devices</span><span>目标格式：48,000 Hz / 2 ch</span></div>
           </article>
           <article class="panel controls-panel">
-            <div class="panel-head"><div><h2>端点控制</h2><p>Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_control">端点控制</h2><p>Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
               <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新端点</button></div>
             <div class="table-scroll"><table class="device-table">
               <thead><tr><th>端点</th><th>状态</th><th>默认</th><th>音量</th><th>静音</th><th>操作</th></tr></thead>
@@ -710,7 +710,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/endpoint</span><span id="epMsg">IAudioEndpointVolume + IPolicyConfig</span></div>
           </article>
           <article class="panel controls-panel">
-            <div class="panel-head"><div><h2>端点列表显示与排序</h2><p>读写厂商 EndpointListOrder / EndpointListShow，保存前自动备份。</p></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_order">端点列表显示与排序</h2><p>读写厂商 EndpointListOrder / EndpointListShow，保存前自动备份。</p></div>
               <button class="button" id="elRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
             <div class="panel-body">
               <div class="table-scroll"><table class="device-table">
@@ -724,7 +724,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel controls-panel">
-            <div class="panel-head"><div><h2>固件更新（只读校验）</h2><p>检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.firmware">固件更新（只读校验）</h2><p>检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
               <span class="badge" id="fwBadge">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
@@ -743,7 +743,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel controls-panel">
-            <div class="panel-head"><div><h2>装置设置及信息</h2><p>装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.device_info">装置设置及信息</h2><p>装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
                 <div><span class="spec-label">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
@@ -765,9 +765,9 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 配置档 -->
         <section class="view" id="view-profiles" data-view-panel="profiles" hidden>
-          <div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1>配置档</h1><p>保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge">读取中</span></div>
+<div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1 data-i18n="ui.page.profiles">配置档</h1><p>保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge">读取中</span></div>
           <article class="panel">
-            <div class="panel-head"><div><h2>自定义配置档</h2><p>快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.user_profiles">自定义配置档</h2><p>快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
             <div class="panel-body">
               <div class="form-row">
                 <input class="form-input" id="profName" type="text" maxlength="48" placeholder="配置档名称，例如「夜间 FPS」">
@@ -783,7 +783,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel controls-panel">
-            <div class="panel-head"><div><h2>串联游戏自动切换</h2><p>前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.autoswitch">串联游戏自动切换</h2><p>前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
               <span class="switch-row prof-switch"><span class="switch-copy"><strong>启用</strong></span><span class="switch"><input id="autoEnabled" type="checkbox"><span class="switch-ui" aria-hidden="true"></span></span></span></div>
             <div class="panel-body">
               <div id="autoRules"></div>
@@ -798,10 +798,10 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 参数库 -->
         <section class="view" id="view-catalog" data-view-panel="catalog" hidden>
-          <div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1>参数库</h1><p>从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
+<div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1 data-i18n="ui.page.catalog">参数库</h1><p>从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
             <button class="button" id="catRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
           <article class="panel">
-            <div class="panel-head"><div><h2>场景档位</h2><p>「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.scenes">场景档位</h2><p>「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge">读取中</span></div>
             <div class="panel-body">
               <div class="table-scroll"><table class="device-table">
                 <thead><tr><th>档位</th><th>EQ（30Hz→16kHz）</th><th>虚拟扬声器</th><th>环绕扩增</th><th>操作</th></tr></thead>
@@ -811,11 +811,11 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>模块矩阵</h2><p>rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.module_matrix">模块矩阵</h2><p>rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
             <div class="panel-body"><div class="spec-grid" id="catModules"></div></div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>厂商效果存储</h2><p>读写厂商程序与 APO 之间的活合约面 <span class="mono">C:\ProgramData\SOMIC\DAILING</span>，写入前自动备份。</p></div><span class="badge" id="vsBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_store">厂商效果存储</h2><p>读写厂商程序与 APO 之间的活合约面 <span class="mono">C:\ProgramData\SOMIC\DAILING</span>，写入前自动备份。</p></div><span class="badge" id="vsBadge">读取中</span></div>
             <div class="panel-body">
               <div class="vs-grid">
                 <div class="vs-card"><span class="vs-label">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
@@ -832,7 +832,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>厂商参数直写</h2><p>常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_direct">厂商参数直写</h2><p>常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge">读取中</span></div>
             <div class="panel-body">
               <div class="form-row">
                 <select class="vs-select" id="vpProfile" aria-label="目标档位"></select>
@@ -852,21 +852,21 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>效果模块</h2><p>19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.effect_modules">效果模块</h2><p>19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge">读取中</span></div>
             <div class="panel-body">
               <div class="mod-grid" id="modGrid"><div class="loader-row">读取中…</div></div>
               <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>HUB 1.0.20 新功能</h2><p>只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.hub_only">HUB 1.0.20 新功能</h2><p>只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge">读取中</span></div>
             <div class="panel-body">
               <div class="hub-list" id="hubList"><div class="loader-row">读取中…</div></div>
               <p class="sync-note" id="hubMsg">GET /api/hub</p>
             </div>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>LED 灯效色表</h2><p>厂商插值色表 <span class="mono">LEDColorArrayConfig.json</span>，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</p></div><span class="badge" id="ledBadge">128 色 · 只读</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.led_table">LED 灯效色表</h2><p>厂商插值色表 <span class="mono">LEDColorArrayConfig.json</span>，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</p></div><span class="badge" id="ledBadge">128 色 · 只读</span></div>
             <div class="panel-body">
               <div class="led-grid" id="ledGrid"><div class="loader-row">读取中…</div></div>
               <div class="led-modes" id="ledModes"></div>
@@ -876,7 +876,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 关于 -->
         <section class="view" id="view-about" data-view-panel="about" hidden>
-          <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1>关于</h1><p>本地耳机声音增强控制台。</p></div></div>
+<div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p>本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
             <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.2.0</span></div><p>面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
