@@ -7,23 +7,25 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.0>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.1>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.0/DH.Audio.Center_0.4.0_x64_en-US.msi) | 6668288 B（6.36 MiB） | `960ea834042ab2b9f9e3985837971a3ec9062e865d9d293f9ab5192a8b766174` |
-| [DH.Audio.Center_0.4.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.0/DH.Audio.Center_0.4.0_x64-setup.exe) | 4449913 B（4.24 MiB） | `30eddb35d7a348575c8c1e03c3359686aab10fefd5aa008b5c53c7b5498d257c` |
+| [DH.Audio.Center_0.4.1_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.1/DH.Audio.Center_0.4.1_x64_en-US.msi) | 5574656 B（5.32 MiB） | `cfe1bc244d8feceac5f43adf13c5d6fcddad3281c8601f62d8601769734c3150` |
+| [DH.Audio.Center_0.4.1_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.1/DH.Audio.Center_0.4.1_x64-setup.exe) | 4278079 B（4.08 MiB） | `2c7f103d4d146ad3b33cd6d585835bee0718fb90d2a38e3dc95733d4ece40958` |
 
-MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.0_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
+MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.1_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
-0.4.0 是全量 Rust 重写：删掉 embedded Python、删掉 `127.0.0.1:8737` 与子进程健康检查，包体从 12.19 MiB 降到 4.24 MiB。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.3.1 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.1>。
+0.4.1 是把 22 条只读 GET 与 Python 版逐字段对齐的修订版：`endpoint` 去掉两个多余字段、`hid/endpoints` 严格 VID/PID 配对、
+`hid/status` 本地时间与单调时钟对齐、`api-smoke` 移出安装包，包体 4.08 MiB（0.4.0 为 4.24 MiB）。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.0 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.0>。
 
 ## 现状
 
 | 项 | 值 |
 |---|---|
 | 内核 | 纯 Rust（Tauri 2，0.4.0 起全量 Rust）：无 Python 运行时、无本地端口、无子进程，前端经 `invoke` 直调 |
+| 接口对齐 | 22/22 只读 GET 与 Python 版逐字段一致（0.4.1，忽略 `stats`/`peak`/时间戳等环境字段） |
 | 前端 | 单文件 `app/web/index.html`（BOSE 风格设计令牌：`#f4f4f5` 底、白色 20px 圆角卡、零边框零阴影、`#15171a` 单色、大数字 300 字重、Inter / Segoe UI / PingFang SC） |
 | 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
 | 覆盖 | 19 个效果模块 / 67 个参数已接（原厂 30 模块矩阵：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK） |
@@ -118,7 +120,7 @@ cargo build --profile release-fast          # 秒级增量
 cargo tauri build --bundles nsis,msi        # 出安装包（CI 同款命令）
 ```
 
-无 GUI 的接口冒烟测试：`cargo build --profile release-fast --bin api-smoke`，
+无 GUI 的接口冒烟测试：`cargo build --profile release-fast --features smoke --bin api-smoke`，
 再用 `DH_API_TEST=<输出.json>` + `DH_API_CMDS="get:status;post:gain|{\"percent\":120}"` 跑一遍 `dispatch`。
 写 APO 参数仍需管理员权限。
 
