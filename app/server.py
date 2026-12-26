@@ -982,6 +982,51 @@ def save_endpointlist(order, show):
     return {"ok": True, "backup": dst, "order": order, "show": show}
 
 
+I18N_FILE = os.path.join(APP_DIR, "data", "i18n.json")
+I18N_STATE = os.path.join(APP_DIR, "data", "i18n_state.json")
+UI_STRINGS = {
+    "ui.nav.overview": "概览", "ui.nav.enhance": "增强", "ui.nav.equalizer": "均衡器",
+    "ui.nav.devices": "设备", "ui.nav.profiles": "配置档", "ui.nav.catalog": "参数库", "ui.nav.about": "关于",
+    "ui.page.overview": "概览", "ui.page.enhance": "增强", "ui.page.equalizer": "均衡器",
+    "ui.page.devices": "设备", "ui.page.profiles": "配置档", "ui.page.catalog": "参数库", "ui.page.about": "关于",
+    "ui.btn.refresh": "刷新", "ui.btn.save": "保存", "ui.btn.apply": "应用", "ui.btn.delete": "删除",
+    "ui.btn.reset": "全部归零", "ui.btn.enable": "启用", "ui.btn.disable": "禁用",
+    "ui.btn.export": "导出", "ui.btn.import": "导入",
+    "ui.status.connected": "已连接", "ui.state.active": "活动", "ui.state.default": "默认",
+    "ui.state.muted": "已静音", "ui.state.unmuted": "未静音",
+}
+
+
+def i18n_data():
+    try:
+        return _readable(I18N_FILE) or {}
+    except Exception:
+        return {}
+
+
+def i18n_lang():
+    try:
+        st = _readable(I18N_STATE) or {}
+        lang = str(st.get("lang", "zh-CN"))
+        if (lang in i18n_data().get("locales", [])) or lang == "zh-CN":
+            return lang
+    except Exception:
+        pass
+    return "zh-CN"
+
+
+def api_i18n():
+    d = i18n_data()
+    locales = d.get("locales") or ["zh-CN"]
+    lang = i18n_lang()
+    strings = dict(UI_STRINGS)
+    strings.update(d.get("strings", {}).get("zh-CN", {}))
+    strings.update(d.get("strings", {}).get(lang, {}))
+    strings.update(d.get("ui", {}))
+    return {"ok": True, "lang": lang, "languages": locales,
+            "displayNames": d.get("displayNames", {}), "strings": strings}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
 
@@ -1079,6 +1124,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_endpointlist())
         if p == "/api/deviceinfo":
             return self._json({"ok": True, "usb": usb_info(), "hub": hub_exe()})
+        if p == "/api/i18n":
+            return self._json(api_i18n())
         return self._static(p)
 
     def do_POST(self):
@@ -1243,6 +1290,16 @@ class Handler(BaseHTTPRequestHandler):
             elif p == "/api/endpointlist":
                 r = save_endpointlist(b.get("order"), b.get("show"))
                 return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/i18n/set":
+                lang = str(b.get("lang", ""))
+                locales = i18n_data().get("locales") or ["zh-CN"]
+                if lang not in locales:
+                    return self._json({"ok": False, "error": "不支持的语言 " + lang}, 400)
+                tmp = I18N_STATE + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write(json.dumps({"lang": lang}, ensure_ascii=False) + "\n")
+                os.replace(tmp, I18N_STATE)
+                return self._json({"ok": True, "lang": lang})
             elif p == "/api/session":
                 if not we:
                     return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)

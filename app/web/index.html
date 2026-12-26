@@ -550,13 +550,13 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       </div>
       <nav class="nav" aria-label="主导航">
         <span class="nav-label">控制台</span>
-        <button class="nav-button" type="button" data-view="overview" aria-current="page"><svg class="icon"><use href="#i-grid"></use></svg>概览</button>
-        <button class="nav-button" type="button" data-view="enhance"><svg class="icon"><use href="#i-sliders"></use></svg>增强</button>
-        <button class="nav-button" type="button" data-view="equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
-        <button class="nav-button" type="button" data-view="devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
-        <button class="nav-button" type="button" data-view="profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
-        <button class="nav-button" type="button" data-view="catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
-        <button class="nav-button" type="button" data-view="about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
+        <button class="nav-button" type="button" data-view="overview" data-i18n="ui.nav.overview" aria-current="page"><svg class="icon"><use href="#i-grid"></use></svg>概览</button>
+        <button class="nav-button" type="button" data-view="enhance" data-i18n="ui.nav.enhance"><svg class="icon"><use href="#i-sliders"></use></svg>增强</button>
+        <button class="nav-button" type="button" data-view="equalizer" data-i18n="ui.nav.equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
+        <button class="nav-button" type="button" data-view="devices" data-i18n="ui.nav.devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
+        <button class="nav-button" type="button" data-view="profiles" data-i18n="ui.nav.profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
+        <button class="nav-button" type="button" data-view="catalog" data-i18n="ui.nav.catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
+        <button class="nav-button" type="button" data-view="about" data-i18n="ui.nav.about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
       <div class="sidebar-footer"><div class="side-status">
         <div class="side-status-row"><span class="status-light"></span><span id="sideStatus">等待后端</span></div>
@@ -569,6 +569,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           <span class="top-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span>
           <div><span class="top-device-label">当前设备</span><strong class="top-device-name" id="topDeviceName">正在检测…</strong></div>
           <span class="connection-pill" id="connectionPill"><span class="status-light"></span><span id="topStatus">连接中</span></span>
+          <select class="vs-select" id="langSelect" aria-label="界面语言" title="界面语言" style="margin-left:auto;max-width:150px"></select>
         </div>
       </header>
       <main class="content">
@@ -828,6 +829,26 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
                 <button class="btn btn-ghost" id="vsApply" type="button">厂商档位 → 当前 EQ</button>
               </div>
               <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h2>厂商参数直写</h2><p>常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="form-row">
+                <select class="vs-select" id="vpProfile" aria-label="目标档位"></select>
+                <button class="button" id="vpRefresh" type="button">读取厂商参数</button>
+                <button class="button" id="vpSetProfile" type="button">切换当前档位</button>
+              </div>
+              <div class="table-scroll" style="margin-top:12px"><table class="device-table">
+                <thead><tr><th>厂商键</th><th>播放端值</th><th>录音端值</th><th>新值（高级直写）</th></tr></thead>
+                <tbody id="vpRows"><tr><td class="loader-row" colspan="4">正在读取…</td></tr></tbody>
+              </table></div>
+              <div class="form-row" style="margin-top:12px">
+                <input class="form-input" id="vpKey" type="text" placeholder="已知键名，例如 EqBnad1（不校验 scope）">
+                <input class="form-input" id="vpVal" type="number" step="1" placeholder="整数值">
+                <button class="button" id="vpWrite" type="button">写入单键</button>
+              </div>
+              <p class="vs-note" id="vpMsg">GET /api/vendor · POST /api/vendor/prop · POST /api/vendor/profile</p>
             </div>
           </article>
           <article class="panel">
@@ -1719,6 +1740,13 @@ function init() {
     (() => {
       const $ = (s) => document.querySelector(s);
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      async function api(path, body) {
+        const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+        const r = await fetch(path, init);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
+      }
       const badgeOf = (r) => (r === "rewrite" ? "本应用重写" : r === "reuse_public_api" ? "复用公开接口" : "厂商 SDK 独占");
       const EQ_LABEL = ["63Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "6k", "8k", "16k"];
 
@@ -1943,6 +1971,88 @@ function init() {
         }
       }
 
+      let vendorData = null;
+      function vpProfile(name) {
+        const v = vendorData || {};
+        const cur = (v.profiles || []).some(p => p.name === v.settings?.CurrentProfileName)
+          ? v.settings.CurrentProfileName : (v.effective_profile || "Default");
+        return (v.profiles || []).find(p => p.name === (name || cur)) || (v.profiles || [])[0] || {};
+      }
+      function vpValue(scope, key) {
+        const p = vpProfile($("#vpProfile").value);
+        const side = scope === "capture" ? (p.capture || {}) : (p.playback || {});
+        let v = side[key];
+        if (v === undefined || v === null) {
+          for (const d of (vendorData?.effect_status || [])) {
+            if (d.file && d.file.toLowerCase().includes(scope) && d.data?.Properties) {
+              v = d.data.Properties[key]; break;
+            }
+          }
+        }
+        return v === undefined || v === null ? "—" : String(v);
+      }
+      function renderVendorProps() {
+        const v = vendorData || {};
+        const p = vpProfile($("#vpProfile").value);
+        const keys = new Set();
+        for (const scope of ["playback", "capture"]) {
+          for (const k of Object.keys(p[scope] || {})) keys.add(k);
+          for (const d of (v.effect_status || [])) {
+            if (d.file && d.file.toLowerCase().includes(scope)) {
+              for (const k of Object.keys(d.data?.Properties || {})) keys.add(k);
+            }
+          }
+        }
+        const rows = [...keys].sort();
+        $("#vpRows").innerHTML = rows.slice(0, 180).map(k =>
+          `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(vpValue("playback", k))}</td><td class="mono">${esc(vpValue("capture", k))}</td><td><button class="button button-sm" type="button" data-vp-key="${esc(k)}">填入键名</button></td></tr>`
+        ).join("") || '<tr><td class="loader-row" colspan="4">无参数。</td></tr>';
+        const prof = $("#vpProfile");
+        const names = (v.profiles || []).map(p => p.name);
+        const keep = prof.value;
+        prof.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        const cur = names.includes(v.settings?.CurrentProfileName) ? v.settings.CurrentProfileName : (v.effective_profile || "Default");
+        prof.value = names.includes(keep) ? keep : (names.includes(cur) ? cur : (names[0] || ""));
+        $("#vpBadge").textContent = rows.length + " 键 · 高级";
+      }
+      async function loadVendorProps() {
+        try {
+          vendorData = await api("/api/vendor");
+          renderVendorProps();
+          $("#vpMsg").textContent = "GET /api/vendor · 当前档位 " + (vpProfile($("#vpProfile").value).name || "—") + " · Settings.CurrentProfileName=" + (vendorData.settings?.CurrentProfileName || "—");
+        } catch (e) {
+          $("#vpBadge").textContent = "读取失败";
+          $("#vpMsg").textContent = "GET /api/vendor · " + e.message;
+        }
+      }
+      $("#vpRefresh")?.addEventListener("click", loadVendorProps);
+      $("#vpProfile")?.addEventListener("change", renderVendorProps);
+      $("#vpRows")?.addEventListener("click", (event) => {
+        const b = event.target.closest("button[data-vp-key]");
+        if (b) { $("#vpKey").value = b.dataset.vpKey; $("#vpVal").focus(); }
+      });
+      $("#vpSetProfile")?.addEventListener("click", async () => {
+        try {
+          const j = await api("/api/vendor/profile", { name: $("#vpProfile").value });
+          $("#vpMsg").textContent = "切换档位 " + $("#vpProfile").value + " · " + (j.ok ? "成功" : (j.error || "失败"));
+          await loadVendorProps();
+        } catch (e) { $("#vpMsg").textContent = "切换失败：" + e.message; }
+      });
+      $("#vpWrite")?.addEventListener("click", async () => {
+        const key = $("#vpKey").value.trim();
+        const raw = $("#vpVal").value.trim();
+        if (!key || raw === "") { $("#vpMsg").textContent = "请填键名和整数值"; return; }
+        const val = Number(raw);
+        if (!Number.isInteger(val)) { $("#vpMsg").textContent = "值必须是整数"; return; }
+        if (!window.confirm("高级直写 " + key + "=" + val + " 会绕过 scope 隔离，确认？")) return;
+        try {
+          const j = await api("/api/vendor/prop", { props: { [key]: val }, live_only: true, profile: null });
+          $("#vpMsg").textContent = "写入 " + key + "=" + val + " · " + (j.ok ? "成功（已自动备份）" : (j.error || "失败"));
+          await loadVendorProps();
+        } catch (e) { $("#vpMsg").textContent = "写入失败：" + e.message; }
+      });
+      loadVendorProps();
+
       $("#vsWrite")?.addEventListener("click", () => vsSync("vendor"));
       $("#vsApply")?.addEventListener("click", () => vsSync("apo"));
       $("#vsRefresh")?.addEventListener("click", loadVendor);
@@ -1957,6 +2067,52 @@ function init() {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
         loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub();
       }, 15000);
+    })();
+  </script>
+  <script>
+    // 18 语言热切换：/api/i18n + /api/i18n/set
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      let dict = {};
+      function t(key, fallback) { return dict[key] || fallback || key; }
+      function apply() {
+        document.documentElement.lang = window.__dhLang || "zh-CN";
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const v = t(el.dataset.i18n, el.textContent.trim());
+          if (el.children.length && el.querySelector("svg")) {
+            const svg = el.querySelector("svg").outerHTML;
+            el.innerHTML = svg + v;
+          } else el.textContent = v;
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+          el.placeholder = t(el.dataset.i18nPlaceholder, el.placeholder);
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+          el.setAttribute("aria-label", t(el.dataset.i18nAria, el.getAttribute("aria-label")));
+        });
+        window.dispatchEvent(new CustomEvent("i18n:change", { detail: { lang: window.__dhLang, dict } }));
+      }
+      async function load(lang) {
+        const j = await (await fetch("/api/i18n")).json();
+        dict = j.strings || {};
+        window.__dhLang = j.lang || "zh-CN";
+        window.__dhI18n = { t, dict, lang: window.__dhLang };
+        const sel = $("#langSelect");
+        if (sel) {
+          const names = j.displayNames || {};
+          sel.innerHTML = (j.languages || ["zh-CN"]).map(l => `<option value="${l}">${(names[l] || l)}</option>`).join("");
+          sel.value = window.__dhLang;
+        }
+        apply();
+      }
+      $("#langSelect")?.addEventListener("change", async (e) => {
+        try {
+          await fetch("/api/i18n/set", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lang: e.target.value }) });
+          await load(e.target.value);
+        } catch (_) { /* 保持当前语言 */ }
+      });
+      load();
     })();
   </script>
 </body>

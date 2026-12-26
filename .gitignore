@@ -11,3 +11,5 @@ app/data/autoswitch.json
 app/data/eq_presets.json
 src-tauri/target/
 src-tauri/gen/
+app/data/i18n_state.json
+app/data/i18n.json

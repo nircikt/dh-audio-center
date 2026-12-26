@@ -78,6 +78,8 @@ app\run-as-admin.bat
 | POST | `/api/endpoint/balance` | `{"id":"...","balance":-20}` 左右平衡 [-100,100]（按主音量缩放左右） |
 | GET | `/api/session` | 音频会话列表（当前本机 0 条；枚举 vtable 与 Windows 11 构建不一致时如实返回空） |
 | POST | `/api/session` | 按 PID 控制应用会话音量/静音（当前未启用，返回 400 与原因） |
+| GET | `/api/i18n` | 当前语言、18 语言列表、zh-CN 兜底合并后的字符串表 |
+| POST | `/api/i18n/set` | `{"lang":"en-US"}` 热切换并持久化到 `app/data/i18n_state.json` |
 
 ## 桌面外壳（Tauri 2，可选）
 

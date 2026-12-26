@@ -30,22 +30,48 @@ src-tauri/
 
 ## 构建步骤（Windows）
 
+先决条件：Visual Studio Build Tools（C++ 工作负载）、Rust `stable-msvc`、
+Tauri 2 CLI；构建 MSI 还需 WiX Toolset v3。WebView2 运行时可用
+`embedBootstrapper` 在首次安装时联网拉取。
+
 ```powershell
-# 1. 安装 Rust（含 MSVC 工具链）
+# 1. 安装构建工具（已安装可跳过）
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 winget install Rustlang.Rustup
 rustup default stable-msvc
+cargo install tauri-cli --version "^2" --locked
+winget install WiXToolset.WiXToolset --version 3.14.0
 
 # 2. 安装 WebView2（Win11 自带；Win10 需装）
 winget install Microsoft.EdgeWebView2Runtime
 
 # 3. 进入前端资源目录，确认服务脚本齐全
 cd app
-python -c "import server, vendorstore; print('ok')"
+python -c "import server, vendorstore, winendpoint; print('ok')"
 
 # 4. 构建
 cd ..\src-tauri
 cargo tauri build
 ```
+
+打包资源包含 `server.py`、`vendorstore.py`、`winendpoint.py`、厂商只读
+配置 `data/vendor/*`、`data/i18n.json`、`docs/features.json` 与 `app/web`。
+可写数据（`data/vendor_backup/`、`user_profiles/`、`eq_presets.json`、
+`autoswitch.json`、`i18n_state.json`）不打进包，运行时在 `app/data/` 生成。
+
+当前版仍依赖目标机 Python 3 在 PATH 中；若要独立分发，二选一：
+- 把 `python313-embed-amd64.zip` 解到 `src-tauri/resources/bundle/python/`，
+  并把 `src-tauri/src/lib.rs` 的 `Command::new("python")` 改为
+  `workdir.join("python/python.exe")`（或安装后资源目录对应路径）；
+- 用 PyInstaller 把 `server.py` 打成 `dh-server.exe`，加
+  `--add-data "web;web" --add-data "data\vendor;data\vendor"`，
+  放入 `src-tauri/binaries/` 并在 `tauri.conf.json` 配 `externalBin`。
+
+构建后验证：`src-tauri/target/release/bundle/msi/*.msi` 与
+`nsis/*.exe` 存在；安装到无 Python 的干净 VM，确认首页、端点列表、
+厂商参数与 `/api/catalog` 非空；管理员模式下 `/api/eq` 写入成功；
+退出应用后 8737 端口无孤儿进程。
+
 
 产物：`src-tauri/target/release/bundle/msi/*.msi` 与 `.../nsis/*-setup.exe`。
 

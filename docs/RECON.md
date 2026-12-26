@@ -428,7 +428,7 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 
 - `GET /api/eqvendor` 读 `app/data/vendor/EQ2Preset.json` 的 12 组 10 段增益（±14 dB），`POST /api/eqvendor/apply {"index":1}` 夹到 APO ±6 dB 并把 `EqBnad1..10` + 开关写厂商存储；非管理员时 `apo_ok=false / vendor_synced=true`，如实返回。实测 index=1 与 index=0 后回拷 `EffectStatus_*_Headphone.json`，四哈希与基线一致。
 - `GET /api/hub` 给出新版 HUB 的 5 项能力：`ai_eq / anc / asr_tts / dongle_ota` 为 `hub_only`（有 `app.so`、`onnxruntime.dll`、`sherpa-onnx-c-api.dll`、`libdongle.dll` 证据），`spatial` 已用 VSS + 头追 + 环境仿真等价覆盖。UI 在「参数库」页展示，不伪造未实现能力。
-- `GET /api/endpointlist` / `POST /api/endpointlist` 读写 `EndpointListOrder.json` / `EndpointListShow.json`（写前备份至 `app/data/vendor_backup/`），当前后端已通，UI 未接编辑面板。
+- `GET /api/endpointlist` / `POST /api/endpointlist` 读写 `EndpointListOrder.json` / `EndpointListShow.json`（写前备份至 `app/data/vendor_backup/`），第 11 轮已接入前端显隐/排序面板。
 - `GET /api/deviceinfo` 从 `HKLM\SYSTEM\CurrentControlSet\Enum\USB\VID_3654&PID_4255` 的 HardwareID `REV_0100` 读出 USB 固件版本 `1.00`；`GET /api/endpoint` 新增 `channels / channel_volumes / balance / peak / mix / supported_formats`；`POST /api/endpoint/balance` 用 `IAudioEndpointVolume::SetChannelVolumeLevelScalar`；`GET /api/endpoint/meter` 用 `IAudioMeterInformation::GetPeakValue`。
 - 实测默认端点 `耳机 (DaiLing G3)`：`2 ch`、混合格式 `8 ch / 32 bit / 48000 Hz`，支持 `2 ch 16/24/32 bit 48000 Hz`；平衡写 `-20` → 左右 `56.0 / 44.8`，峰值表回读 `balance=-11`，还原 `0` → `56.0 / 56.0`、`balance=0`。
 
@@ -441,3 +441,10 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 
 - `app/web/index.html` 在「设备」页接入 `GET/POST /api/endpointlist`：5 条 `Device00..04` 显隐开关 + 顺序输入框 + 保存（后端写前备份至 `app/data/vendor_backup/endpointlist-*`）。实测翻转/还原 `EndpointListShow.json` 一条记录回读一致，最终按字节回拷基线（`d652b0bd / e1a1fe7a`）。
 - `IAudioSessionManager2` / `IAudioSessionEnumerator` 按本机 Windows 11 22631 实测：`IMMDeviceEnumerator` 枚举到 3 个 active 渲染端点，但 `GetSessionEnumerator` 返回的枚举器 `GetCount=0`、`GetSession(0)=0x80004003 E_POINTER`，且多个 vtable 索引行为与 SDK 预期不一致（0x0000000100000007 访问冲突）。为避免崩溃，`GET /api/session` 返回 `{"ok":true,"sessions":[]}`，`POST /api/session` 返回 400 + 原因，不伪造应用级会话控制。
+
+### 13.10 第 12 轮：智能体规格落地
+
+- `/api/vendor/prop`、`/api/vendor/profile` 已接入「参数库 → 厂商参数直写」高级面板：读取 `GET /api/vendor` 的 `profiles[].playback/capture` + `effect_status`，单键整数写入需二次确认，写前由 `vendorstore.set_props` 自动备份；常规参数仍走 `/api/module` 白名单（见 `work/agents/vendor-panel-spec.md`）。
+- `app/data/i18n.json`（运行时生成，不入库）从 `D:\DAILING\UI\Resources\Language` 提取 18 语言 × 357 键；`GET /api/i18n` 以 `zh-CN` 兜底合并当前语言，`POST /api/i18n/set` 校验 18 语言白名单并写 `app/data/i18n_state.json`。顶栏语言选择器热切换导航与页面标题（见 `work/agents/i18n-spec.md`）。
+- `src-tauri/tauri.conf.json` 补齐 `winendpoint.py`、`run.bat`、`run-as-admin.bat`、`data/vendor/*`、`data/i18n.json`、`docs/features.json`，移除会把备份/运行时文件打进包的 `data/**/*`；`src-tauri/README.md` 补齐 VS Build Tools / Tauri CLI / WiX v3 与脱离外部 Python 的两种方案（见 `work/agents/tauri-packaging.md`）。
+- 端点热插拔通知方案已出规格（`work/agents/endpoint-notify-spec.md`）：常驻 COM STA 线程 + 8 槽 `IMMNotificationClient` vtable + `/api/endpoint/events` 长轮询；本轮尚未编码。

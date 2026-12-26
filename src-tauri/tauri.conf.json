@@ -39,7 +39,12 @@
     "resources": [
       "../app/server.py",
       "../app/vendorstore.py",
-      "../app/data/**/*",
+      "../app/winendpoint.py",
+      "../app/run.bat",
+      "../app/run-as-admin.bat",
+      "../app/data/vendor/*",
+      "../app/data/i18n.json",
+      "../docs/features.json",
       "../app/web/**/*"
     ],
     "windows": {
