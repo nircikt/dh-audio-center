@@ -2,8 +2,12 @@
 """从旧版 DAILING Audio Center 的 18 语言 XAML 生成运行时 i18n.json。
 
 用法：python scripts/gen_i18n.py [语言资源根目录] [输出路径]
-默认读取 D:\\DAILING\\UI\\Resources\\Language，写入 app/data/i18n.json。
+      python scripts/gen_i18n.py 输出路径（单个 .json 参数，根目录取默认值）
+      python scripts/gen_i18n.py --offline [输出路径]
+在线模式默认读取 D:\\DAILING\\UI\\Resources\\Language，写入 app/data/i18n.json。
 生成文件含 18 种语言的厂商原始键（357 键/语言）及本应用 ui.* 页面文案。
+离线模式不访问厂商目录，只用本脚本内置常量生成同构 payload：
+locales / displayNames / ui 与在线模式一致，strings 仅 en-US 为 EN_VENDOR_FIX，其余为空。
 """
 import json
 import os
@@ -563,15 +567,75 @@ def load_locale(root, loc):
     return {k: re.sub(r"\s+", " ", v).strip() for k, v in d.items()}
 
 
-def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SRC
-    out = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUT
-    out = os.path.abspath(out)
-    root = pathlib.Path(os.path.abspath(root))
-    locales = sorted(p.name for p in os.scandir(root) if p.is_dir())
-    display = json.load(open(os.path.join(root, "LanguageDisplayName.json"), encoding="utf-8-sig"))
-    strings = {loc: load_locale(root, loc) for loc in locales}
-    strings["en-US"].update(EN_VENDOR_FIX)
+# 离线模式内置常量：18 个语言代码（顺序与 app/data/i18n.json 的 locales 一致）及显示名。
+OFFLINE_LOCALES = (
+    "da-DK", "de-DE", "en-US", "es-ES", "fr-FR", "id-ID", "it-IT", "ja-JP", "ko-KR",
+    "nl-NL", "pt-PT", "ru-RU", "sv-SE", "th-TH", "tr-TR", "ua-UA", "zh-CN", "zh-TW",
+)
+
+OFFLINE_DISPLAY_NAMES = {
+    "da-DK": "Dansk",
+    "de-DE": "Deutsch",
+    "en-US": "English",
+    "es-ES": "Español",
+    "fr-FR": "Français",
+    "id-ID": "Bahasa Indonesia",
+    "it-IT": "Italiano",
+    "ja-JP": "日本語",
+    "ko-KR": "한국어",
+    "nl-NL": "Nederlands",
+    "pt-PT": "Português",
+    "ru-RU": "Русский",
+    "sv-SE": "Svenska",
+    "th-TH": "ไทย",
+    "tr-TR": "Türkçe",
+    "ua-UA": "Українська",
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+}
+
+USAGE = """用法：
+  python scripts/gen_i18n.py [语言资源根目录] [输出路径]
+  python scripts/gen_i18n.py 输出路径
+  python scripts/gen_i18n.py --offline [输出路径]
+"""
+
+
+def parse_args(argv):
+    """返回 (offline, root, out)。离线模式只接受可选的输出路径。"""
+    offline = False
+    positional = []
+    for arg in argv:
+        if arg == "--offline":
+            if offline:
+                raise SystemExit("gen_i18n.py: --offline 只能指定一次\n" + USAGE)
+            offline = True
+        elif arg in ("-h", "--help"):
+            print(USAGE, end="")
+            raise SystemExit(0)
+        elif arg.startswith("--"):
+            raise SystemExit("gen_i18n.py: 未知选项 %s\n%s" % (arg, USAGE))
+        else:
+            positional.append(arg)
+    if offline:
+        if len(positional) > 1:
+            raise SystemExit("gen_i18n.py: --offline 只接受一个可选的输出路径\n" + USAGE)
+        return True, None, positional[0] if positional else DEFAULT_OUT
+    if len(positional) > 2:
+        raise SystemExit("gen_i18n.py: 在线模式最多接受两个位置参数\n" + USAGE)
+    if not positional:
+        return False, DEFAULT_SRC, DEFAULT_OUT
+    if len(positional) == 1:
+        only = positional[0]
+        # 原有单参数是语言资源根目录；单个 .json 路径按输出路径处理，根目录取默认值。
+        if not os.path.isdir(only) and only.lower().endswith(".json"):
+            return False, DEFAULT_SRC, only
+        return False, only, DEFAULT_OUT
+    return False, positional[0], positional[1]
+
+
+def build_ui(locales):
+    """在线与离线模式共用的 ui.* 文案合并逻辑。"""
     ui = {}
     for loc in locales:
         merged = {}
@@ -580,17 +644,55 @@ def main():
         for key, (zh, en, ja) in PAGE_STRINGS.items():
             merged[key] = zh if loc == "zh-CN" else ja if loc == "ja-JP" else en
         ui[loc] = merged
+    return ui
+
+
+def write_payload(out, payload):
+    """UTF-8、与在线模式相同的序列化参数、同目录临时文件 + 原子替换。"""
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, out)
+
+
+def build_offline_payload():
+    """只用内置常量生成同构 payload，不访问厂商目录或任何外部资源。"""
+    locales = list(OFFLINE_LOCALES)
+    strings = {loc: (dict(EN_VENDOR_FIX) if loc == "en-US" else {}) for loc in locales}
+    return {
+        "locales": locales,
+        "displayNames": dict(OFFLINE_DISPLAY_NAMES),
+        "strings": strings,
+        "ui": build_ui(locales),
+    }
+
+
+def main():
+    offline, root, out = parse_args(sys.argv[1:])
+    out = os.path.abspath(out)
+    if offline:
+        payload = build_offline_payload()
+        write_payload(out, payload)
+        locales = payload["locales"]
+        strings = payload["strings"]
+        counts = [len(strings[loc]) for loc in locales]
+        print("GEN_I18N_OK mode=offline locales=%d vendor_keys=%d..%d ui_keys=%d bytes=%d" %
+              (len(locales), min(counts), max(counts), len(payload["ui"]["zh-CN"]), os.path.getsize(out)))
+        return
+    root = pathlib.Path(os.path.abspath(root))
+    locales = sorted(p.name for p in os.scandir(root) if p.is_dir())
+    display = json.load(open(os.path.join(root, "LanguageDisplayName.json"), encoding="utf-8-sig"))
+    strings = {loc: load_locale(root, loc) for loc in locales}
+    strings["en-US"].update(EN_VENDOR_FIX)
+    ui = build_ui(locales)
     payload = {
         "locales": locales,
         "displayNames": display,
         "strings": strings,
         "ui": ui,
     }
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    tmp = out + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=1, sort_keys=True)
-    os.replace(tmp, out)
+    write_payload(out, payload)
     counts = [len(strings[loc]) for loc in locales]
     print("GEN_I18N_OK locales=%d vendor_keys=%d..%d ui_keys=%d bytes=%d" %
           (len(locales), min(counts), max(counts), len(ui["zh-CN"]), os.path.getsize(out)))

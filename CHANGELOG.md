@@ -1,0 +1,71 @@
+# 更新日志
+
+DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个 Python 3.13 进程服务 + 单页 UI，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- **10 段 EQ 直写 APO**：30 / 60 / 120 / 250 / 500 / 1000 / 2000 / 4000 / 8000 / 16000 Hz 十段，单段 −15 ~ +15 dB，写入前按 APO 当前 `raw_unit`（本机 100 倍刻度）换算成整数下发，`revision` 单调递增（28 → 29 → 30）可作落盘证据；`/api/eq` 端到端实测写入 [0,0,1,3,2,1,0,0,-1,0] 后逐段回读一致。写 APO 参数需管理员（参数在 HKLM 下），非提权返回结构化 `error 5` 而非崩溃。（第 5、6 轮）
+- **EQ 预设的保存 / 应用 / 删除**：`GET /api/eqpreset` 与 `POST /api/eqpreset/save|apply|delete`，存于本机 `app/data/eq_presets.json`（不入库）；同名保存自动覆盖（`overwrite=true`）；应用时先写 APO，再同步厂商 `EffectStatus` 与档位存储，两步结果分开返回（`apo_ok` / `vendor_synced`）。（第 9 轮）
+- **原厂 EQ 曲线 12 组**：`GET /api/eqvendor` 读厂商 `EQ2Preset.json`（index 0–11，30 Hz–16 kHz 十段），`POST /api/eqvendor/apply` 一键写入 10 段 EQ（例：index=1 → [11,7,3,0,0,-6,-10,-10,-2,-2]），APO 与厂商存储分步返回。（第 10 轮）
+- **19 个效果模块 / 67 个参数**：`MODULE_SPEC` 落库覆盖 vss（17 键）、miceq、smart_volume、audio_brilliant、dynamic_bass、voice_clarity、magic voice、surround_max、ai_nr_playback、ai_nr_capture、head_tracking 等；`GET /api/modules` 读当前生效值，`POST /api/module` 按播放 / 录音端点隔离写入（写 `miceq` 只落 `EffectStatus_Microphone`）。（第 8 轮）
+- **DRC 四档**：UI 模式 1–4（轻度 / 中度 / 较强 / 最强压缩）映射到 CLI code，写入后以 `settings` 位 29–31 回读判定是否生效，本机实测四档回读档位 3 / 4 / 5 / 5；每档配 tooltip 与逐模式说明（`#drcModeDesc`），并标注压缩强度描述的依据与边界。（第 16 轮）
+- **端点控制**：`GET /api/endpoint` 列出 18 个渲染端点（含已禁用、未插入），`POST /api/endpoint/default` 一次设 Console / Multimedia / Communications 默认（三项 hr 均为 0），`POST /api/endpoint/volume` 调音量与静音，`POST /api/endpoint/state` 启用 / 禁用设备（需管理员），`POST /api/endpoint/balance` 设左右平衡（按主音量缩放左右声道）；`GET /api/endpoint/meter` 给实时峰值、左右声道电平与计算平衡，`GET|POST /api/endpointlist` 读写厂商显隐与排序（写前自动备份）。（第 8、10、11 轮）
+- **端点变更事件**：`GET /api/endpoint/events?since=&wait=` 长轮询，服务端以 2 秒级轻量签名探测（只取设备 ID / DeviceState / 默认角色，不触碰音量 COM 接口），前端 200 ms 防抖刷新并保留 20 秒兜底轮询；`wait=1` 实测 1.00 s 返回 61 B。（第 13 轮）
+- **配置档快照 54 + 24 键**：`GET /api/userprofile` 与 `save / apply / delete / import / export`，一份快照覆盖播放 54 键 + 录音 24 键 + 增益 / DRC / EQ，应用时可同时写入指定厂商档位，导出为完整 JSON。（第 8 轮）
+- **自动切换**：`GET|POST /api/autoswitch` 按前台进程 exe 规则切换预设（例 `deltaforce.exe → FPS`），后台线程轮询前台进程，保存后回读一致，停用后回 `{"enabled": false, "rules": []}`。（第 8 轮）
+- **HID 只读状态与按键位图**：`GET /api/hid/status` 仅用 `GENERIC_READ`，返回三集合 caps + COL03 `rid=237` 的 32 B 特征快照（`ED 04 02 00 00 01 …`）+ 200 ms 缓存 + 基线差分，`POST` 返回 405；源码审计里 `WriteFile` / `HidD_SetFeature` / `HidD_SetOutputReport` / `DeviceIoControl` 全 0 命中。按键位图实机采得 COL01 `rid=1`：`0x01` = Vol+、`0x02` = Vol−、`0x08` = 多功能键短按（长按同一物理键开关机）。（第 15、21 轮）
+- **固件只读检测与四要素校验**：`GET /api/firmware` 报官方 HUB 路径、官网最新版本（按 `releaseDate` 排序，`driverVersion` 是占位符不可比大小）、电量门槛与 `write_supported: false`；`POST /api/firmware/inspect` 对 `.bin` / `.fot` 提取 ProjectID / ModelName / FirmwareVersion / FirmwareType 四要素（实测 4/4）并计算 SHA-256，刷写仍走官方 HUB。（第 8、10 轮）
+- **18 语言 / 383 键 i18n**：`scripts/gen_i18n.py` 从旧版 18 语言 XAML 生成 357 个厂商键 + 383 条 `ui.*` 页面文案键；`GET /api/i18n` 返回当前语言与兜底合并后的字符串表，`POST /api/i18n/set` 热切换并持久化到 `app/data/i18n_state.json`，缺失项以 `zh-CN` 兜底，`EN_VENDOR_FIX` 另修 12 条 `en-US` 厂商中文残留。（第 12、14、15、16 轮）
+- **厂商效果存储面板与双向 EQ 同步**：`GET /api/vendor` 读 `Profiles.json` / `EffectStatus` / 当前档位 / 文件哈希，`POST /api/vendor/eq_sync` 支持 APO → 厂商存储与厂商档位 → APO 双向同步，`POST /api/vendor/prop` 提供高级单键直写（写前自动备份，可回拷到逐字节一致）。（第 3、12 轮）
+- **LED 色表只读预览**：`GET /api/led` 返回 128 项配色 + VID 3654 + 4 种模式（长亮 / 循环变色 / 呼吸 / 心跳），UI 标注「只读 · 实际下发需厂商 HID 报文」，数据目录缺失时返回结构化 `available: false` 而非异常栈。（第 7 轮）
+- **装置信息与 HUB 能力清单**：`GET /api/deviceinfo` 读 USB VID / PID / REV（bcdDevice `0100` → 固件 1.00）与 HUB 路径，端点格式报混合 8 ch / 32 bit / 48000 Hz；`GET /api/hub` 列 HUB 1.0.20 新增 5 项能力及证据（ai_eq / anc / asr_tts / dongle_ota 为 `hub_only`，spatial 为 `partial`）。（第 10 轮）
+- **HUB 新能力的本地迁移**：`GET /api/hid/endpoints` 做 HID 与 Core Audio 端点的只读关联（28 HID / 18 端点 / 6 条 VID-PID 匹配）；`GET|POST /api/eqwizard` 提供 5 步 A/B 本地听感校准，输出 −6 ~ +6 dB 的 10 段 EQ，并明确标注为本地替代算法、非厂商 AI_EQ；`GET /api/asr/status` 是显式 opt-in 的离线 ASR 骨架（`ready=false`，只定位缓存模型，不复制厂商 DLL、不降级云端）。（第 16 轮）
+- **电量能力探测与写查询**：`GET /api/hid/battery` 只报三条集合的能力、不写设备；`POST /api/hid/battery` 向 COL02 `rid=2` 发单帧并监听 4 秒（最多 2 次），如实返回 `write ok` / `frames_seen` / `decoded` 与原因，`percent` 恒为 `null`。（第 21、22、23 轮）
+- **Tauri 2 桌面分发与内嵌 Python 3.13**：`src-tauri` 启动时拉起免安装 embedded Python（仅标准库 + ctypes，无需系统 Python），8 秒 `/api/status` 健康探测、复用已在 8737 监听的健康后端、`DH_DATA_DIR=%APPDATA%\top.dailing.dh-audio-center`，退出 `kill()` + `wait()` 回收进程；实机安装 57 文件、16 条核心 API 全 200、退出后监听与子进程均消失（无孤儿）。（第 15 轮）
+- **MSI / NSIS 双包与 GitHub Release**：`v0.2.0` 同时发布 `DH-Audio-Center_0.2.0_x64_en-US.msi`（15740928 B）与 `DH-Audio-Center_0.2.0_x64-setup.exe`（12825699 B），两者内容一致；SHA-256 与 GitHub 侧 `digest` 字段逐字节一致；MSI 可 `msiexec /i … /qn` 静默分发，NSIS 双击下一步安装，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。（第 16、17、18、21、22、23 轮）
+
+### Changed
+
+- **界面整体改版**：从早期的深色主题换成 BOSE 风格浅色设计令牌（白色 20px 圆角卡、零边框零阴影、`#15171a` 单色、大数字 300 字重、Inter / Segoe UI / PingFang SC 字体栈）；样式审计覆盖 195 个在用 class，无缺失、无深色残留。（第 2、5、16 轮）
+- **档位应用不再依赖管理员**：`POST /api/preset` 改为直写厂商存储（`EffectStatus` + `Profiles.json` 档位）后由厂商 APO 生效，非提权下 `{"ok": true}`，FPS 档 `EqBnad1..10` 与 `DefaultProfiles.json` 逐段一致。（第 4 轮）
+- **EQ 写入整数化**：CLI 拒绝浮点参数（`rc=2`），`cli()` 改为把整数值浮点转 int，`/api/eq`、`/api/preset`、`vendor_eq_to_apo()` 统一输出整数；换算沿用 APO 当前 `raw_unit`，不再假定固定倍率。（第 3、5 轮）
+- **端点事件实现换轨**：原生 `IMMNotificationClient` 注册成功（hr=0x0）后并发枚举触发访问冲突，改为不注册通知回调的 2 秒签名探测 + 长轮询，接口与前端刷新行为不变。（第 13 轮）
+- **参数库口径修正**：界面文案由「15 个可重写模块」改为「19 个可写模块」，并注明包含麦克风降噪 / HD 降噪 / AI 降噪（录音）。（第 9 轮）
+- **i18n 覆盖面扩张**：`ui.*` 键从 28 → 48 → 373 → 383，`index.html` 新增 234 个 `data-i18n*` 绑定，`t()` 支持命名参数与 `i18n:change` 即时重绘；`en-US` 与 `zh-CN` 完全相同的条目由 24 降到 17（只剩品牌 / 缩写 / 英文专名），`en-US` 的 CJK 残留清零。（第 12、14、15、16 轮）
+- **版本号升级**：`0.1.0` → `0.2.0`（`tauri.conf.json`、安装包文件名、UI 页脚同步）。（第 8 轮）
+- **打包资源清单显式化**：`bundle.resources` 由 `data/**/*` 改为逐项列出 `app/*.py`、`run*.bat`、`data/vendor/*`、`data/i18n.json`、`docs/features.json`，避免把 `vendor_backup` 打进安装包。（第 12、17 轮）
+- **文档扩充**：新增 `docs/HUB-REVERSE.md`（新版 HUB 彻底逆向 + 设计令牌），`docs/RECON.md` 扩到 13 节以上（CmXearSDK 权威签名、存储合约面、模块映射、端点隔离、DRC 口径），`docs/FEATURES.md` / `features.json` 同步标注 8 个 `not_possible` 模块与 `jack_setting` 的 `scope: "excluded_by_user"`。（第 3、4、10、18 轮）
+- **范围收缩**：删除红队预设与红队模式开关（第 2 轮）；3.5 mm 插孔检测从采集计划、UI、派生字段中整体移除（第 18 轮）。
+
+### Fixed
+
+- **基线服务半残**：中间函数块（`api_status` / `apply_settings` / `api_devices` / `PRESETS`）被删，`/api/status`、`/api/devices`、`/api/presets` 与全部 `POST` 写入返回 HTTP 000（`NameError: name 'apply_settings' is not defined`）；补齐后各端点全 200，`/api/nope` 仍正确 404。（第 1 轮）
+- **概览页 `API is not defined`**：早期重写丢失 `API` 常量导致概览页所有请求失败，恢复为相对基址 `""`。（第 5 轮）
+- **预设卡片无样式**：JS 渲染 `preset-card` 而样式表只有 `preset-item`，补 `.preset-card` / `.preset-top` / `.preset-index` / `.preset-name` / `.preset-arrow` / `.table-device*` / `.text-button`。（第 5 轮）
+- **增益表盘溢出**：`.gain-dial` 固定 176 px 但 svg 与数值纵向堆叠，改为 grid 居中 + svg 绝对定位 + 34 px / 300 字重。（第 5 轮）
+- **播放 / 录音端点串写**：早期 playback 键误写麦克风端点，按 `scope` 隔离后写 `miceq` 只命中 `EffectStatus_Microphone`，`Profiles.json` 播放段 `EqBnad3` 保持 −6 不动。（第 4 轮）
+- **DRC 模式偏移与 `error 5` 误报**：UI 的 `data-mode=1..4` 原先直送当 CLI code，少了一个偏移；改为正确映射后以 `settings` 位 29–31 回读判定成功，实测四档全部 `ok=true`，不再把已写入成功报成失败。（第 16 轮）
+- **厂商面板读错字段**：前端误读 `v.playback/capture` 与 `Current` 档位，出现「0 键 / 读取失败 / Assignment to constant variable」；改为 `profiles[].playback/capture` + effective 兜底 + `let v`。（第 12 轮）
+- **端点 meter 找不到端点**：原始未编码花括号导致查找失败，UI 改用 `encodeURIComponent`，省略 `id` 时回落到默认端点。（第 10 轮）
+- **`/api/session` 连接中断**：`winendpoint.list_sessions` 缺失导致请求断开，补函数后如实返回 `sessions=[]` 与原因，不再假报会话。（第 15 轮）
+- **内嵌 Python 找不到同目录模块**：`python313._pth` 不把脚本目录加入 `sys.path`，`vendorstore` / `winendpoint` / `endpoint_notify` 未加载；改为 `runpy.run_path` 前置 `sys.path.insert(0, os.getcwd())`，并设 `PYTHONPATH` 与 `cwd` 指向资源目录。（第 15 轮）
+- **安装包漏装 3 个模块**：`bundle.resources` 只列前 3 个 py，第 16 轮打出的 0.2.0 包内 `/api/hid/endpoints`、`/api/eqwizard`、`/api/asr/status` 会走降级分支；补齐 `hid_endpoint_map.py` / `eq_wizard.py` / `asr_local.py` 后重打包，按 MSI File 表（55 项）逐项核对，包内字节与仓库一致。（第 17 轮）
+- **MSI 打不出来**：本机缺 WiX，装 WiX 3.14.1.8722 并把 `wix314-binaries.zip` 放入 Tauri 工具缓存后，`cargo tauri build --bundles msi,nsis` 双包通过。（第 16 轮）
+
+### Known limitations
+
+- **电量：三条厂商路径全空，`percent` 恒为 `null`**。裸 HID（COL02 `rid=2` 写帧后三路并发监听 0 帧，`HidD_GetInputReport` 返回 gle=31）、厂商 HID SDK（反射加载 `cmhidra` 经 `CmHIDSDK`，同样 `False`）、固件 SDK（`CmFirmwareUpdateSDK::GetDevices` 对 G3 返回 `count=0`）都不回数据；官方 DAILING Audio Center 打开后耳机卡片只有音量 / 音效 / 平衡 / 静音，没有任何电量控件。因此 `/api/hid/battery` 固定返回 `percent: null`、`status: "no_response_on_this_unit"`，并把三条路径写进 `vendor_paths` 作为证据，不编数值。（第 21、22、23 轮）
+- **3.5 mm 插孔已按用户要求永久移除**。`app/hid_status.py` 的 `derived` 只保留 `battery` / `buttons`，`DERIVED_EXCLUDED` 记录 `jack` 的移除原因；`docs/features.json` 的 `jack_setting` 标 `scope: "excluded_by_user"`，厂商 `JackSetting` / `JackType` 证据只作留档，不接线、不做 UI、不写 HID。（第 18 轮）
+- **DRC 模式 4 与本机固件的模式 3 同曲线**。本机固件最高档在 `settings` code=5，与 code=4 同为 `drc.mode=4`，所以模式 3 与模式 4 的实际 DSP 曲线相同；UI 如实提示「本机固件与模式 3 相同」，不伪造更强曲线。各档阈值 / 压缩比 / 启动释放时间厂商未公开，界面标注为推断。（第 16 轮）
+
+## [0.1.0] - 2026-12-25
+
+早期骨架版本，用于打通链路，功能面远小于 0.2.0。具体发布日期未在记录中留下，此处取首次可用快照所在的 2026-12-25。
+
+### Added
+
+- Python 3.13 标准库 `http.server` 单进程本地服务（`127.0.0.1:8737`）+ 单页 UI：`GET /api/status`、`/api/devices`、`/api/presets`、`/api/driver`、`/api/catalog`，增益 / DRC / EQ 开关与档位应用（写 APO 需管理员）。
+- 30 模块矩阵参数库（16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK），含 3 个厂商档位与 12 组 EQ 数据。
+- Tauri 2 外壳原型（`src-tauri/`：`Cargo.toml`、`build.rs`、`tauri.conf.json`、`capabilities`、图标，`lib.rs` 以 `Command::new("python")` 拉起 `server.py`），只出源码与构建说明，未做打包。

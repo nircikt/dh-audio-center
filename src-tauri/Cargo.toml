@@ -29,3 +29,19 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# 日常开发/调试用：thin-LTO + 多 codegen 单元，链接从分钟级降到秒级。
+# 用法：cargo build --profile release-fast（产物在 target\release-fast\，与 release 互不覆盖）
+[profile.release-fast]
+inherits = "release"
+codegen-units = 16
+lto = "thin"
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# dev 构建提速：单态化后仍能跑到 opt-level 1，调试信息降到 line-tables。
+[profile.dev]
+opt-level = 1
+debug = 1
+incremental = true
