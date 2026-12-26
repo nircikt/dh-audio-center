@@ -8,7 +8,11 @@ MSI 和 NSIS 两个安装包，创建同名 Release 并把安装包挂上去。
 | 方式 | 说明 |
 |---|---|
 | `push` tag `v*` | 主路径，tag 名即 Release 名 |
-| `workflow_dispatch` | Actions 页面手动 Run workflow；从 tag ref 启动时 `github.ref_name` 才是版本号，从分支启动会写成分支名 |
+| `workflow_dispatch` | 必须把 `ref` 指到 tag：`gh workflow run release.yml --ref v0.2.1`（或 API `{"ref":"refs/tags/v0.2.1"}`）。从分支启动时 `github.ref` 是 `refs/heads/*`，会被 job 级 `if: startsWith(github.ref, 'refs/tags/v')` 直接跳过，不会建出名为 `main` 的错误 Release |
+
+实测（本轮）：从 `main` 分支 dispatch 触发时，早期没有这条 `if`，`tauri-action` 用
+`github.ref_name = main` 建出了 tag `main` + Release `main`。已删掉那次错误 Release 与
+tag `main`，并加上 job 级 `if`；现在分支触发的运行会在 job 层面被跳过。
 
 推 tag 的完整流程：
 
