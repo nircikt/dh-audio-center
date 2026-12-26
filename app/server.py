@@ -40,6 +40,11 @@ try:
 except Exception:  # 离线 ASR 骨架不可用时降级
     al = None
 
+try:
+    import hid_battery as hbat
+except Exception:  # 电量查询通道不可用时降级
+    hbat = None
+
 HOST, PORT = "127.0.0.1", 8737
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 PF = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -1146,6 +1151,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(hem.map_endpoints() if hem else {
                 "ok": False, "mode": "read-only", "error": "hid_endpoint_map 未加载", "matches": []
             })
+        if p == "/api/hid/battery":
+            # GET 只做能力探测（不写任何东西）；真正发查询帧走 POST。
+            return self._json(hbat.probe() if hbat else {
+                "ok": False, "mode": "probe (no write)", "error": "hid_battery 未加载"
+            })
         if p == "/api/eqwizard":
             return self._json(ew.steps_metadata() if ew else {
                 "ok": False, "error": "eq_wizard 未加载", "steps": []
@@ -1187,6 +1197,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path == "/api/hid/status":
             return self._json({"ok": False, "error": "method not allowed"}, 405)
+        if urlparse(self.path).path == "/api/hid/battery":
+            # 唯一会写 HID 的接口：COL02 rid=2 单帧 55 65 01 00 + 4 s 监听。
+            if not hbat:
+                return self._json({"ok": False, "error": "hid_battery 未加载"}, 500)
+            r = hbat.query()
+            return self._json(r, 200 if r.get("ok") else 202)
         if urlparse(self.path).path == "/api/eqwizard":
             if not ew:
                 return self._json({"ok": False, "error": "eq_wizard 未加载"}, 500)

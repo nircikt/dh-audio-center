@@ -309,12 +309,24 @@ POLICY["excluded"] = [
 
 DERIVED = {
     "battery": {
-        "status": "unconfirmed", "percent": None, "charging_state": None,
-        "candidate_pattern": "55 65 PP CC (.NET callback; not observed in G3 HID)",
+        # 第 19 轮实测：只读面拿不到电量，且不需要再排期。
+        "status": "no_readable_channel", "percent": None, "charging_state": None,
+        "evidence": (
+            "1480 GetFeature(rid=0xED) samples across a charge plug/unplug edge: 0 byte "
+            "changes; 64 feature-report ids scanned (0x00-0x1F, 0xE0-0xFF): only 0xED "
+            "readable; COL01/COL02 feature_report_byte_length=0; no PnP battery device and "
+            "no Bluetooth link; vendor battery query lives on the COL02 64 B bidirectional "
+            "report (write path, out of read-only scope)"
+        ),
     },
     "buttons": {
-        "status": "unconfirmed",
-        "candidate_map": "COL01 rid=1 offsets 1..2 (caps-derived)",
+        "status": "confirmed",
+        "frame": "COL01 rid=1, 3 bytes; press frame then release 01 00 00 after 11-19 ms",
+        "map": {"01": "vol_up", "02": "vol_down", "08": "play_pause_short"},
+        "note": (
+            "long press on the same key is power on/off and emits no rid=1 frame; the mute "
+            "key emitted no frame in two runs"
+        ),
     },
 }
 

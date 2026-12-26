@@ -42,6 +42,7 @@
       "../app/winendpoint.py": "winendpoint.py",
       "../app/hid_status.py": "hid_status.py",
       "../app/hid_endpoint_map.py": "hid_endpoint_map.py",
+      "../app/hid_battery.py": "hid_battery.py",
       "../app/eq_wizard.py": "eq_wizard.py",
       "../app/asr_local.py": "asr_local.py",
       "../app/endpoint_notify.py": "endpoint_notify.py",
