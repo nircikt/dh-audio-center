@@ -50,7 +50,7 @@ git push origin :refs/tags/v0.2.1
 
 ## 产物名
 
-`<version>` 取自 `src-tauri/tauri.conf.json` 的 `version`（当前 `0.2.0`），不是 tag 名：
+`<version>` 取自 `src-tauri/tauri.conf.json` 的 `version`（当前 `0.3.0`），不是 tag 名：
 
 | 包 | 文件名 | 落地路径 |
 |---|---|---|
@@ -60,8 +60,8 @@ git push origin :refs/tags/v0.2.1
 `_en-US` 来自 WiX 默认语言（`tauri.conf.json` 未设 `bundle.windows.wixLanguage`）。
 同时上传的还有 tauri-action 顺手带的 `.msi.zip` / `.nsis.zip` / `.sig`（未配置签名时只有 zip）。
 
-**打 tag 前先对齐版本号**：`src-tauri/tauri.conf.json` 与 `src-tauri/Cargo.toml`
-的 `version` 都改成 `0.2.1`，否则会出现「Release 叫 v0.2.1、安装包叫 0.2.0」的错位。
+**打 tag 前先对齐版本号**：`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`app/web/index.html` 关于页徽标
+三处 `version` 一起改（当前 `0.3.0`），`cargo build` 会顺手更新 `Cargo.lock`；否则会出现「Release 叫 v0.3.1、安装包叫 0.3.0」的错位。
 
 ## Secrets
 

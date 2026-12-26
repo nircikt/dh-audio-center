@@ -2,6 +2,26 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个 Python 3.13 进程服务 + 单页 UI，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- **GitHub Actions 发布流水线** `.github/workflows/release.yml`：推 `v*` tag（或 `gh workflow run release.yml --ref vX.Y.Z`）即在 `windows-latest` 上出 MSI + NSIS 并挂到同名 Release。8 步：checkout → Python 3.13 → Rust stable(`x86_64-pc-windows-msvc`) → `rust-cache`(`src-tauri -> target`) → `fetch_embedded_python.py` → `gen_i18n.py --offline` → Node 20 → `tauri-action@v0 --bundles msi,nsis`；`permissions.contents: write`，不依赖自定义 secret。job 级 `if: startsWith(github.ref, 'refs/tags/v')`，从分支 dispatch 会被跳过（实测 run 51913968327 `skipped`），不会建出名为 `main` 的错误 Release。
+- **`scripts/gen_i18n.py --offline`**：只用脚本内置的 18 个 locale、`displayNames`、`UI_TABLE`、`PAGE_STRINGS`、`EN_VENDOR_FIX` 生成 `app/data/i18n.json`（394784 B），不读 `D:\DAILING\UI\Resources\Language`。CI 里补出被 `.gitignore` 排除的 `app/data/i18n.json`，与 `scripts/fetch_embedded_python.py` 一起让干净 checkout 能直接 `tauri build`（本地干净树演练 `RESOURCES_TOTAL 17 MISSING []`）。在线模式行为不变，输出与原文件逐字节一致（SHA-256 `4a30c836…5be01`）。
+- **`[profile.release-fast]` 与 `[profile.dev]`**（`src-tauri/Cargo.toml`）：thin-LTO + 16 codegen 单元，Rust 迭代链接从 57.879 s 降到 19.267 s；`[profile.release]` 原样未动。
+- **`CHANGELOG.md`**：Keep a Changelog 格式，含 0.2.0（Added 19 / Changed 10 / Fixed 12 / Known limitations 3）与 0.1.0 骨架。
+- **README 下载区**：每个版本的 MSI / NSIS 链接、字节数、SHA-256。
+
+### Changed
+
+- **版本号 0.2.0 → 0.3.0**：`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`（`Cargo.lock` 随之更新）、`app/web/index.html` 关于页徽标 `v0.3.0` 与版本行 `0.3.0` 三处对齐，安装包文件名同步为 `DH-Audio-Center_0.3.0_x64_*`。
+- **`work/verify/ROLLBACK_round24.ps1`**：可指定 `-Tag` 删除 Release 与标签，演练用一次性 tag，不碰正式发布。
+
+### Fixed
+
+- **CI 从分支手动触发会建错误 Release**：`workflow_dispatch` 选 `main` 时 `github.ref_name = main`，tauri-action 建出 tag `main` + Release `main`（实测 run 51912818117 成功产出 2 个资产）。已删该 Release 与 tag，并加 job 级 `if` 门禁；再触发为 `skipped`。
+- **干净 checkout 缺两个打包资源导致 CI `ResourcePathNotFound`**：`resources/bundle/python`（被忽略）与 `app/data/i18n.json`（被忽略）由工作流第 5、6 步补齐（34 个文件 / 394784 B）。
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

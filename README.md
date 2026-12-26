@@ -7,16 +7,17 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.0>
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH-Audio-Center_0.2.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.2.0/DH-Audio-Center_0.2.0_x64_en-US.msi) | 15740928 B（15.01 MiB） | `be2315423fdc421529730593d9e5134c7e705ae8b0b25eed279dfae3f75b5590` |
-| [DH-Audio-Center_0.2.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.2.0/DH-Audio-Center_0.2.0_x64-setup.exe) | 12825699 B（12.23 MiB） | `7364be50a99eeb8467cc1de63148a50d572c956d1b0bfbaf4dc3c4d16b885fc1` |
+| [DH-Audio-Center_0.3.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64_en-US.msi) | 15822848 B（15.09 MiB） | `8f6d73077383fdb102ec3df17effa34c29f8009800a18c40b664841fe5615eba` |
+| [DH-Audio-Center_0.3.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64-setup.exe) | 12827984 B（12.23 MiB） | `4e7c89e880751c78f9051236db95d54669e7b62af036f35372064598269a6d57` |
 
-MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.2.0_x64_en-US.msi" /qn`）；NSIS 双击下一步装。
+MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.0_x64_en-US.msi" /qn`）；NSIS 双击下一步装。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
-两个包都由 GitHub 侧 `digest` 字段校验过，与本地 `Get-FileHash` 逐字节一致。
+两个包由 GitHub 侧 `digest` 字段校验，与本地 `Get-FileHash` 逐字节一致。
+上一版 v0.2.0 的包仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>。
 
 ## 现状
 
@@ -116,7 +117,7 @@ cd src-tauri
 cargo tauri build --bundles nsis
 ```
 
-产物 `src-tauri/target/release/bundle/nsis/DH Audio Center_0.2.0_x64-setup.exe`（12.21 MiB）已在本机实测安装
+产物 `src-tauri/target/release/bundle/nsis/DH Audio Center_0.3.0_x64-setup.exe`（12.23 MiB），0.2.0 的 12.21 MiB 包已在本机实测安装
 与全部 16 条核心 API；写 APO 参数仍需管理员权限（`app/run-as-admin.bat`）。详见 [src-tauri/README.md](src-tauri/README.md)。
 
 ## 逆向结论（静态分析，未执行厂商安装包）
