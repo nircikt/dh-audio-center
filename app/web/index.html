@@ -709,6 +709,20 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/endpoint</span><span id="epMsg">IAudioEndpointVolume + IPolicyConfig</span></div>
           </article>
           <article class="panel controls-panel">
+            <div class="panel-head"><div><h2>端点列表显示与排序</h2><p>读写厂商 EndpointListOrder / EndpointListShow，保存前自动备份。</p></div>
+              <button class="button" id="elRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
+            <div class="panel-body">
+              <div class="table-scroll"><table class="device-table">
+                <thead><tr><th>端点</th><th>显示</th><th>顺序</th></tr></thead>
+                <tbody id="elRows"><tr><td class="loader-row" colspan="3">正在读取…</td></tr></tbody>
+              </table></div>
+              <div class="form-row" style="margin-top:12px">
+                <button class="button" id="elSave" type="button">保存显隐与排序</button>
+                <span class="sync-note" id="elMsg">GET/POST /api/endpointlist</span>
+              </div>
+            </div>
+          </article>
+          <article class="panel controls-panel">
             <div class="panel-head"><div><h2>固件更新（只读校验）</h2><p>检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
               <span class="badge" id="fwBadge">读取中</span></div>
             <div class="panel-body">
@@ -1467,6 +1481,54 @@ function init() {
       }
       setInterval(pollMeter, 1500);
 
+      let endpointListState = { order: {}, show: {} };
+      function renderEndpointList() {
+        const known = new Map();
+        for (const [k, v] of Object.entries(endpointListState.order || {})) {
+          const idx = Number(String(k).replace(/^Device/i, ""));
+          if (Number.isFinite(idx)) known.set(v, { slot: idx, name: "Device" + String(idx).padStart(2, "0") });
+        }
+        for (const id of Object.keys(endpointListState.show || {})) {
+          if (!known.has(id)) known.set(id, { slot: 99, name: "未排序" });
+        }
+        const rows = [...known.entries()].sort((a, b) => a[1].slot - b[1].slot);
+        $("#elRows").innerHTML = rows.map(([id, meta], i) => {
+          const shown = Number(endpointListState.show?.[id]) === 1;
+          return `<tr><td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${esc(meta.name)}</strong><span>${esc(id)}</span></div></div></td>
+            <td><label><input type="checkbox" data-el-show="${esc(id)}" ${shown ? "checked" : ""}> ${shown ? "显示" : "隐藏"}</label></td>
+            <td><input class="form-input" type="number" min="0" max="99" step="1" value="${meta.slot}" data-el-order="${esc(id)}" style="width:72px"></td></tr>`;
+        }).join("") || '<tr><td class="loader-row" colspan="3">无非本机端点记录。</td></tr>';
+      }
+      async function loadEndpointList() {
+        try {
+          const j = await api("/api/endpointlist");
+          endpointListState = { order: j.order || {}, show: j.show || {} };
+          renderEndpointList();
+          $("#elMsg").textContent = "GET /api/endpointlist · " + Object.keys(endpointListState.show || {}).length + " 条";
+        } catch (e) {
+          $("#elRows").innerHTML = '<tr><td class="loader-row" colspan="3">' + esc(e.message) + "</td></tr>";
+          $("#elMsg").textContent = "读取失败：" + e.message;
+        }
+      }
+      $("#elRefresh")?.addEventListener("click", loadEndpointList);
+      $("#elRows")?.addEventListener("change", (event) => {
+        const show = event.target.closest("input[data-el-show]");
+        if (show) endpointListState.show[show.dataset.elShow] = show.checked ? 1 : 0;
+        const ord = event.target.closest("input[data-el-order]");
+        if (ord) {
+          const v = Math.max(0, Math.min(99, Number(ord.value) || 0));
+          endpointListState.order["Device" + String(v).padStart(2, "0")] = ord.dataset.elOrder;
+          renderEndpointList();
+        }
+      });
+      $("#elSave")?.addEventListener("click", async () => {
+        try {
+          const j = await api("/api/endpointlist", endpointListState);
+          $("#elMsg").textContent = "已保存 · 备份 " + (j.backup || "");
+          await loadEndpointList();
+        } catch (e) { $("#elMsg").textContent = "保存失败：" + e.message; }
+      });
+
       async function loadFirmware() {
         try {
           const j = await api("/api/firmware");
@@ -1507,8 +1569,11 @@ function init() {
 
       loadEndpoints();
       loadDeviceInfo();
+      loadEndpointList();
       loadFirmware();
-      setInterval(() => { if (!$("#view-devices")?.hidden) loadEndpoints(); }, 20000);
+      setInterval(() => {
+        if (!$("#view-devices")?.hidden) { loadEndpoints(); loadEndpointList(); }
+      }, 20000);
     })();
   </script>
   <script>

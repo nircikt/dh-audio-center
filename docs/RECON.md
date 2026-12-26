@@ -436,3 +436,8 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 
 - `morluto/rea` 在本机已实跑：`rea-agents@7.1.0` 自带 `dist/` 与运行时依赖，用 `node v24.22.3` 执行 `scripts/rea.mjs`；已有 `GHIDRA_INSTALL_DIR`（Ghidra 12.2 原生反编译器）与 JDK 25，`doctor --provider ghidra` 全绿，`decompile cmdevite.dll --procedure CmInit` 返回真实 C 伪代码与 Rust 源路径 `api_impl.rs`。Windows 上 Ghidra 为只读 P0；.NET 主程序静态读出 71 个 P/Invoke，C# 反编译需 ILSpy self-contained 包。报告：`work/agents/rea-assessment.md`。
 - `work/agents/hid_probe.py` 纯 ctypes 只读（`GENERIC_READ` / `ReadFile` 超时 / `HidD_GetFeature`，10/10 自检通过），枚举 28 个 HID 接口，命中 3 个 `VID_3654&PID_4255&MI_03` 集合：COL01 Consumer rid=1（16 键位）、COL02 供应商 rid=2（64 B 入/出）、COL03 参数 rid=237/253（32 B，含 GET_FEATURE）。24 s 输入监听 0 帧；唯一有效只读 Feature 为 COL03 rid=237：`ED 04 02 00 00 01 00 ...`（32 B）。单次快照无法确证电量/插孔/按键语义，需用户实际按键/插拔时再次只读对比。报告：`work/agents/hid-probe.md`。
+
+### 13.9 端点列表 UI 与音频会话边界（第 11 轮）
+
+- `app/web/index.html` 在「设备」页接入 `GET/POST /api/endpointlist`：5 条 `Device00..04` 显隐开关 + 顺序输入框 + 保存（后端写前备份至 `app/data/vendor_backup/endpointlist-*`）。实测翻转/还原 `EndpointListShow.json` 一条记录回读一致，最终按字节回拷基线（`d652b0bd / e1a1fe7a`）。
+- `IAudioSessionManager2` / `IAudioSessionEnumerator` 按本机 Windows 11 22631 实测：`IMMDeviceEnumerator` 枚举到 3 个 active 渲染端点，但 `GetSessionEnumerator` 返回的枚举器 `GetCount=0`、`GetSession(0)=0x80004003 E_POINTER`，且多个 vtable 索引行为与 SDK 预期不一致（0x0000000100000007 访问冲突）。为避免崩溃，`GET /api/session` 返回 `{"ok":true,"sessions":[]}`，`POST /api/session` 返回 400 + 原因，不伪造应用级会话控制。

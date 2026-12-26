@@ -6,6 +6,8 @@
   set_default(device_id) 通过 IPolicyConfig 把端点设为 Console/Multimedia/Communications 默认
   set_volume(id, ...)    通过 IAudioEndpointVolume 写主音量 / 静音
   set_enabled(id, bool)  写 MMDevices 注册表 DeviceState（需管理员），可选重启音频服务
+  list_sessions()        按端点枚举 IAudioSessionControl2 应用音量/静音
+  set_session(...)       按 PID 写应用会话音量/静音（ISimpleAudioVolume）
 
 所有调用失败都返回 {"ok": False, "error": ...}，不抛异常到 HTTP 层。
 """
@@ -68,6 +70,7 @@ CLSID_CPolicyConfigClient = GUID("{870AF99C-171D-4F9E-AF0D-E63DF40C2BC9}")
 IID_IPolicyConfig = GUID("{F8679F50-850A-41CF-9C72-430F290290C8}")
 IID_IAudioMeterInformation = GUID("{C02216F6-8C67-4B5B-9D00-D008E73E0064}")
 IID_IAudioClient = GUID("{1CB9AD4C-DBFA-4C32-B178-C2F568A703B2}")
+IID_IAudioSessionManager2 = GUID("{77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F}")
 PKEY_FriendlyName = PROPERTYKEY(GUID("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 14)
 PKEY_DeviceDesc = PROPERTYKEY(GUID("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 2)
 
@@ -249,72 +252,6 @@ def _supported_formats(dev):
     return out
 
 
-def _policy():
-    ptr = ctypes.c_void_p()
-    hr = ole32.CoCreateInstance(ctypes.byref(CLSID_CPolicyConfigClient), None, CLSCTX_INPROC_SERVER,
-                                ctypes.byref(IID_IPolicyConfig), ctypes.byref(ptr))
-    if hr != 0 or not ptr:
-        return None, "CoCreateInstance(IPolicyConfig) 失败 0x%08X" % (hr & 0xFFFFFFFF)
-    return ptr, ""
-
-
-def list_endpoints():
-    with _Com():
-        en = ctypes.c_void_p()
-        hr = ole32.CoCreateInstance(ctypes.byref(CLSID_MMDeviceEnumerator), None, CLSCTX_INPROC_SERVER,
-                                    ctypes.byref(IID_IMMDeviceEnumerator), ctypes.byref(en))
-        if hr != 0 or not en:
-            return {"ok": False, "error": "MMDeviceEnumerator 创建失败 0x%08X" % (hr & 0xFFFFFFFF), "devices": []}
-        try:
-            default_ids = {}
-            for role in (0, 1, 2):
-                dev = ctypes.c_void_p()
-                if _vt(en, 4, HRESULT, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))(
-                        en, 0, role, ctypes.byref(dev)) == 0 and dev:
-                    default_ids[role] = _device_id(dev)
-                    _release(dev)
-            coll = ctypes.c_void_p()
-            if _vt(en, 3, HRESULT, ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p))(
-                    en, 0, 0xF, ctypes.byref(coll)) != 0 or not coll:
-                return {"ok": False, "error": "EnumAudioEndpoints 失败", "devices": []}
-            try:
-                count = ctypes.c_uint(0)
-                _vt(coll, 3, HRESULT, ctypes.POINTER(ctypes.c_uint))(coll, ctypes.byref(count))
-                out = []
-                for i in range(count.value):
-                    dev = ctypes.c_void_p()
-                    if _vt(coll, 4, HRESULT, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p))(
-                            coll, i, ctypes.byref(dev)) != 0 or not dev:
-                        continue
-                    try:
-                        did = _device_id(dev)
-                        vol, mute = _volume(dev)
-                        state = _state(dev)
-                        ch_count, ch_vols = _channel_levels(dev) if state == 1 else (0, [])
-                        peak = _meter(dev) if state == 1 else None
-                        mf = _mix_format(dev) if state == 1 else None
-                        bal = None
-                        if len(ch_vols) >= 2 and (ch_vols[0] + ch_vols[1]) > 0:
-                            bal = int(round((ch_vols[1] - ch_vols[0]) / (ch_vols[0] + ch_vols[1]) * 100))
-                        entry = {"id": did, "name": _friendly(dev),
-                                 "state": DEVICE_STATE.get(state, str(state)),
-                                 "is_default": did in default_ids.values(),
-                                 "default_roles": [ROLE_NAMES[r] for r, v in default_ids.items() if v == did],
-                                 "volume": vol, "mute": mute, "channels": ch_count or None,
-                                 "channel_volumes": ch_vols, "balance": bal, "peak": peak,
-                                 "mix": mf}
-                        if did in default_ids.values() and state == 1:
-                            entry["supported_formats"] = _supported_formats(dev)
-                        out.append(entry)
-                    finally:
-                        _release(dev)
-                return {"ok": True, "devices": out}
-            finally:
-                _release(coll)
-        finally:
-            _release(en)
-
-
 def set_default(device_id):
     if not device_id:
         return {"ok": False, "error": "缺少 device id"}
@@ -440,6 +377,63 @@ def meter(device_id=""):
                         "channels": count, "channel_volumes": ch, "balance": bal}
             finally:
                 _release(dev)
+        finally:
+            _release(en)
+
+
+def list_endpoints():
+    with _Com():
+        en = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(ctypes.byref(CLSID_MMDeviceEnumerator), None, CLSCTX_INPROC_SERVER,
+                                    ctypes.byref(IID_IMMDeviceEnumerator), ctypes.byref(en))
+        if hr != 0 or not en:
+            return {"ok": False, "error": "MMDeviceEnumerator 创建失败 0x%08X" % (hr & 0xFFFFFFFF), "devices": []}
+        try:
+            default_ids = {}
+            for role in (0, 1, 2):
+                dev = ctypes.c_void_p()
+                if _vt(en, 4, HRESULT, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))(
+                        en, 0, role, ctypes.byref(dev)) == 0 and dev:
+                    default_ids[role] = _device_id(dev)
+                    _release(dev)
+            coll = ctypes.c_void_p()
+            if _vt(en, 3, HRESULT, ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p))(
+                    en, 0, 0xF, ctypes.byref(coll)) != 0 or not coll:
+                return {"ok": False, "error": "EnumAudioEndpoints 失败", "devices": []}
+            try:
+                count = ctypes.c_uint(0)
+                _vt(coll, 3, HRESULT, ctypes.POINTER(ctypes.c_uint))(coll, ctypes.byref(count))
+                out = []
+                for i in range(count.value):
+                    dev = ctypes.c_void_p()
+                    if _vt(coll, 4, HRESULT, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p))(
+                            coll, i, ctypes.byref(dev)) != 0 or not dev:
+                        continue
+                    try:
+                        did = _device_id(dev)
+                        vol, mute = _volume(dev)
+                        state = _state(dev)
+                        ch_count, ch_vols = _channel_levels(dev) if state == 1 else (0, [])
+                        peak = _meter(dev) if state == 1 else None
+                        mf = _mix_format(dev) if state == 1 else None
+                        bal = None
+                        if len(ch_vols) >= 2 and (ch_vols[0] + ch_vols[1]) > 0:
+                            bal = int(round((ch_vols[1] - ch_vols[0]) / (ch_vols[0] + ch_vols[1]) * 100))
+                        entry = {"id": did, "name": _friendly(dev),
+                                 "state": DEVICE_STATE.get(state, str(state)),
+                                 "is_default": did in default_ids.values(),
+                                 "default_roles": [ROLE_NAMES[r] for r, v in default_ids.items() if v == did],
+                                 "volume": vol, "mute": mute, "channels": ch_count or None,
+                                 "channel_volumes": ch_vols, "balance": bal, "peak": peak,
+                                 "mix": mf}
+                        if did in default_ids.values() and state == 1:
+                            entry["supported_formats"] = _supported_formats(dev)
+                        out.append(entry)
+                    finally:
+                        _release(dev)
+                return {"ok": True, "devices": out}
+            finally:
+                _release(coll)
         finally:
             _release(en)
 

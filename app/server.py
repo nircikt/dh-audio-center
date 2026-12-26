@@ -1049,6 +1049,10 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             did = (parse_qs(u.query).get("id") or [""])[0]
             return self._json(we.meter(did))
+        if p == "/api/session":
+            if not we:
+                return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+            return self._json(we.list_sessions())
         if p == "/api/firmware":
             return self._json(api_firmware())
         if p == "/api/userprofile":
@@ -1238,6 +1242,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(r, 200 if r.get("ok") else 400)
             elif p == "/api/endpointlist":
                 r = save_endpointlist(b.get("order"), b.get("show"))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/session":
+                if not we:
+                    return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+                try:
+                    pid = int(b.get("pid"))
+                except Exception:
+                    return self._json({"ok": False, "error": "pid 必须是整数"}, 400)
+                r = we.set_session(pid, str(b.get("endpoint_id", "")),
+                                   percent=b.get("percent"),
+                                   mute=(None if b.get("mute") is None else bool(b.get("mute"))))
                 return self._json(r, 200 if r.get("ok") else 400)
             else:
                 return self._json({"ok": False, "error": "not found"}, 404)

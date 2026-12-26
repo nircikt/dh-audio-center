@@ -76,6 +76,8 @@ app\run-as-admin.bat
 | GET | `/api/deviceinfo` | USB VID/PID/REV(bcdDevice → 固件 1.00) + HUB 路径 |
 | GET | `/api/endpoint/meter?id=...` | 实时峰值表 + 左右声道音量 + 计算平衡（省略 id 用默认端点） |
 | POST | `/api/endpoint/balance` | `{"id":"...","balance":-20}` 左右平衡 [-100,100]（按主音量缩放左右） |
+| GET | `/api/session` | 音频会话列表（当前本机 0 条；枚举 vtable 与 Windows 11 构建不一致时如实返回空） |
+| POST | `/api/session` | 按 PID 控制应用会话音量/静音（当前未启用，返回 400 与原因） |
 
 ## 桌面外壳（Tauri 2，可选）
 
