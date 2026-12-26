@@ -448,3 +448,10 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 - `app/data/i18n.json`（运行时生成，不入库）从 `D:\DAILING\UI\Resources\Language` 提取 18 语言 × 357 键；`GET /api/i18n` 以 `zh-CN` 兜底合并当前语言，`POST /api/i18n/set` 校验 18 语言白名单并写 `app/data/i18n_state.json`。顶栏语言选择器热切换导航与页面标题（见 `work/agents/i18n-spec.md`）。
 - `src-tauri/tauri.conf.json` 补齐 `winendpoint.py`、`run.bat`、`run-as-admin.bat`、`data/vendor/*`、`data/i18n.json`、`docs/features.json`，移除会把备份/运行时文件打进包的 `data/**/*`；`src-tauri/README.md` 补齐 VS Build Tools / Tauri CLI / WiX v3 与脱离外部 Python 的两种方案（见 `work/agents/tauri-packaging.md`）。
 - 端点热插拔通知方案已出规格（`work/agents/endpoint-notify-spec.md`）：常驻 COM STA 线程 + 8 槽 `IMMNotificationClient` vtable + `/api/endpoint/events` 长轮询；本轮尚未编码。
+
+### 13.11 端点变更事件（第 13 轮）
+
+- 实测原生 `IMMNotificationClient` 8 槽 vtable：注册槽修正为 `IMMDeviceEnumerator` vtable **6/7**（规格文档的 8/9 有误）后，注册返回 `S_OK`；但通知回调一注册，并发调用 `winendpoint.list_endpoints()`（STA 枚举 + `IAudioEndpointVolume::QueryInterface`）即出现 `Windows fatal exception: access violation`，MTA/STA、串行锁、先注销等多种组合均复现。
+- 改为**只读轻量签名探测**：`app/endpoint_notify.py` 每 2 秒只枚举设备 ID / `DeviceState` / 3 个默认角色，不触碰音量或混音 COM 接口；与 `winendpoint.list_endpoints()` 共用 `_enum_lock` 串行化。签名变化递增 `_version`，唤醒 `GET /api/endpoint/events?since=&wait=` 长轮询；前端 `watchEndpointEvents()` 按版本号去重、`queueEndpointRefresh()` 200 ms 防抖并联用 `epBusy` 单飞，同时保留 20 秒兜底轮询。
+- 实测服务重启后连续交替调用 `/api/endpoint` 与 `/api/endpoint/events?since=0&wait=1` 各 4 次均 200；`/api/endpoint` 0.17–0.19 s、5639 B，`/api/endpoint/events` 1.00 s、61 B `{"ok": true, "version": 0, "changed": false, "enabled": true}`；`python work\_ast.py` → `AST_OK`。厂商存储 7 文件 SHA-256 前 12 位与 `round10_before` 全等。
+- `winendpoint.list_endpoints()` 额外用 `_enum_lock` 与探测串行化，并先读 `_state(dev)` 再取 `_volume(dev)`：已拔出/未插入端点缺少 `IAudioEndpointVolume` 时不继续后续 COM 查询。

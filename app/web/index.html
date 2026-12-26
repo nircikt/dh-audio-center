@@ -1381,6 +1381,7 @@ function init() {
       const STATE_LABEL = { active: "活动", disabled: "已禁用", notpresent: "未插入", unplugged: "已拔出" };
       const epMsg = () => $("#epMsg");
       let epBusy = false;
+      let epRefreshTimer = null;
 
       async function api(path, body) {
         const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -1592,6 +1593,32 @@ function init() {
       loadDeviceInfo();
       loadEndpointList();
       loadFirmware();
+
+      function queueEndpointRefresh() {
+        if (epRefreshTimer) return;
+        epRefreshTimer = setTimeout(() => {
+          epRefreshTimer = null;
+          if (!$("#view-devices")?.hidden) { loadEndpoints(); loadEndpointList(); }
+        }, 200);
+      }
+
+      let epEventSince = 0;
+      async function watchEndpointEvents() {
+        try {
+          const j = await api("/api/endpoint/events?since=" + encodeURIComponent(epEventSince) + "&wait=20");
+          if (j.version > epEventSince) epEventSince = j.version;
+          if (j.changed) {
+            epMsg().textContent = "端点事件 · " + (j.event?.kind || "change") + " · v" + j.version;
+            queueEndpointRefresh();
+          } else if (j.enabled === false) {
+            epMsg().textContent = "端点通知未启用 · 20 秒轮询兜底";
+          }
+        } catch (e) {
+          // 长轮询失败时保留 20 秒兜底轮询
+        }
+        setTimeout(watchEndpointEvents, 250);
+      }
+      watchEndpointEvents();
       setInterval(() => {
         if (!$("#view-devices")?.hidden) { loadEndpoints(); loadEndpointList(); }
       }, 20000);

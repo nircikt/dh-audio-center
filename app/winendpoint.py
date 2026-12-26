@@ -382,7 +382,13 @@ def meter(device_id=""):
 
 
 def list_endpoints():
-    with _Com():
+    try:
+        import endpoint_notify
+        lock = endpoint_notify._enum_lock
+    except ImportError:
+        from contextlib import nullcontext
+        lock = nullcontext()
+    with lock, _Com():
         en = ctypes.c_void_p()
         hr = ole32.CoCreateInstance(ctypes.byref(CLSID_MMDeviceEnumerator), None, CLSCTX_INPROC_SERVER,
                                     ctypes.byref(IID_IMMDeviceEnumerator), ctypes.byref(en))
@@ -411,8 +417,12 @@ def list_endpoints():
                         continue
                     try:
                         did = _device_id(dev)
-                        vol, mute = _volume(dev)
                         state = _state(dev)
+                        vol, mute = _volume(dev)
+                        if vol is None:
+                            # 已拔出/未插入端点可能没有 IAudioEndpointVolume，Windows 会返回空指针；
+                            # 只用 state 判定可用性，避免继续 QueryInterface 触发 COM 崩溃。
+                            state = state if state in DEVICE_STATE else 4
                         ch_count, ch_vols = _channel_levels(dev) if state == 1 else (0, [])
                         peak = _meter(dev) if state == 1 else None
                         mf = _mix_format(dev) if state == 1 else None

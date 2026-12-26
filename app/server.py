@@ -1094,6 +1094,15 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             did = (parse_qs(u.query).get("id") or [""])[0]
             return self._json(we.meter(did))
+        if p == "/api/endpoint/events":
+            try:
+                import endpoint_notify
+                from urllib.parse import parse_qs
+                q = parse_qs(u.query)
+                return self._json(endpoint_notify.poll_events(
+                    (q.get("since") or [0])[0], (q.get("wait") or [20])[0]))
+            except Exception as e:
+                return self._json({"ok": False, "error": str(e)}, 500)
         if p == "/api/session":
             if not we:
                 return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
@@ -1321,7 +1330,18 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     print(f"[dh] http://{HOST}:{PORT}  install={INSTALL_DIR}")
     start_autoswitch()
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    try:
+        import endpoint_notify
+        endpoint_notify.start()
+    except Exception:
+        endpoint_notify = None
+    try:
+        srv = ThreadingHTTPServer((HOST, PORT), Handler)
+        srv.daemon_threads = True
+        srv.serve_forever()
+    finally:
+        if endpoint_notify is not None:
+            endpoint_notify.stop()
 
 
 if __name__ == "__main__":
