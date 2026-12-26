@@ -68,6 +68,14 @@ app\run-as-admin.bat
 | POST | `/api/autoswitch` | `{"enabled":true,"rules":[{"exe":"deltaforce.exe","preset":"FPS"}]}` |
 | GET | `/api/firmware` | 官方 HUB 路径 / 官网最新版本 / 电量门槛 / 是否支持刷写 |
 | POST | `/api/firmware/inspect` | `{"path":"D:\\fw.bin"}` 返回大小、SHA-256、四要素提取结果 |
+| GET | `/api/eqvendor` | 原厂 `EQ2Preset.json` 的 12 组 EQ 曲线（0–11） |
+| POST | `/api/eqvendor/apply` | `{"index":1}` 写入原厂 10 段 EQ（APO + 厂商存储分步返回） |
+| GET | `/api/hub` | HUB 1.0.20 新增 5 项功能清单与证据（3 项 hub_only / 1 项 partial） |
+| GET | `/api/endpointlist` | 厂商 `EndpointListOrder/Show.json` 显隐与排序 |
+| POST | `/api/endpointlist` | `{"order":{...},"show":{...}}` 写前自动备份 |
+| GET | `/api/deviceinfo` | USB VID/PID/REV(bcdDevice → 固件 1.00) + HUB 路径 |
+| GET | `/api/endpoint/meter?id=...` | 实时峰值表 + 左右声道音量 + 计算平衡（省略 id 用默认端点） |
+| POST | `/api/endpoint/balance` | `{"id":"...","balance":-20}` 左右平衡 [-100,100]（按主音量缩放左右） |
 
 ## 桌面外壳（Tauri 2，可选）
 

@@ -39,6 +39,13 @@ class PROPVARIANT(ctypes.Structure):
                 ("r3", ctypes.c_ushort), ("data", ctypes.c_byte * 16)]
 
 
+class WAVEFORMATEX(ctypes.Structure):
+    _fields_ = [("wFormatTag", ctypes.c_ushort), ("nChannels", ctypes.c_ushort),
+                ("nSamplesPerSec", ctypes.c_ulong), ("nAvgBytesPerSec", ctypes.c_ulong),
+                ("nBlockAlign", ctypes.c_ushort), ("wBitsPerSample", ctypes.c_ushort),
+                ("cbSize", ctypes.c_ushort)]
+
+
 ole32 = ctypes.WinDLL("ole32", use_last_error=True)
 ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
 ole32.CoInitializeEx.restype = HRESULT
@@ -59,6 +66,8 @@ IID_IMMDeviceEnumerator = GUID("{A95664D2-9614-4F35-A746-DE8DB63617E6}")
 IID_IAudioEndpointVolume = GUID("{5CDF2C82-841E-4546-9722-0CF74078229A}")
 CLSID_CPolicyConfigClient = GUID("{870AF99C-171D-4F9E-AF0D-E63DF40C2BC9}")
 IID_IPolicyConfig = GUID("{F8679F50-850A-41CF-9C72-430F290290C8}")
+IID_IAudioMeterInformation = GUID("{C02216F6-8C67-4B5B-9D00-D008E73E0064}")
+IID_IAudioClient = GUID("{1CB9AD4C-DBFA-4C32-B178-C2F568A703B2}")
 PKEY_FriendlyName = PROPERTYKEY(GUID("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 14)
 PKEY_DeviceDesc = PROPERTYKEY(GUID("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 2)
 
@@ -154,6 +163,92 @@ def _volume(dev):
         _release(ptr)
 
 
+def _channel_levels(dev):
+    """返回 (通道数, [各通道 0..100]) 或 (0, [])。"""
+    ptr = ctypes.c_void_p()
+    hr = _vt(dev, 3, HRESULT, REFIID(GUID), ctypes.c_ulong, ctypes.c_void_p,
+             ctypes.POINTER(ctypes.c_void_p))(dev, ctypes.byref(IID_IAudioEndpointVolume),
+                                              CLSCTX_ALL, None, ctypes.byref(ptr))
+    if hr != 0 or not ptr:
+        return 0, []
+    try:
+        count = ctypes.c_uint(0)
+        if _vt(ptr, 5, HRESULT, ctypes.POINTER(ctypes.c_uint))(ptr, ctypes.byref(count)) != 0:
+            return 0, []
+        vals = []
+        for ch in range(min(count.value, 8)):
+            lv = ctypes.c_float(0.0)
+            if _vt(ptr, 13, HRESULT, ctypes.c_uint, ctypes.POINTER(ctypes.c_float))(
+                    ptr, ch, ctypes.byref(lv)) == 0:
+                vals.append(round(lv.value * 100.0, 1))
+        return count.value, vals
+    finally:
+        _release(ptr)
+
+
+def _meter(dev):
+    """IAudioMeterInformation::GetPeakValue，返回 0..1 或 None。"""
+    ptr = ctypes.c_void_p()
+    hr = _vt(dev, 3, HRESULT, REFIID(GUID), ctypes.c_ulong, ctypes.c_void_p,
+             ctypes.POINTER(ctypes.c_void_p))(dev, ctypes.byref(IID_IAudioMeterInformation),
+                                              CLSCTX_ALL, None, ctypes.byref(ptr))
+    if hr != 0 or not ptr:
+        return None
+    try:
+        peak = ctypes.c_float(0.0)
+        if _vt(ptr, 3, HRESULT, ctypes.POINTER(ctypes.c_float))(ptr, ctypes.byref(peak)) == 0:
+            return round(peak.value, 4)
+        return None
+    finally:
+        _release(ptr)
+
+
+def _activate(dev, iid):
+    ptr = ctypes.c_void_p()
+    hr = _vt(dev, 3, HRESULT, REFIID(GUID), ctypes.c_ulong, ctypes.c_void_p,
+             ctypes.POINTER(ctypes.c_void_p))(dev, ctypes.byref(iid), CLSCTX_ALL, None, ctypes.byref(ptr))
+    return ptr if (hr == 0 and ptr) else None
+
+
+def _mix_format(dev):
+    ptr = _activate(dev, IID_IAudioClient)
+    if not ptr:
+        return None
+    try:
+        wfx = ctypes.c_void_p()
+        if _vt(ptr, 8, HRESULT, ctypes.POINTER(ctypes.c_void_p))(ptr, ctypes.byref(wfx)) != 0 or not wfx:
+            return None
+        try:
+            w = ctypes.cast(wfx, ctypes.POINTER(WAVEFORMATEX)).contents
+            return {"rate": w.nSamplesPerSec, "channels": w.nChannels, "bits": w.wBitsPerSample,
+                    "tag": w.wFormatTag}
+        finally:
+            ole32.CoTaskMemFree(wfx)
+    finally:
+        _release(ptr)
+
+
+def _supported_formats(dev):
+    ptr = _activate(dev, IID_IAudioClient)
+    if not ptr:
+        return []
+    out = []
+    try:
+        for ch in (2, 6, 8):
+            for bits in (16, 24, 32):
+                wf = WAVEFORMATEX(1, ch, 48000, 48000 * ch * bits // 8, ch * bits // 8, bits, 0)
+                closest = ctypes.c_void_p()
+                hr2 = _vt(ptr, 7, HRESULT, ctypes.c_int, ctypes.POINTER(WAVEFORMATEX),
+                          ctypes.POINTER(ctypes.c_void_p))(ptr, 0, ctypes.byref(wf), ctypes.byref(closest))
+                if closest.value:
+                    ole32.CoTaskMemFree(closest)
+                if hr2 == 0:
+                    out.append("%d ch / %d bit / 48000 Hz" % (ch, bits))
+    finally:
+        _release(ptr)
+    return out
+
+
 def _policy():
     ptr = ctypes.c_void_p()
     hr = ole32.CoCreateInstance(ctypes.byref(CLSID_CPolicyConfigClient), None, CLSCTX_INPROC_SERVER,
@@ -195,11 +290,22 @@ def list_endpoints():
                         did = _device_id(dev)
                         vol, mute = _volume(dev)
                         state = _state(dev)
-                        out.append({"id": did, "name": _friendly(dev),
-                                    "state": DEVICE_STATE.get(state, str(state)),
-                                    "is_default": did in default_ids.values(),
-                                    "default_roles": [ROLE_NAMES[r] for r, v in default_ids.items() if v == did],
-                                    "volume": vol, "mute": mute})
+                        ch_count, ch_vols = _channel_levels(dev) if state == 1 else (0, [])
+                        peak = _meter(dev) if state == 1 else None
+                        mf = _mix_format(dev) if state == 1 else None
+                        bal = None
+                        if len(ch_vols) >= 2 and (ch_vols[0] + ch_vols[1]) > 0:
+                            bal = int(round((ch_vols[1] - ch_vols[0]) / (ch_vols[0] + ch_vols[1]) * 100))
+                        entry = {"id": did, "name": _friendly(dev),
+                                 "state": DEVICE_STATE.get(state, str(state)),
+                                 "is_default": did in default_ids.values(),
+                                 "default_roles": [ROLE_NAMES[r] for r, v in default_ids.items() if v == did],
+                                 "volume": vol, "mute": mute, "channels": ch_count or None,
+                                 "channel_volumes": ch_vols, "balance": bal, "peak": peak,
+                                 "mix": mf}
+                        if did in default_ids.values() and state == 1:
+                            entry["supported_formats"] = _supported_formats(dev)
+                        out.append(entry)
                     finally:
                         _release(dev)
                 return {"ok": True, "devices": out}
@@ -260,6 +366,78 @@ def set_volume(device_id, percent=None, mute=None):
                     return {"ok": True}
                 finally:
                     _release(vp)
+            finally:
+                _release(dev)
+        finally:
+            _release(en)
+
+
+def set_balance(device_id, balance):
+    """balance ∈ [-100, 100]，0 为居中；按主音量缩放左右通道。"""
+    with _Com():
+        en = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(ctypes.byref(CLSID_MMDeviceEnumerator), None, CLSCTX_INPROC_SERVER,
+                                    ctypes.byref(IID_IMMDeviceEnumerator), ctypes.byref(en))
+        if hr != 0 or not en:
+            return {"ok": False, "error": "MMDeviceEnumerator 创建失败"}
+        try:
+            dev = ctypes.c_void_p()
+            if _vt(en, 5, HRESULT, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(
+                    en, device_id, ctypes.byref(dev)) != 0 or not dev:
+                return {"ok": False, "error": "找不到端点"}
+            try:
+                vp = _activate(dev, IID_IAudioEndpointVolume)
+                if not vp:
+                    return {"ok": False, "error": "IAudioEndpointVolume 不可用"}
+                try:
+                    count = ctypes.c_uint(0)
+                    _vt(vp, 5, HRESULT, ctypes.POINTER(ctypes.c_uint))(vp, ctypes.byref(count))
+                    if count.value < 2:
+                        return {"ok": False, "error": "该端点不是立体声，无法调平衡"}
+                    b = max(-100.0, min(100.0, float(balance))) / 100.0
+                    master = ctypes.c_float(0.0)
+                    if _vt(vp, 9, HRESULT, ctypes.POINTER(ctypes.c_float))(vp, ctypes.byref(master)) != 0:
+                        return {"ok": False, "error": "读取主音量失败"}
+                    left = master.value * (1.0 - max(0.0, b))
+                    right = master.value * (1.0 - max(0.0, -b))
+                    for ch, lv in ((0, left), (1, right)):
+                        if _vt(vp, 11, HRESULT, ctypes.c_uint, ctypes.c_float, ctypes.c_void_p)(
+                                vp, ch, ctypes.c_float(lv), None) < 0:
+                            return {"ok": False, "error": "SetChannelVolumeLevelScalar 失败"}
+                    return {"ok": True, "left": round(left * 100, 1), "right": round(right * 100, 1)}
+                finally:
+                    _release(vp)
+            finally:
+                _release(dev)
+        finally:
+            _release(en)
+
+
+def meter(device_id=""):
+    """轻量读取：默认端点或指定端点的峰值与左右通道音量。"""
+    with _Com():
+        en = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(ctypes.byref(CLSID_MMDeviceEnumerator), None, CLSCTX_INPROC_SERVER,
+                                    ctypes.byref(IID_IMMDeviceEnumerator), ctypes.byref(en))
+        if hr != 0 or not en:
+            return {"ok": False, "error": "MMDeviceEnumerator 创建失败"}
+        try:
+            dev = ctypes.c_void_p()
+            if device_id:
+                hr2 = _vt(en, 5, HRESULT, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(
+                    en, device_id, ctypes.byref(dev))
+            else:
+                hr2 = _vt(en, 4, HRESULT, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))(
+                    en, 0, 0, ctypes.byref(dev))
+            if hr2 != 0 or not dev:
+                return {"ok": False, "error": "找不到端点"}
+            try:
+                count, ch = _channel_levels(dev)
+                bal = None
+                if len(ch) >= 2 and (ch[0] + ch[1]) > 0:
+                    bal = int(round((ch[1] - ch[0]) / (ch[0] + ch[1]) * 100))
+                return {"ok": True, "id": _device_id(dev), "peak": _meter(dev),
+                        "channels": count, "channel_volumes": ch, "balance": bal}
             finally:
                 _release(dev)
         finally:

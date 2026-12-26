@@ -262,6 +262,11 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .eq-preset-bands { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eq-preset-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .eq-preset-empty { padding: 18px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 12px; text-align: center; }
+.eq-vendor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.eq-vendor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
+.eq-vendor-btn { padding: 8px 10px; border: none; border-radius: 10px; background: #f7f7f9; color: var(--text); font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; }
+.eq-vendor-btn:hover { background: #f2f2f4; box-shadow: 0 0 0 1px var(--border) inset; }
+.eq-vendor-btn small { display: block; color: var(--faint); font-size: 10px; margin-top: 2px; }
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .preset-grid .card, .preset-item {
   padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
@@ -469,6 +474,15 @@ h2 { font-size: 15px; font-weight: 600; }
 .button-sm { padding: 6px 12px; font-size: 11.5px; }
 .prof-switch { gap: 8px; }
 .button:disabled { opacity: .4; cursor: not-allowed; }
+.di-meter-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.di-meter-row input[type="range"] { width: 160px; }
+.di-peak { width: 180px; height: 8px; border-radius: 9999px; background: #f2f2f4; overflow: hidden; }
+.di-peak-fill { width: 0; height: 100%; border-radius: 9999px; background: var(--text); transition: width .12s linear; }
+.hub-list { display: grid; gap: 10px; }
+.hub-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #f7f7f9; }
+.hub-item strong { display: block; font-size: 12.5px; }
+.hub-note { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.hub-evidence { display: block; margin-top: 4px; color: var(--faint); font-size: 10.5px; word-break: break-all; }
 
 /* ---------- LED 灯效色表（只读预览） ---------- */
 .led-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
@@ -647,6 +661,8 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           <article class="panel eq-preset-panel">
             <div class="panel-head"><div><h2>EQ 预设</h2><p>保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge">0 个</span></div>
             <div class="panel-body">
+              <div class="eq-vendor-head"><strong>原厂 12 组 EQ</strong><span class="badge" id="eqVendorBadge">读取中</span></div>
+              <div class="eq-vendor-grid" id="eqVendorGrid"><div class="loader-row">读取中…</div></div>
               <div class="form-row">
                 <input class="form-input" id="eqPresetName" type="text" maxlength="32" placeholder="预设名称，例如「脚步增强」">
                 <button class="button" id="eqPresetSave" type="button">保存当前</button>
@@ -709,6 +725,26 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
               </div>
               <div class="spec-grid" id="fwGrid"></div>
               <p class="vs-note" id="fwMsg">GET /api/firmware</p>
+            </div>
+          </article>
+          <article class="panel controls-panel">
+            <div class="panel-head"><div><h2>装置设置及信息</h2><p>装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="spec-grid">
+                <div><span class="spec-label">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
+                <div><span class="spec-label">USB 固件版本</span><span class="spec-value mono" id="diFw">—</span></div>
+                <div><span class="spec-label">当前混合格式</span><span class="spec-value mono" id="diMix">—</span></div>
+                <div><span class="spec-label">IsFormatSupported</span><span class="spec-value" id="diFmts">—</span></div>
+              </div>
+              <div class="di-meter-row">
+                <span class="spec-label">左右平衡</span>
+                <input type="range" id="diBalance" min="-100" max="100" step="5" value="0" aria-label="左右平衡">
+                <span class="ep-volume-val" id="diBalanceVal">0</span>
+                <span class="spec-label">实时峰值</span>
+                <div class="di-peak"><div class="di-peak-fill" id="diPeak"></div></div>
+                <span class="ep-volume-val" id="diPeakVal">0%</span>
+              </div>
+              <p class="vs-note" id="diMsg">GET /api/deviceinfo · GET /api/endpoint</p>
             </div>
           </article>
         </section>
@@ -788,6 +824,13 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             </div>
           </article>
           <article class="panel">
+            <div class="panel-head"><div><h2>HUB 1.0.20 新功能</h2><p>只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge">读取中</span></div>
+            <div class="panel-body">
+              <div class="hub-list" id="hubList"><div class="loader-row">读取中…</div></div>
+              <p class="sync-note" id="hubMsg">GET /api/hub</p>
+            </div>
+          </article>
+          <article class="panel">
             <div class="panel-head"><div><h2>LED 灯效色表</h2><p>厂商插值色表 <span class="mono">LEDColorArrayConfig.json</span>，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</p></div><span class="badge" id="ledBadge">128 色 · 只读</span></div>
             <div class="panel-body">
               <div class="led-grid" id="ledGrid"><div class="loader-row">读取中…</div></div>
@@ -840,7 +883,8 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         eqStateBadge: $("#eqStateBadge"), eqReset: $("#eqReset"), eqBands: $("#eqBands"), eqLine: $("#eqLine"), eqArea: $("#eqArea"),
         eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh"),
         eqPresetName: $("#eqPresetName"), eqPresetSave: $("#eqPresetSave"), eqPresetRefresh: $("#eqPresetRefresh"),
-        eqPresetList: $("#eqPresetList"), eqPresetBadge: $("#eqPresetBadge"), eqPresetMsg: $("#eqPresetMsg")
+        eqPresetList: $("#eqPresetList"), eqPresetBadge: $("#eqPresetBadge"), eqPresetMsg: $("#eqPresetMsg"),
+        eqVendorGrid: $("#eqVendorGrid"), eqVendorBadge: $("#eqVendorBadge")
       };
       // 本地后端基址（同一服务托管页面，用相对根即可）
       const API = "";
@@ -1057,6 +1101,31 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           await loadEqPresets();
         }
       }
+      async function loadEqVendor() {
+        try {
+          const d = await request("/api/eqvendor");
+          const list = d?.presets || [];
+          els.eqVendorBadge.textContent = `${list.length} 组`;
+          els.eqVendorGrid.innerHTML = list.map(p => `<button class="eq-vendor-btn" type="button" data-eqvendor="${p.index}">
+            原厂 ${String(p.index).padStart(2, "0")}
+            <small>${(p.gain || []).slice(0, 4).map(v => (v > 0 ? "+" : "") + v).join(" ")} …</small></button>`).join("");
+        } catch (error) {
+          els.eqVendorBadge.textContent = "读取失败";
+          els.eqVendorGrid.innerHTML = `<div class="eq-preset-empty">${escapeHtml(errorText(error))}</div>`;
+        }
+      }
+      async function applyEqVendor(index) {
+        try {
+          const r = await request("/api/eqvendor/apply", { method: "POST", body: { index } });
+          setEqValues((r.bands || []).map(v => clamp(v, -6, 6)));
+          els.eqEnabled.checked = Boolean(r.enabled);
+          state.eqDirty = false;
+          els.eqPresetMsg.textContent = `已应用原厂 ${index} · APO ${r.apo_ok ? "✓" : "✗"} · 厂商存储 ${r.vendor_synced ? "✓" : "✗"}`;
+          loadStatus({ quiet: true });
+        } catch (error) {
+          notifyError("应用原厂 EQ 失败", errorText(error));
+        }
+      }
       function renderPresets(presets) {
         const entries = Object.entries(presets || {});
         if (!entries.length) { els.presetGrid.innerHTML = '<div class="empty-note">后端未返回预设。</div>'; return; }
@@ -1183,6 +1252,10 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             }
           }
         });
+        els.eqVendorGrid.addEventListener("click", event => {
+          const b = event.target.closest("[data-eqvendor]");
+          if (b) applyEqVendor(Number(b.dataset.eqvendor));
+        });
         els.presetGrid.addEventListener("click", async event => {
           if (event.target.closest("[data-retry-presets]")) { loadPresets(); return; }
           const card = event.target.closest("[data-preset]");
@@ -1258,6 +1331,7 @@ function init() {
         loadStatus();
         loadPresets();
         loadEqPresets();
+        loadEqVendor();
         loadDevices();
         setInterval(() => { if (!document.hidden) loadStatus({ quiet: true }); }, 2000);
       }
@@ -1307,11 +1381,42 @@ function init() {
           const j = await api("/api/endpoint");
           renderEndpoints(j.devices || []);
           epMsg().textContent = "GET /api/endpoint · " + (j.devices || []).length + " 个端点";
+          const def = (j.devices || []).find(d => d.is_default);
+          if (def) paintDeviceInfo(def);
         } catch (e) {
           $("#epRows").innerHTML = '<tr><td class="loader-row" colspan="6">' + esc(e.message) + "</td></tr>";
           epMsg().textContent = "GET /api/endpoint · " + e.message;
         } finally {
           epBusy = false;
+        }
+      }
+
+      let defaultEndpoint = "";
+      let balanceDragging = false;
+      function paintDeviceInfo(d) {
+        defaultEndpoint = d.id;
+        const mix = d.mix || {};
+        $("#diMix").textContent = mix.rate ? `${mix.channels} ch · ${mix.bits} bit · ${mix.rate} Hz` : "—";
+        $("#diFmts").textContent = (d.supported_formats || []).length ? d.supported_formats.join(" / ") : "—";
+        if (!balanceDragging) {
+          const bal = d.balance ?? 0;
+          $("#diBalance").value = String(bal);
+          $("#diBalanceVal").textContent = String(bal);
+        }
+        const peak = Math.round((d.peak || 0) * 100);
+        $("#diPeak").style.width = peak + "%";
+        $("#diPeakVal").textContent = peak + "%";
+        $("#diBadge").textContent = d.name || "默认端点";
+      }
+      async function loadDeviceInfo() {
+        try {
+          const j = await api("/api/deviceinfo");
+          const u = j.usb || {};
+          $("#diUsb").textContent = u.id ? `${u.id} / ${u.instance}` : "未检测到";
+          $("#diFw").textContent = u.firmware ? u.firmware + " (REV_" + u.rev + ")" : "—";
+          $("#diMsg").textContent = "GET /api/deviceinfo · USB bcdDevice 即 USB 固件版本；刷写仍需官方 HUB";
+        } catch (e) {
+          $("#diMsg").textContent = "装置信息读取失败：" + e.message;
         }
       }
 
@@ -1335,6 +1440,32 @@ function init() {
         epAction(() => api("/api/endpoint/volume", { id: el.dataset.vol, percent: Number(el.value) }));
       });
       $("#epRefresh")?.addEventListener("click", loadEndpoints);
+      $("#diBalance")?.addEventListener("pointerdown", () => { balanceDragging = true; });
+      $("#diBalance")?.addEventListener("input", () => { $("#diBalanceVal").textContent = $("#diBalance").value; });
+      $("#diBalance")?.addEventListener("change", async () => {
+        balanceDragging = false;
+        const balance = Number($("#diBalance").value);
+        try {
+          const j = await api("/api/endpoint/balance", { id: defaultEndpoint, balance });
+          $("#diMsg").textContent = `平衡 ${balance} · 左 ${j.left}% / 右 ${j.right}%`;
+        } catch (e) {
+          $("#diMsg").textContent = "平衡写入失败：" + e.message;
+        }
+      });
+      async function pollMeter() {
+        if (!defaultEndpoint || $("#view-devices")?.hidden) return;
+        try {
+          const j = await api("/api/endpoint/meter?id=" + encodeURIComponent(defaultEndpoint));
+          const peak = Math.round((j.peak || 0) * 100);
+          $("#diPeak").style.width = peak + "%";
+          $("#diPeakVal").textContent = peak + "%";
+          if (!balanceDragging && j.balance !== null && j.balance !== undefined) {
+            $("#diBalance").value = String(j.balance);
+            $("#diBalanceVal").textContent = String(j.balance);
+          }
+        } catch (_) { /* 忽略瞬时失败 */ }
+      }
+      setInterval(pollMeter, 1500);
 
       async function loadFirmware() {
         try {
@@ -1375,6 +1506,7 @@ function init() {
       $("#fwInspect")?.addEventListener("click", inspectFirmware);
 
       loadEndpoints();
+      loadDeviceInfo();
       loadFirmware();
       setInterval(() => { if (!$("#view-devices")?.hidden) loadEndpoints(); }, 20000);
     })();
@@ -1702,6 +1834,24 @@ function init() {
       }
 
       // LED 灯效色表：/api/led 只读预览（下发需厂商 HID，本应用不持有该协议）
+      async function loadHub() {
+        try {
+          const j = await (await fetch("/api/hub")).json();
+          $("#hubBadge").textContent = j.found ? "HUB 已安装" : "未检测到 HUB";
+          $("#hubList").innerHTML = (j.features || []).map((f) => {
+            const cls = f.status === "partial" ? "badge-accent" : "";
+            return `<div class="hub-item"><div><strong>${esc(f.name)}</strong>
+              <span class="hub-note">${esc(f.note)}</span>
+              <span class="hub-evidence">${esc(f.evidence)}</span></div>
+              <span class="badge ${cls}">${f.status === "partial" ? "本应用已覆盖" : "HUB 独占"}</span></div>`;
+          }).join("");
+          $("#hubMsg").textContent = "GET /api/hub · " + (j.exe || "未找到 dailing_hub.exe");
+        } catch (e) {
+          $("#hubBadge").textContent = "读取失败";
+          $("#hubMsg").textContent = String(e.message || e);
+        }
+      }
+
       async function loadLed() {
         const badge = $("#ledBadge");
         const grid = $("#ledGrid");
@@ -1737,9 +1887,10 @@ function init() {
       loadVendor();
       loadModules();
       loadLed();
+      loadHub();
       setInterval(() => {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
-        loadCatalog(); loadVendor(); loadModules(); loadLed();
+        loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub();
       }, 15000);
     })();
   </script>

@@ -850,6 +850,138 @@ def apply_eq_preset(name):
             "error": "" if (ok or synced) else (err or out or "写入失败（需要管理员权限）")}
 
 
+def api_eqvendor():
+    """原厂 EQ2Preset.json 的 12 组曲线（Index 0-11）。"""
+    out = []
+    for r in load_vendor("EQ2Preset.json"):
+        out.append({"index": r.get("Index"), "gain": r.get("Gain") or [0] * 10,
+                    "freq": r.get("Frequency") or [], "q": r.get("Quality Factor") or [],
+                    "filter": r.get("Filter Type") or []})
+    out.sort(key=lambda x: x["index"] if x["index"] is not None else 0)
+    return {"ok": True, "presets": out}
+
+
+def apply_vendor_eq(index):
+    rows = api_eqvendor()["presets"]
+    hit = next((x for x in rows if x["index"] == index), None)
+    if not hit:
+        return {"ok": False, "error": "原厂 EQ 序号不存在"}
+    bands = [max(-12.0, min(12.0, float(v))) for v in hit["gain"]][:10]
+    while len(bands) < 10:
+        bands.append(0.0)
+    enabled = any(abs(v) > 0.01 for v in bands)
+    u = eq_unit()
+    ok, out, err = cli("eq", 1 if enabled else 0, *[int(round(max(-6.0, min(6.0, v)) * u)) for v in bands])
+    synced = False
+    if vs:
+        vals = [int(round(v)) for v in bands]
+        props = {"Equalizer10Bands": 1 if any(vals) else 0}
+        props.update({"EqBnad%d" % (i + 1): v for i, v in enumerate(vals)})
+        vr = vs.set_props(props, live_only=True, tag="dh-eqvendor", scope="playback")
+        synced = bool(vr.get("ok"))
+    return {"ok": bool(ok or synced), "index": index, "bands": bands, "enabled": enabled,
+            "apo_ok": bool(ok), "vendor_synced": synced,
+            "error": "" if (ok or synced) else (err or out or "写入失败（需要管理员权限）")}
+
+
+def usb_info():
+    """从注册表读 USB 复合设备的 VID/PID/REV（bcdDevice）。"""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Enum\USB") as k:
+            for i in range(winreg.QueryInfoKey(k)[0]):
+                name = winreg.EnumKey(k, i)
+                if "VID_3654" not in name.upper():
+                    continue
+                with winreg.OpenKey(k, name) as sub:
+                    for j in range(winreg.QueryInfoKey(sub)[0]):
+                        inst = winreg.EnumKey(sub, j)
+                        with winreg.OpenKey(sub, inst) as ik:
+                            try:
+                                hw = str(winreg.QueryValueEx(ik, "HardwareID")[0])
+                            except Exception:
+                                hw = ""
+                            m = re.search(r"REV_([0-9A-Fa-f]{4})", hw)
+                            return {"ok": True, "id": name, "instance": inst,
+                                    "rev": m.group(1) if m else "",
+                                    "firmware": ("%d.%02d" % (int(m.group(1), 16) >> 8, int(m.group(1), 16) & 0xFF)) if m else ""}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": False, "error": "未找到 VID_3654 USB 设备"}
+
+
+HUB_FEATURES = [
+    {"id": "ai_eq", "name": "AI EQ", "status": "hub_only",
+     "evidence": "app.so: ai_eq_state / ai_eq_bloc / EqUserConfigDto / eq_community",
+     "note": "曲线推荐与社区配置由 HUB 的云端/模型提供；本应用已有 10 段 EQ + 原厂 12 组 + 自定义预设。"},
+    {"id": "anc", "name": "ANC 模式段", "status": "hub_only",
+     "evidence": "app.so: AncMode / AncModeSegment",
+     "note": "走 HUB 自有 HID 报文，旧版 DAILING Audio Center 无此功能。"},
+    {"id": "spatial", "name": "空间音频页", "status": "partial",
+     "evidence": "app.so: spatialAudio / spatialRoomSize / spatial_page.dart",
+     "note": "本应用用「7.1 虚拟音箱位移 + 头追开关 + 环境仿真」覆盖同等能力。"},
+    {"id": "asr_tts", "name": "离线 ASR / TTS", "status": "hub_only",
+     "evidence": "onnxruntime.dll + sherpa-onnx-c-api.dll；模型从阿里云 OSS ota_models 拉取",
+     "note": "需要 HUB 的 onnx/sherpa 模型与推理管线。"},
+    {"id": "dongle_ota", "name": "加密狗固件 OTA", "status": "hub_only",
+     "evidence": "libdongle.dll: ota_update_client / ota_update_dongle / ota_update_dongle_single_post",
+     "note": "需加密狗 HID 分块协议与官方固件包。"},
+]
+
+
+def api_hub():
+    exe = hub_exe()
+    info = {"ok": True, "exe": exe, "found": bool(exe), "features": HUB_FEATURES}
+    if exe:
+        try:
+            info["size"] = os.path.getsize(exe)
+            info["mtime"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(exe)))
+        except Exception:
+            pass
+    return info
+
+
+def _eqlist_paths():
+    root = getattr(vs, "ROOT", os.path.join(PROGRAMDATA, "SOMIC", "DAILING"))
+    return (os.path.join(root, "EndpointListOrder.json"), os.path.join(root, "EndpointListShow.json"))
+
+
+def api_endpointlist():
+    order_p, show_p = _eqlist_paths()
+    try:
+        order = _readable(order_p)
+    except Exception:
+        order = {}
+    try:
+        show = _readable(show_p)
+    except Exception:
+        show = {}
+    return {"ok": True, "order": order, "show": show,
+            "files": {"order": order_p, "show": show_p}}
+
+
+def save_endpointlist(order, show):
+    order_p, show_p = _eqlist_paths()
+    if not isinstance(order, dict) or not isinstance(show, dict):
+        return {"ok": False, "error": "order/show 必须是对象"}
+    if len(order) > 64 or len(show) > 64:
+        return {"ok": False, "error": "条目过多"}
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    dst = os.path.join(getattr(vs, "BACKUP_DIR", os.path.join(APP_DIR, "data", "vendor_backup")),
+                       "endpointlist-" + stamp)
+    os.makedirs(dst, exist_ok=True)
+    import shutil
+    for p in (order_p, show_p):
+        if os.path.isfile(p):
+            shutil.copy2(p, os.path.join(dst, os.path.basename(p)))
+    for p, obj in ((order_p, order), (show_p, show)):
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8-sig") as f:
+            f.write(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
+        os.replace(tmp, p)
+    return {"ok": True, "backup": dst, "order": order, "show": show}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
 
@@ -911,6 +1043,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_led())
         if p == "/api/endpoint":
             return self._json(api_endpoints())
+        if p == "/api/endpoint/meter":
+            if not we:
+                return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+            from urllib.parse import parse_qs
+            did = (parse_qs(u.query).get("id") or [""])[0]
+            return self._json(we.meter(did))
         if p == "/api/firmware":
             return self._json(api_firmware())
         if p == "/api/userprofile":
@@ -929,6 +1067,14 @@ class Handler(BaseHTTPRequestHandler):
                                "foreground": foreground_exe(), "presets": names})
         if p == "/api/eqpreset":
             return self._json({"ok": True, "presets": list_eq_presets()})
+        if p == "/api/eqvendor":
+            return self._json(api_eqvendor())
+        if p == "/api/hub":
+            return self._json(api_hub())
+        if p == "/api/endpointlist":
+            return self._json(api_endpointlist())
+        if p == "/api/deviceinfo":
+            return self._json({"ok": True, "usb": usb_info(), "hub": hub_exe()})
         return self._static(p)
 
     def do_POST(self):
@@ -1077,6 +1223,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(r, 200 if r.get("ok") else 400)
             elif p == "/api/eqpreset/apply":
                 r = apply_eq_preset(str(b.get("name", "")))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/eqvendor/apply":
+                try:
+                    idx = int(b.get("index"))
+                except Exception:
+                    return self._json({"ok": False, "error": "index 必须是 0-11"}, 400)
+                r = apply_vendor_eq(idx)
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/endpoint/balance":
+                if not we:
+                    return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
+                r = we.set_balance(str(b.get("id", "")), float(b.get("balance", 0)))
+                return self._json(r, 200 if r.get("ok") else 400)
+            elif p == "/api/endpointlist":
+                r = save_endpointlist(b.get("order"), b.get("show"))
                 return self._json(r, 200 if r.get("ok") else 400)
             else:
                 return self._json({"ok": False, "error": "not found"}, 404)

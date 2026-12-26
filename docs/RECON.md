@@ -423,3 +423,16 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 实测：保存 `脚步增强 [0,0,1,2,2,1,0,-1,-1,0]` → 同名再存 `overwrite=true` 且 count 仍为 1；
 非管理员应用返回 `apo_ok=false / vendor_synced=true`，`EffectStatus_*_Headphone.json` 的 `EqBnad3..9` 命中
 `1,2,2,1,0,-1,-1`、`ceffaroz=1`；测试后四文件回拷，哈希回到 `2094d227 / 812a393c`。
+
+### 13.7 原厂 EQ / HUB 功能矩阵 / 装置信息（第 10 轮）
+
+- `GET /api/eqvendor` 读 `app/data/vendor/EQ2Preset.json` 的 12 组 10 段增益（±14 dB），`POST /api/eqvendor/apply {"index":1}` 夹到 APO ±6 dB 并把 `EqBnad1..10` + 开关写厂商存储；非管理员时 `apo_ok=false / vendor_synced=true`，如实返回。实测 index=1 与 index=0 后回拷 `EffectStatus_*_Headphone.json`，四哈希与基线一致。
+- `GET /api/hub` 给出新版 HUB 的 5 项能力：`ai_eq / anc / asr_tts / dongle_ota` 为 `hub_only`（有 `app.so`、`onnxruntime.dll`、`sherpa-onnx-c-api.dll`、`libdongle.dll` 证据），`spatial` 已用 VSS + 头追 + 环境仿真等价覆盖。UI 在「参数库」页展示，不伪造未实现能力。
+- `GET /api/endpointlist` / `POST /api/endpointlist` 读写 `EndpointListOrder.json` / `EndpointListShow.json`（写前备份至 `app/data/vendor_backup/`），当前后端已通，UI 未接编辑面板。
+- `GET /api/deviceinfo` 从 `HKLM\SYSTEM\CurrentControlSet\Enum\USB\VID_3654&PID_4255` 的 HardwareID `REV_0100` 读出 USB 固件版本 `1.00`；`GET /api/endpoint` 新增 `channels / channel_volumes / balance / peak / mix / supported_formats`；`POST /api/endpoint/balance` 用 `IAudioEndpointVolume::SetChannelVolumeLevelScalar`；`GET /api/endpoint/meter` 用 `IAudioMeterInformation::GetPeakValue`。
+- 实测默认端点 `耳机 (DaiLing G3)`：`2 ch`、混合格式 `8 ch / 32 bit / 48000 Hz`，支持 `2 ch 16/24/32 bit 48000 Hz`；平衡写 `-20` → 左右 `56.0 / 44.8`，峰值表回读 `balance=-11`，还原 `0` → `56.0 / 56.0`、`balance=0`。
+
+### 13.8 REA 逆向与 G3 HID 只读探测（智能体协作）
+
+- `morluto/rea` 在本机已实跑：`rea-agents@7.1.0` 自带 `dist/` 与运行时依赖，用 `node v24.22.3` 执行 `scripts/rea.mjs`；已有 `GHIDRA_INSTALL_DIR`（Ghidra 12.2 原生反编译器）与 JDK 25，`doctor --provider ghidra` 全绿，`decompile cmdevite.dll --procedure CmInit` 返回真实 C 伪代码与 Rust 源路径 `api_impl.rs`。Windows 上 Ghidra 为只读 P0；.NET 主程序静态读出 71 个 P/Invoke，C# 反编译需 ILSpy self-contained 包。报告：`work/agents/rea-assessment.md`。
+- `work/agents/hid_probe.py` 纯 ctypes 只读（`GENERIC_READ` / `ReadFile` 超时 / `HidD_GetFeature`，10/10 自检通过），枚举 28 个 HID 接口，命中 3 个 `VID_3654&PID_4255&MI_03` 集合：COL01 Consumer rid=1（16 键位）、COL02 供应商 rid=2（64 B 入/出）、COL03 参数 rid=237/253（32 B，含 GET_FEATURE）。24 s 输入监听 0 帧；唯一有效只读 Feature 为 COL03 rid=237：`ED 04 02 00 00 01 00 ...`（32 B）。单次快照无法确证电量/插孔/按键语义，需用户实际按键/插拔时再次只读对比。报告：`work/agents/hid-probe.md`。
