@@ -2,6 +2,155 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.8] - 2026-12-27
+
+### Changed
+
+- **「参数库 → 厂商参数直写」整块隐藏**。这块是高级调试面板（任意厂商键直写、切档位），
+  日常调音用不到；改成 `hidden` 后页面只剩「场景档位 / 厂商效果存储 / 效果模块」三块，
+  并且不再在进入页面时自动请求 `/api/vendor`（省一次读盘）。
+- **均衡器工具栏标题换行**：`启用 EQ` 与副标题 `关闭时保留曲线参数` 拆成两行
+  （`.eq-toolbar-title` 改 flex 竖排），修掉两段文字挤在一起的显示问题；顺手修掉
+  「全部归零」按钮里嵌套重复的 `<svg class="icon">`。
+
+### Fixed
+
+- **厂商效果存储徽章显示原始 key**：界面出现 `Default · ui.vendor.eqEmpty`。根因是
+  `ui.vendor.eqWritten` / `ui.vendor.eqEmpty` 两条文案在 18 个语言包里都不存在，
+  `t()` 查不到就回退成 key 本身。已补齐 18 语言文案（zh-CN「已写入 / 未写入」、ja-JP
+  「書き込み済み / 未書き込み」、其余 `Written / Not written`），`i18n.json` 解析校验通过。
+
+### Verified
+
+- `app/data/i18n.json` 用 `json.load` 重新解析：18 个语言包全部包含两条新 key，无缺失。
+- 安装后 0.4.8 的「参数库」页面只剩三块面板，「厂商参数直写」不在无障碍树里出现。
+
+## [0.4.7] - 2026-12-27
+
+### Fixed
+
+- **爆音抑制切模式必报 `HTTP 400: DRC 写入未生效：回读 code=4，期望=3`**。实测（`drc 1 <n>`）
+  证明 CLI 把 settings bits 29..31 写成 **n+1**，回报的 `code` 也是 n+1；旧代码在
+  `runtime.rs::set_drc` 和前端 `setDrcMode` 里各多加/多减了 1，模式 2 被写成 4 却按 3 校验。
+  改成「CLI 参数 = UI 模式，期望回读 = 模式 + 1」，前端不再 `-1`。
+  实测 mode 1..4 → code 2..5（settings 1491696898 / 2028567810 / 2565438722 / 3102309634），
+  `enabled=false` → code 0；基线 0.4.6 对 mode=2 稳定返回同一条 400。
+
+### Added
+
+- **托盘常驻**：`TrayIconBuilder` + 菜单「显示主界面 / 退出（结束进程）」，左键唤回；
+  关闭窗口改为 `prevent_close()` + `hide()`，进程留在托盘；再次双击 exe 命中
+  `FindWindowW("DH Audio Center")` 时直接 `ShowWindow(SW_RESTORE)` 唤回原实例，不再起第二个进程。
+  托盘图标注册项 `HKCU\Control Panel\NotifyIconSettings\11111397050522124071` 的 `IsPromoted`
+  置 1，保证在任务栏常显而不是被折叠。
+
+### Changed
+
+- **隐藏三块对功能无用的只读清单**：「模块矩阵」「HUB 1.0.20 新功能」「LED 灯效色表」
+  改 `hidden` 并从导航里去掉 `hubnew` 页，同时停掉它们启动时与 15 s 轮询里的加载请求。
+
+### Verified
+
+- `Shell_NotifyIconGetRect` 对 `tray_icon_app` 的 `uID=2` 返回 `hr=0`，
+  rect 落在任务栏内（重登 explorer 后仍在）；发 `WM_CLOSE` 后进程存活、窗口 `visible=False`，
+  再启动 exe 仍是同一 pid、窗口恢复。
+
+## [0.4.6] - 2026-12-27
+
+### Fixed
+
+- **0.4.5 装完双击打不开，explorer 报「指定路径不存在」**。0.4.5 的 NSIS 默认 `currentUser` 安装，
+  落在 `%LOCALAPPDATA%\DH Audio Center`。这个目录的 ACL 带 `S-1-15-3-*`（AppContainer 能力 SID）
+  的继承 FullControl，UAC 提升路径校验把它当成低权限可写位置，对 `requireAdministrator` 的 exe
+  直接返回 `ERROR_CANCELLED(1223)`；explorer 把 1223 显示成「指定路径不存在」。实测同一个 exe
+  （sha256 `8977a6…`）放在 `Documents`、`Downloads`、`%LOCALAPPDATA%\Temp`、`C:\Program Files`
+  下 `runas` 都能起来（`token.elevated=true`），只有 `%LOCALAPPDATA%` 根下的
+  `DH Audio Center` 与新建目录稳定 1223，`ShellExecuteExW` 的 `last_error` 也是 1223。
+- NSIS 改 `installMode: "perMachine"`，安装位置改到 `C:\Program Files\DH Audio Center`；
+  开始菜单快捷方式、卸载注册项统一到 perMachine 键，升级时先跑旧版卸载器，避免两份并存。
+
+### Changed
+
+- 安装包与 MSI 同为 perMachine，安装需要管理员令牌（`/S` 静默同理）；README 的下载表、
+  MSI/NSIS 安装说明同步更新。
+
+### Verified
+
+- 基线 0.4.5：`%LOCALAPPDATA%\DH Audio Center\dh-audio-center.exe`
+  （6,509,568 B / sha256 `8977a609…`）带 `requireAdministrator`；`ShellExecuteExW(..., runas)`
+  对该路径稳定返回 `last_error=1223`，`Microsoft-Windows-UAC/Operational` 事件 Id=1 同时记录
+  「在创建子进程期间，此进程无法处理 ERROR_ELEVATION_REQUIRED」。同一 exe 放到 `Documents`、
+  `Downloads`、`%LOCALAPPDATA%\Temp`、`C:\Program Files` 下均能提权启动（`token.elevated=true`）。
+- 修改版：NSIS 4,294,498 B / sha256
+  `45dd44d26a703850ac1f6b962059e5beaff9fff4b38140460d993410b6c71d64`；静默安装 exit 0，
+  落盘 `C:\Program Files\DH Audio Center\dh-audio-center.exe` 6,509,568 B / sha256
+  `6df58fec9b62fc4e958a2b05ccb652f80e7b97a4f23773cda13f2219fb44b2a1`，版本 0.4.6。
+  开始菜单、公共桌面快捷方式与 HKLM 卸载项均指向 Program Files；启动 pid 13228 的
+  `token.elevated=true`，窗口标题为 `DH Audio Center`。
+- 回滚：在独立副本执行 `ROLLBACK_round33.ps1` 与 `ROLLBACK.sh` 均得到 `ROLLBACK_OK`（连续两次
+  exit 0，缺基线 exit 1）；回滚产物 `cargo build --profile release-fast` exit 0，
+  manifest 探针 `requested_level=""`、`dpi_aware=false`，确认为 0.4.4 行为。
+
+## [0.4.5] - 2026-12-27
+
+### Changed
+
+- **默认以管理员身份启动**。0.4.4 及以前的提权模型是「先失败、再补救」：`/api/eq`、`/api/gain`、
+  `/api/eqpreset/save` 写 HKLM 下的 APO 参数，非提权进程会拿到 `ERROR_ACCESS_DENIED(5)`，
+  界面弹一条带「以管理员身份重启」按钮的 toast，由用户点一下再走 `ShellExecuteW(runas)`。
+  0.4.5 把这一步前置到进程创建：`src-tauri/windows/app.manifest` 里
+  `requestedExecutionLevel level="requireAdministrator"`，由 `build.rs` 经
+  `tauri_build::WindowsAttributes::app_manifest()` 嵌进 exe。双击、开始菜单、快捷方式、开机启动
+  一律由 Windows 加载器弹 UAC；非提权会话里 `CreateProcess` 直接返回 `ERROR_ELEVATION_REQUIRED(740)`，
+  进程一旦起来就自带管理员令牌，写 APO 不再被拒。
+- 同一份 manifest 补上 `PerMonitorV2` DPI 感知与 `longPathAware`。此前 exe 的默认 manifest
+  只有 Common-Controls v6，没有 `dpiAware`，125% 缩放下整窗由系统做位图拉伸。
+- README 的下载区与开始菜单说明同步：`DH Audio Center`（只读）/ `(Admin)` 两个快捷方式从来只
+  装了一个，实测开始菜单只有 `DH Audio Center.lnk`，描述改回单条。
+
+### Fixed
+
+- **失败提示叠成一摞**：拖动均衡器时 `commitEq()` 有 `eqBusy` / `eqQueued` 重放，一次改动可能
+  连发两次 `/api/eq`；两次都失败就在右下角弹出两条标题相同的「失败 均衡器更新」，互相遮挡。
+  `notifyError()` 现在按标题去重：同标题只保留一条，且带 action 按钮的那条不会被无按钮的重复项挤掉。
+
+### Verified
+
+- manifest 探针：`manifest_bytes=1353`、`requested_level=requireAdministrator`、
+  `dpi_aware=true`、`common_controls_v6=true`。
+- 非提权 `CreateProcess` 返回 `ERROR_ELEVATION_REQUIRED(740)`；提权启动 pid 8812 的
+  `token.elevated=true`，窗口标题 `DH Audio Center`。
+
+## [0.4.4] - 2026-12-27
+
+### Fixed
+
+- **全屏后「整个页面卡住」**：窗口最大化后主区仍是 `width: min(1280px, 100%)` 定宽居中，
+  2129 CSS px 宽的主区左右各留 ~296px 死白；同时整页 `body` 滚动 + `sticky` 顶栏，滚到底时侧栏
+  顶部 logo 被顶栏裁掉，看起来像画面卡死。布局改为：`html/body` 定高、`body` flex 纵向且
+  `overflow:hidden`；`.app-shell` 占满剩余高度；侧栏改为自身滚动、不再 `sticky`；`.content`
+  改 `flex:1; width:100%; max-width:none; margin:0; overflow-y:auto`，切页回顶作用于内层容器；
+  新增 `min-width:1600px` 断点（概览 1.35fr/380px、增强 3 列、stats 3 列）与
+  `max-width:1180/960px` 收缩（侧栏 220px / 76px 图标栏）。
+- **HUB 新能力页「这块显示有问题」**：该页三个 `<article class="panel">` 的正文直接挂在卡片上，
+  而 `.panel` 本身没有内边距（只有 `.panel-head` / `.panel-body` 有 20px 22px）——
+  于是「匹配结果」贴着卡片左边框，右侧 `28 HID / 18 EP / 6 匹配` 与端点名 `VID_xxxx&PID_xxxx`
+  顶到圆角边缘被切掉半个字。现给三个卡片补 `.panel-body` 包裹，并把该页 `.detail-row dd`
+  设为 `min-width:0 + overflow:hidden + text-overflow:ellipsis`、`dt` 不换行，
+  窄窗口下自动省略而不是溢出。
+- 关于页版本徽章硬编码 `v0.4.0`，与「版本 0.4.4」自相矛盾，改为 `v0.4.4`。
+
+### Verified
+
+- 真实窗口（2048×1082 CSS / dpr 1.25）概览页 `content`：`x=503 w=1280`（整页滚动）→
+  `x=248 w=1882`（内层滚动），左右空白 0；2129×1186 模拟下 `view` 宽 1778、`over:[]`。
+- 滚到底：`scrollTop=400.8`，侧栏 brand 仍在 `y=26`（不再被顶栏裁切）；切回概览 `scrollTop=0`。
+- 8 个视图 × 4 种分辨率（2130/1601/1280/1024）逐页扫描：`scrollWidth == clientWidth`，
+  唯一越界元素是均衡器 `.eq-bands`（`overflow-x:auto` 的内部横滚，既有设计）。
+- HUB 新能力页（1281 CSS 宽窗口）：卡片 `right=1243`，`dd` 右边缘 `1221`（内缩 22px，`clipped=false`）；
+  2130 宽窗口 `2051 < 2073`。
+- 安装版 0.4.4 主线程消息泵：`p50 0.07 ms / p95 0.17 ms / max 0.41 ms`，313 次采样 0 次 >50ms。
+
 ## [0.4.3] - 2026-12-27
 
 ### Fixed

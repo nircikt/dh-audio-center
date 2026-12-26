@@ -7,20 +7,34 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.3>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.8>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.3_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.3/DH.Audio.Center_0.4.3_x64_en-US.msi) | 5582848 B（5.32 MiB） | `73d080f070a52f3f35151cfc4e73546aad71c5de38007f4f5ea1a7b96fd2b503` |
-| [DH.Audio.Center_0.4.3_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.3/DH.Audio.Center_0.4.3_x64-setup.exe) | 4284222 B（4.09 MiB） | `e1c5eca6b4d74b3c1509bf98df72c779a099faa844833cbbafca173eb5e72d33` |
+| [DH.Audio.Center_0.4.8_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64_en-US.msi) | TBD | TBD |
+| [DH.Audio.Center_0.4.8_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64-setup.exe) | TBD | TBD |
 
-MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.3_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
-两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
+两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.8_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.8_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.8 把「参数库 → 厂商参数直写」整块隐藏（日常调音用不到，也不再自动请求 `/api/vendor`），
+补上 18 个语言包缺失的 `ui.vendor.eqWritten` / `ui.vendor.eqEmpty`（之前徽章会显示成 key 本身），
+并把均衡器工具栏的 `启用 EQ` 与副标题拆成两行。
+0.4.7 修掉「爆音抑制切模式必报 `DRC 写入未生效：回读 code=4，期望=3`」——CLI 把 bits 29..31 写成
+`n+1`、回报 `code` 也是 `n+1`，旧代码两头各差 1；现在模式 1..4 对应 code 2..5。同一轮加了托盘常驻
+（关窗只隐藏，左键唤回，右键「显示主界面 / 退出」），并隐藏「模块矩阵 / HUB 1.0.20 新功能 / LED 灯效色表」
+三块只读清单。
+0.4.6 把 NSIS 从 `currentUser` 改成 `perMachine`：0.4.5 装在 `%LOCALAPPDATA%\DH Audio Center`，该路径带
+AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `requireAdministrator` 的 exe 直接拒成
+`ERROR_CANCELLED(1223)`，explorer 显示成「指定路径不存在」；换到 `C:\Program Files` 后双击即正常提权。
+0.4.5 起**默认以管理员身份启动**：exe 内嵌 `requestedExecutionLevel=requireAdministrator` 的 manifest，双击 / 快捷方式 / 开机启动都由 Windows 直接走 UAC，进程内即可写 HKLM 的 APO 参数与 `C:\ProgramData\SOMIC\DAILING`，不再需要先失败一次再点「以管理员身份重启」；顺便补了 `PerMonitorV2` DPI 感知。同一轮把失败提示按标题去重，拖 EQ 不再叠出一摞「失败 均衡器更新」。
+0.4.4 修掉全屏后的「整个页面卡住」与 HUB 新能力页文字贴边被裁：主区从定宽 1280 改成随窗口铺满、滚动收进内容区（侧栏不再被顶栏裁切），HUB 页补 `panel-body` 内边距并对长 VID/PID 做省略号。
 0.4.3 修掉「所有按钮 / 滑块点一下慢半拍」：tauri 的同步命令跑在主线程（窗口消息泵）上，而前端每 250ms 的长轮询
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.2 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.2>。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.3 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.3>。
 
 ## 现状
 

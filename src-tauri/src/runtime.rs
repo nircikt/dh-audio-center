@@ -359,8 +359,12 @@ pub fn set_bypass(enabled: bool) -> Value {
 
 pub fn set_drc(enabled: bool, mode: u8) -> Value {
     let mode = (mode as i64).clamp(1, 4);
+    // 实测映射（work\verify\r34_drc_map.out）：CLI `drc 1 <n>` 把 settings bits 29..31 写成 n+1，
+    // CLI 自己回报的 code 也是 n+1。所以 UI 模式 1..4 == CLI 参数 1..4 == 回读 code 2..5；
+    // `drc 1 5` / `drc 1 6` 会 exit 2 且不改位域，不能发。
     let code = if enabled { mode + 1 } else { 0 };
-    let c = code.to_string();
+    let arg = if enabled { mode } else { 0 };
+    let c = arg.to_string();
     let flag = if enabled { "1" } else { "0" };
     let cli_res = cli(&["drc", flag, &c]);
     let applied = status_raw()

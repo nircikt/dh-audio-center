@@ -16,6 +16,9 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.drc.desc2".to_string(), json!("模式 2：中度压缩，人声更靠前，枪声更短促。"));
     m.insert("ui.drc.desc3".to_string(), json!("模式 3：较强压缩，脚步与换弹更容易分辨。"));
     m.insert("ui.drc.desc4".to_string(), json!("模式 4：最强压缩，适合长时间对战，注意疲劳。"));
+    m.insert("ui.enhance.gainApply".to_string(), json!("写入"));
+    m.insert("ui.enhance.gainInputAria".to_string(), json!("输出强度百分比，可直接输入"));
+    m.insert("ui.enhance.needAdmin".to_string(), json!("需管理员写入"));
     m.insert("ui.hubnew.abiEvidence".to_string(), json!("ABI 证据"));
     m.insert("ui.hubnew.asrDesc".to_string(), json!("GET /api/asr/status · 只读检查 HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。"));
     m.insert("ui.hubnew.asrModel".to_string(), json!("缓存模型"));
@@ -64,5 +67,10 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.state.unmuted".to_string(), json!("未静音"));
     m.insert("ui.status.connected".to_string(), json!("已连接"));
     m.insert("ui.status.error".to_string(), json!("错误"));
+    m.insert("ui.toast.elevateFailed".to_string(), json!("以管理员身份重启失败"));
+    m.insert("ui.toast.needAdmin".to_string(), json!("写入被系统拒绝：耳机参数存放在需要管理员权限的 APO 存储里。点右侧按钮以管理员身份重启，会自动重试这次的值。"));
+    m.insert("ui.toast.relaunchAdmin".to_string(), json!("以管理员身份重启"));
+    m.insert("ui.toast.elevating".to_string(), json!("正在以管理员身份重启"));
+    m.insert("ui.toast.elevatingBody".to_string(), json!("本窗口会在 1 秒内自动关闭；新的管理员实例启动后会自动写入刚才提交的强度值。"));
     m
 }

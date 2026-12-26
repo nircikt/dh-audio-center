@@ -1420,7 +1420,7 @@ pub fn meter(device_id: &str) -> Result<Value, String> {
 }
 
 #[cfg(windows)]
-fn is_admin() -> bool {
+pub fn is_admin() -> bool {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};

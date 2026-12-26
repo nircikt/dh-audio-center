@@ -80,10 +80,15 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html, body { height: 100%; }
+html { scroll-behavior: auto; }
 body {
   margin: 0;
   min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   color: var(--text);
   background: linear-gradient(180deg, #ffffff 0%, var(--bg) 30%, var(--bg) 100%);
   font: 14px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro SC", "PingFang SC",
@@ -105,12 +110,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
 .mono { font-family: "SF Mono", "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
 
 /* ---------- 布局骨架 ---------- */
-.app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+#updBar { position: relative !important; flex: 0 0 auto; }
+.app-shell {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr);
+}
 .sidebar {
-  position: sticky; top: 0; z-index: 30; height: 100vh;
+  position: relative; top: auto; z-index: 30; height: auto; min-height: 0;
   padding: 26px 18px 18px; display: flex; flex-direction: column;
   border-right: 1px solid var(--border-soft);
   background: var(--panel-soft);
+  overflow-y: auto; overscroll-behavior: contain;
 }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 26px; }
 .brand-mark {
@@ -148,9 +158,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
 .online .status-light, .is-online .status-light { background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .14), 0 0 8px rgba(var(--accent-rgb), .5); }
 
 /* ---------- 顶栏 ---------- */
-.workspace { min-width: 0; }
+.workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .topbar {
-  position: sticky; top: 0; z-index: 25; height: 56px; padding: 0 32px;
+  position: relative; top: auto; z-index: 25; flex: 0 0 56px; height: 56px; padding: 0 32px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   border-bottom: 1px solid var(--border-soft);
   background: #fbfbfd;
@@ -170,7 +180,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
 .connection-pill.online { color: var(--accent-strong); border-color: rgba(var(--accent-rgb), .3); background: var(--accent-soft); }
 
 /* ---------- 通用内容与卡片 ---------- */
-.content { width: min(1280px, 100%); margin: 0 auto; padding: 30px 32px 64px; }
+.content {
+  flex: 1 1 auto; width: 100%; max-width: none; min-height: 0; margin: 0;
+  padding: 30px clamp(24px, 2.2vw, 48px) 64px;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 .view { animation: view-in .12s ease both; }
 @keyframes view-in { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
@@ -273,8 +288,29 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
   background: transparent; color: var(--muted); font-size: 12px; transition: background .16s, color .16s;
 }
 .segment.active { background: #fff; color: var(--accent-strong); box-shadow: var(--shadow-card); }
-.intensity-card { padding: 20px 22px; }
-.intensity-value { font-size: 34px; font-weight: 600; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.intensity-card { padding: 0 22px 20px; }
+.intensity-card .panel-head { padding: 20px 0 14px; flex-wrap: wrap; }
+.intensity-card .panel-head > div { flex: 1 1 180px; min-width: 0; }
+.intensity-card .panel-head h2 { white-space: nowrap; }
+.intensity-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.intensity-value { display: flex; align-items: baseline; gap: 2px; font-size: 34px; font-weight: 600; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.intensity-input {
+  width: 5.4ch; padding: 0 2px; border: none; border-bottom: 1px dashed rgba(20, 24, 32, .22);
+  background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: right;
+  font-variant-numeric: tabular-nums; outline: none; appearance: textfield; -moz-appearance: textfield;
+}
+.intensity-input::-webkit-outer-spin-button, .intensity-input::-webkit-inner-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
+.intensity-input:hover { border-bottom-color: rgba(20, 24, 32, .4); }
+.intensity-input:focus { border-bottom-color: var(--accent); }
+.intensity-unit { font-size: 18px; font-weight: 600; color: var(--muted); }
+.intensity-side { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; }
+.intensity-apply {
+  padding: 4px 10px; border: 1px solid rgba(20, 24, 32, .14); border-radius: 8px;
+  background: #fff; color: var(--muted); font-size: 11px; cursor: pointer; transition: color .12s, border-color .12s;
+}
+.intensity-apply:hover { color: var(--text); border-color: rgba(20, 24, 32, .3); }
+.intensity-apply:active { transform: translateY(1px); }
+.intensity-apply[disabled] { opacity: .55; cursor: default; }
 .intensity-factor { color: var(--faint); font-size: 11px; }
 .gain-slider { width: 100%; margin-top: 14px; accent-color: var(--accent); }
 .slider-scale { display: flex; justify-content: space-between; margin-top: 6px; color: var(--faint); font-size: 10px; }
@@ -286,7 +322,8 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 /* ---------- 均衡器 ---------- */
 .eq-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .eq-toolbar-left { display: flex; align-items: center; gap: 12px; }
-.eq-toolbar-title { font-size: 15px; font-weight: 600; }
+.eq-toolbar-title { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.eq-toolbar-title > span { color: var(--muted); font-size: 11px; font-weight: 500; }
 .eq-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .eq-panel { padding: 20px 22px; }
 .eq-chart-wrap { margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: #fff; }
@@ -496,6 +533,11 @@ h2 { font-size: 15px; font-weight: 600; }
 .detail-list { display: grid; gap: 8px; }
 .detail-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); }
 .detail-row:last-child { border-bottom: none; }
+#view-hubnew .detail-row { gap: 16px; }
+#view-hubnew .detail-row dt { flex: 0 0 auto; white-space: nowrap; }
+#view-hubnew .detail-row dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+#view-hubnew .panel-body > .detail-row:first-child { padding-top: 0; }
+#view-hubnew .panel-body { padding-top: 6px; }
 .detail-row dt { color: var(--muted); font-size: 12px; }
 .detail-row dd { margin: 0; font-size: 12px; font-weight: 550; }
 .boundary-note { color: var(--muted); font-size: 12px; }
@@ -566,11 +608,48 @@ h2 { font-size: 15px; font-weight: 600; }
 .toast-body span { color: var(--muted); font-size: 11px; }
 .toast-close { margin-left: auto; border: none; background: transparent; color: var(--faint); font-size: 16px; line-height: 1; cursor: pointer; }
 .toast-close:hover { color: var(--text); }
+.toast-action {
+  margin-left: 10px; padding: 5px 10px; border: 1px solid rgba(20, 24, 32, .16); border-radius: 8px;
+  background: #fff; color: var(--accent-strong); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.toast-action:hover { border-color: var(--accent); }
+.toast-action:active { transform: translateY(1px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---------- 断连状态 ---------- */
 body.is-disconnected .panel { border-color: rgba(230, 162, 60, .35); }
 body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
+
+/* ---------- 宽屏 / 窄屏自适应 ---------- */
+@media (min-width: 1600px) {
+  .content { padding-top: 32px; padding-bottom: 72px; }
+  .overview-grid { grid-template-columns: minmax(0, 1.35fr) minmax(380px, .85fr); gap: 24px; }
+  .enhance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .about-grid { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  .detail-row { padding-top: 10px; padding-bottom: 10px; }
+}
+
+@media (max-width: 1180px) {
+  .app-shell { grid-template-columns: 220px minmax(0, 1fr); }
+  .topbar { padding: 0 24px; }
+  .content { padding-left: 24px; padding-right: 24px; }
+}
+
+@media (max-width: 960px) {
+  .app-shell { grid-template-columns: 76px minmax(0, 1fr); }
+  .sidebar { padding: 22px 10px 14px; }
+  .brand { justify-content: center; padding: 0 0 22px; }
+  .brand > span:last-child, .nav-label, .sidebar-footer { display: none; }
+  .nav-button { justify-content: center; padding: 11px 8px; font-size: 0; }
+  .nav-button .icon { width: 19px; height: 19px; }
+  .nav-button[aria-current="page"]::after { right: 6px; }
+  .topbar { padding: 0 18px; }
+  .top-device-name { max-width: 32vw; }
+  .content { padding: 24px 18px 48px; }
+  .page-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .overview-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -620,7 +699,6 @@ input[type="range"] { touch-action: pan-y; }
         <button class="nav-button" type="button" data-view="devices" data-i18n="ui.nav.devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
         <button class="nav-button" type="button" data-view="profiles" data-i18n="ui.nav.profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
         <button class="nav-button" type="button" data-view="catalog" data-i18n="ui.nav.catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
-        <button class="nav-button" type="button" data-view="hubnew" data-i18n="ui.nav.hubnew" data-i18n-title="ui.hubnew.navTitle" title="HUB-new-only 本地迁移能力"><svg class="icon"><use href="#i-sliders"></use></svg>HUB 新能力</button>
         <button class="nav-button" type="button" data-view="about" data-i18n="ui.nav.about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
       <div class="sidebar-footer"><div class="side-status">
@@ -684,8 +762,11 @@ input[type="range"] { touch-action: pan-y; }
 <div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1 data-i18n="ui.page.enhance">增强</h1><p data-i18n="ui.enhance.desc">调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge" data-i18n="ui.enhance.liveHint">实时预览 · 松手写入</span></div>
           <div class="enhance-grid">
             <article class="panel intensity-card">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p data-i18n="ui.enhance.gainStep">0–200%，以 0.5% 为步进。</p></div><span class="badge badge-accent" id="gainHint" data-i18n="ui.status.loading">读取中</span></div>
-              <div class="intensity-value"><strong id="gainValue">--</strong><span>%</span><span class="intensity-factor" id="gainFactor">×0.00</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p data-i18n="ui.enhance.gainStep">0–200%，以 0.5% 为步进；可直接输入数字后回车。</p></div><span class="badge" id="gainWriteBadge" hidden data-i18n="ui.enhance.needAdmin">需管理员写入</span><span class="badge badge-accent" id="gainHint" data-i18n="ui.status.loading">读取中</span></div>
+              <div class="intensity-row">
+                <div class="intensity-value"><input class="intensity-input" id="gainInput" type="number" min="0" max="200" step="0.5" inputmode="decimal" value="75" aria-label="输出强度百分比，可直接输入" data-i18n-aria="ui.enhance.gainInputAria"><span class="intensity-unit">%</span></div>
+                <div class="intensity-side"><span class="intensity-factor" id="gainFactor">×0.00</span><button class="intensity-apply" id="gainApply" type="button" data-i18n="ui.enhance.gainApply">写入</button></div>
+              </div>
               <input class="gain-slider" id="gainRange" type="range" min="0" max="200" step="0.5" value="75" aria-label="输出强度百分比" data-i18n-aria="ui.enhance.gainAria">
               <div class="slider-scale"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
               <div class="intensity-note"><svg class="icon"><use href="#i-info"></use></svg><span data-i18n="ui.enhance.gainNote">拖动时界面实时响应，松开滑块后才提交到本地后端。高于 100% 会进一步放大信号。</span></div>
@@ -713,7 +794,7 @@ input[type="range"] { touch-action: pan-y; }
 <div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p data-i18n="ui.eq.desc">每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
           <article class="panel eq-toolbar">
             <div class="eq-toolbar-left"><span class="switch"><input type="checkbox" id="eqEnabled"><span class="switch-ui" aria-hidden="true"></span></span><span class="eq-toolbar-title"><strong data-i18n="ui.eq.enable">启用 EQ</strong><span data-i18n="ui.eq.enableSub">关闭时保留曲线参数</span></span></div>
-            <div class="eq-actions"><span class="badge" id="eqStateBadge" data-i18n="ui.status.notEnabled">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reset">全部归零</span></button></div>
+            <div class="eq-actions"><span class="badge" id="eqStateBadge" data-i18n="ui.status.notEnabled">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reset">全部归零</span></button></div>
           </article>
           <article class="panel eq-panel">
             <div class="eq-chart-wrap">
@@ -877,7 +958,8 @@ input[type="range"] { touch-action: pan-y; }
               <p class="sync-note" id="catMsg">GET /api/catalog</p>
             </div>
           </article>
-          <article class="panel">
+          <!-- 模块矩阵：纯说明性列表，对实际控制无用 —— 默认隐藏，DOM 保留给 loadCatalog() 写入。 -->
+          <article class="panel" hidden>
 <div class="panel-head"><div><h2 data-i18n="ui.h2.module_matrix">模块矩阵</h2><p data-i18n="ui.moduleMatrix.desc">rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
             <div class="panel-body"><div class="spec-grid" id="catModules"></div></div>
           </article>
@@ -898,7 +980,8 @@ input[type="range"] { touch-action: pan-y; }
               <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
             </div>
           </article>
-          <article class="panel">
+          <!-- 厂商参数直写：高级调试面板，对正常使用无用 —— 按用户要求整块隐藏（DOM 保留，避免 JS 空引用）。 -->
+          <article class="panel" hidden>
 <div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_direct">厂商参数直写</h2><p data-i18n="ui.vendorDirect.desc">常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="form-row">
@@ -925,14 +1008,16 @@ input[type="range"] { touch-action: pan-y; }
               <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
-          <article class="panel">
+          <!-- HUB 1.0.20 新功能：只读清单，无控制能力 —— 默认隐藏。 -->
+          <article class="panel" hidden>
 <div class="panel-head"><div><h2 data-i18n="ui.h2.hub_only">HUB 1.0.20 新功能</h2><p data-i18n="ui.hub.desc">只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="hub-list" id="hubList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <p class="sync-note" id="hubMsg">GET /api/hub</p>
             </div>
           </article>
-          <article class="panel">
+          <!-- LED 灯效色表：只读预览，实际下发需厂商 HID —— 默认隐藏。 -->
+          <article class="panel" hidden>
 <div class="panel-head"><div><h2 data-i18n="ui.h2.led_table">LED 灯效色表</h2><p><span data-i18n="ui.led.descPrefix">厂商插值色表 </span><span class="mono">LEDColorArrayConfig.json</span><span data-i18n="ui.led.descSuffix" data-i18n-params="128">，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</span></p></div><span class="badge" id="ledBadge" data-i18n="ui.unit.colorsReadOnly" data-i18n-params="128">128 色 · 只读</span></div>
             <div class="panel-body">
               <div class="led-grid" id="ledGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
@@ -946,32 +1031,38 @@ input[type="range"] { touch-action: pan-y; }
 <div class="page-heading"><div><span class="eyebrow">HUB NEW · LOCAL MIGRATION</span><h1 data-i18n="ui.hubnew.title">HUB 新能力（本地迁移）</h1><p data-i18n="ui.hubnew.desc" data-i18n-title="ui.hubnew.noCloudTitle" title="全部本地运行，不上传云端">只读 HID→端点映射、本地 5 步听感校准向导与离线 ASR 适配骨架；不运行官方 HUB、不写 HID、不上传云端。</p></div></div>
           <article class="panel">
             <div class="panel-head"><div><h2 data-i18n="ui.hubnew.hidTitle">HID → CoreAudio 端点只读映射</h2><p data-i18n="ui.hubnew.hidDesc">GET /api/hid/endpoints · SetupAPI 枚举 + ContainerID / hidLoc / VID_%04X&PID_%04X 关联，只读、不写 HID。</p></div><span class="badge" id="hubNewHidBadge" data-i18n="ui.status.loading">读取中</span></div>
+<div class="panel-body">
             <div class="detail-row"><dt data-i18n="ui.hubnew.hidSummary">匹配结果</dt><dd class="mono" id="hubNewHidSummary">--</dd></div>
             <div class="eq-preset-list" id="hubNewHidList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
             <p class="sync-note" id="hubNewHidNote" data-i18n="ui.hubnew.hidNote">只读枚举与匹配；无 HID 写操作、无云端上传。</p>
+</div>
           </article>
           <article class="panel">
             <div class="panel-head"><div><h2 data-i18n="ui.hubnew.eqTitle">本地 5 步听感校准向导</h2><p data-i18n="ui.hubnew.eqDesc">本地替代算法，非厂商 AI_EQ · GET/POST /api/eqwizard · 输出 10 段 [-6,+6] dB 建议值。</p></div><span class="badge badge-accent" id="hubNewEqBadge" data-i18n="ui.hubnew.localReplacement">本地替代算法</span></div>
+<div class="panel-body">
             <p class="boundary-note"><strong data-i18n="ui.hubnew.eqWarning">本地替代算法，非厂商 AI_EQ。</strong><span data-i18n="ui.hubnew.eqNoCloud">不调用 /ai/*、厂商 DLL 或云服务，不上传音频。</span></p>
             <div class="eq-preset-list" id="hubNewEqSteps"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
             <div class="sync-note" id="hubNewEqResult" data-i18n="ui.hubnew.eqIdle">完成 5 步 A/B 选择后生成建议 EQ；可手动应用到 /api/eq。</div>
+</div>
           </article>
           <article class="panel">
             <div class="panel-head"><div><h2 data-i18n="ui.hubnew.asrTitle">离线 ASR 适配骨架</h2><p data-i18n="ui.hubnew.asrDesc">GET /api/asr/status · 只读检查 D:\DAILING HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。</p></div><span class="badge" id="hubNewAsrBadge" data-i18n="ui.status.loading">读取中</span></div>
+<div class="panel-body">
             <div class="detail-row"><dt data-i18n="ui.hubnew.asrModel">缓存模型</dt><dd class="mono" id="hubNewAsrModels">--</dd></div>
             <div class="eq-preset-list" id="hubNewAsrList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
             <p class="sync-note" id="hubNewAsrNote" data-i18n="ui.hubnew.asrNote">ready: false · 需显式 opt-in 且由用户提供公开 Sherpa 共享库；不复制厂商 DLL、不上传录音、无远端降级。</p>
+</div>
           </article>
         </section>
         <!-- 关于 -->
         <section class="view" id="view-about" data-view-panel="about" hidden>
 <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.0</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.8</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.3</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.8</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
               <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
@@ -991,7 +1082,7 @@ input[type="range"] { touch-action: pan-y; }
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
       const state = {
         status: null, devices: [], presets: {}, online: false, statusBusy: false, statusErrorShown: false,
-        gainDragging: false, gainBusy: false, drcBusy: false, drcMode: 1, bypassBusy: false,
+        gainDragging: false, gainBusy: false, gainRevert: false, drcBusy: false, drcMode: 1, bypassBusy: false,
         eqDirty: false, eqBusy: false, eqQueued: false, presetBusy: false, deviceBusy: false
       };
       const els = {
@@ -1001,7 +1092,8 @@ input[type="range"] { touch-action: pan-y; }
         overviewDrc: $("#overviewDrc"), overviewEq: $("#overviewEq"), overviewGain: $("#overviewGain"), overviewGainHint: $("#overviewGainHint"),
         gauge: $("#gaugeCircle"), overviewGainState: $("#overviewGainState"), overviewRateBadge: $("#overviewRateBadge"), overviewChannelBadge: $("#overviewChannelBadge"),
         statCallbacks: $("#statCallbacks"), statFaults: $("#statFaults"), statMax: $("#statMax"), presetGrid: $("#presetGrid"),
-        gainRange: $("#gainRange"), gainValue: $("#gainValue"), gainFactor: $("#gainFactor"), gainHint: $("#gainHint"),
+        gainRange: $("#gainRange"), gainInput: $("#gainInput"), gainApply: $("#gainApply"), gainWriteBadge: $("#gainWriteBadge"),
+        gainFactor: $("#gainFactor"), gainHint: $("#gainHint"),
         drcEnabled: $("#drcEnabled"), drcModes: $("#drcModes"), drcStatus: $("#drcStatus"), drcModeHint: $("#drcModeHint"),
         drcModeDesc: $("#drcModeDesc"),
         bypassToggle: $("#bypassToggle"), bypassState: $("#bypassState"), bypassBadge: $("#bypassBadge"), eqEnabled: $("#eqEnabled"),
@@ -1027,16 +1119,80 @@ input[type="range"] { touch-action: pan-y; }
         if (error instanceof TypeError) return t("ui.error.backendUnreachable", "本地音频内核无响应，请重启应用。");
         return error?.message || t("ui.error.unknown", "未知错误。");
       };
-      // 错误 toast：所有 POST 失败均经 send 统一展示
-      function notifyError(title, message) {
+      // 错误 toast：所有 POST 失败均经 send 统一展示；action 可挂一个「以管理员身份重启」之类的按钮
+      // 同一标题只留一条：拖一次滑块会连发多次 /api/eq，失败时按次弹会在右下角叠成一摞（截图里就是两条重叠）。
+      function notifyError(title, message, action) {
+        for (const old of $$(".toast", els.toastStack)) {
+          if (old.dataset.title !== title) continue;
+          if (!action && old.querySelector(".toast-action")) return; // 别把带「以管理员身份重启」的那条挤掉
+          old.remove();
+        }
         const toast = document.createElement("div");
         toast.className = "toast";
+        toast.dataset.title = title;
         toast.setAttribute("role", "alert");
-        toast.innerHTML = `<svg class="icon"><use href="#i-alert"></use></svg><div class="toast-body"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div><button class="toast-close" type="button" aria-label="${t("ui.toast.close", "关闭提示")}">×</button>`;
+        const actionHtml = action ? `<button class="toast-action" type="button">${escapeHtml(action.label)}</button>` : "";
+        toast.innerHTML = `<svg class="icon"><use href="#i-alert"></use></svg><div class="toast-body"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div>${actionHtml}<button class="toast-close" type="button" aria-label="${t("ui.toast.close", "关闭提示")}">×</button>`;
         const close = () => { if (!toast.isConnected) return; toast.classList.add("hide"); setTimeout(() => toast.remove(), 180); };
-        toast.querySelector("button").addEventListener("click", close);
+        toast.querySelector(".toast-close").addEventListener("click", close);
+        if (action) toast.querySelector(".toast-action").addEventListener("click", () => { close(); action.run(); });
         els.toastStack.append(toast);
-        setTimeout(close, 5200);
+        setTimeout(close, action ? 15000 : 5200);
+      }
+      // 普通提示（成功 / 进行中）：不挂动作按钮，6 秒自动收起
+      function notifyInfo(title, message) {
+        const toast = document.createElement("div");
+        toast.className = "toast";
+        toast.setAttribute("role", "status");
+        toast.innerHTML = `<svg class="icon"><use href="#i-shield"></use></svg><div class="toast-body"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div><button class="toast-close" type="button" aria-label="${t("ui.toast.close", "关闭提示")}">×</button>`;
+        const close = () => { if (!toast.isConnected) return; toast.classList.add("hide"); setTimeout(() => toast.remove(), 180); };
+        toast.querySelector(".toast-close").addEventListener("click", close);
+        els.toastStack.append(toast);
+        setTimeout(close, 6000);
+      }
+      // APO 设置写在 HKLM 下的厂商存储里，非管理员会被系统拒绝（CLI 返回 error 5）
+      const isAccessDenied = text => /\\?"error\\?"\s*:\s*5\b|ERROR_ACCESS_DENIED|拒绝访问|需要管理员权限/.test(String(text || ""));
+      const PENDING_GAIN_KEY = "dh.gain.pending";
+      let elevated = null;
+      function paintElevation() {
+        if (!els.gainWriteBadge) return;
+        els.gainWriteBadge.hidden = elevated !== false;
+      }
+      async function loadElevation() {
+        const internals = window.__TAURI_INTERNALS__;
+        if (!internals || !internals.invoke) { elevated = null; paintElevation(); return; }
+        try { elevated = Boolean(await internals.invoke("elevated")); } catch { elevated = null; }
+        paintElevation();
+      }
+      async function relaunchElevated() {
+        const internals = window.__TAURI_INTERNALS__;
+        if (!internals || !internals.invoke) return;
+        let pending = null;
+        try {
+          const raw = localStorage.getItem(PENDING_GAIN_KEY);
+          pending = raw === null ? null : Number(raw);
+        } catch { pending = null; }
+        try {
+          // 值随命令行交给提权实例，不再依赖 localStorage 落盘时机
+          await internals.invoke("relaunch_elevated", { pendingGain: Number.isFinite(pending) ? pending : null });
+          notifyInfo(
+            t("ui.toast.elevating", "正在以管理员身份重启"),
+            t("ui.toast.elevatingBody", "本窗口会在 1 秒内自动关闭；新的管理员实例启动后会自动写入刚才提交的强度值。")
+          );
+        }
+        catch (error) { notifyError(t("ui.toast.elevateFailed", "以管理员身份重启失败"), errorText(error)); }
+      }
+      async function flushPendingGain() {
+        let raw = null;
+        try { raw = localStorage.getItem(PENDING_GAIN_KEY); } catch { raw = null; }
+        if (raw === null) return;
+        const value = Number(raw);
+        if (!Number.isFinite(value)) { try { localStorage.removeItem(PENDING_GAIN_KEY); } catch {} return; }
+        if (state.gainBusy) return;
+        state.gainBusy = true;
+        const ok = await send("/api/gain", { percent: Number(clamp(value, 0, 200).toFixed(1)) }, "ui.action.gain");
+        state.gainBusy = false;
+        if (ok) { try { localStorage.removeItem(PENDING_GAIN_KEY); } catch {} await loadStatus({ quiet: true }); }
       }
       async function request(path, options = {}) {
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
@@ -1054,7 +1210,24 @@ input[type="range"] { touch-action: pan-y; }
       }
       async function send(path, body, label) {
         try { await request(path, { method: "POST", body }); return true; }
-        catch (error) { notifyError(`${t("ui.toast.actionFailed", "失败")} ${t(label)}`, errorText(error)); return false; }
+        catch (error) {
+          const detail = errorText(error);
+          if (isAccessDenied(detail)) {
+            // 记下这次想写的值：提权重启后自动补写一次
+            if (path === "/api/gain" && Number.isFinite(Number(body?.percent))) {
+              try { localStorage.setItem(PENDING_GAIN_KEY, String(body.percent)); } catch {}
+            }
+            elevated = false; paintElevation();
+            notifyError(
+              `${t("ui.toast.actionFailed", "失败")} ${t(label)}`,
+              t("ui.toast.needAdmin", "写入被系统拒绝：耳机参数存放在需要管理员权限的 APO 存储里。点右侧按钮以管理员身份重启，会自动重试这次的值。"),
+              { label: t("ui.toast.relaunchAdmin", "以管理员身份重启"), run: relaunchElevated }
+            );
+            return false;
+          }
+          notifyError(`${t("ui.toast.actionFailed", "失败")} ${t(label)}`, detail);
+          return false;
+        }
       }
       function setConnection(online, deviceName = "") {
         state.online = Boolean(online);
@@ -1070,7 +1243,8 @@ input[type="range"] { touch-action: pan-y; }
         els.gainRange.value = String(value);
         els.gainRange.style.setProperty("--fill", `${ratio * 100}%`);
         els.overviewGain.textContent = shown;
-        els.gainValue.textContent = shown;
+        // 数字框正在输入时不要覆盖用户的键盘输入
+        if (document.activeElement !== els.gainInput) els.gainInput.value = shown;
         els.gainFactor.textContent = `×${(value / 100).toFixed(2)}`;
         els.gauge.style.strokeDashoffset = String(100 - ratio * 100);
         const text = t(value === 0 ? "ui.gain.original" : value < 50 ? "ui.gain.light" : value < 100 ? "ui.gain.standard" : value <= 150 ? "ui.gain.strong" : "ui.gain.extreme");
@@ -1078,10 +1252,10 @@ input[type="range"] { touch-action: pan-y; }
         els.gainHint.textContent = text;
         els.overviewGainState.textContent = t(value === 0 ? "ui.status.bypass" : "ui.status.enhancing");
       }
-      function setDrcMode(mode) {
-        const raw = clamp(mode, 1, 5) || 1;
-        // settings bits 29..31 中 2..5 对应 UI「模式 1..4」，1 为官方面板「默认曲线」
-        state.drcMode = clamp(raw - 1, 1, 4);
+      function setDrcMode(uiMode) {
+        // 实测（r34_drc_map）：CLI 参数 n → settings bits 29..31 写成 n+1，回读 code 也是 n+1。
+        // 所以 UI「模式 1..4」直接等于 CLI 参数 1..4，回读 code 为 2..5。
+        state.drcMode = clamp(uiMode, 1, 4) || 1;
         $$("button[data-mode]", els.drcModes).forEach(button => {
           const active = Number(button.dataset.mode) === state.drcMode;
           button.classList.toggle("active", active);
@@ -1106,7 +1280,7 @@ input[type="range"] { touch-action: pan-y; }
         paintGain(!state.gainDragging && !state.gainBusy ? gain : els.gainRange.value);
         if (!state.drcBusy) {
           els.drcEnabled.checked = Boolean(drc.enabled);
-          setDrcMode(drcCode);
+          setDrcMode(drcCode >= 2 ? drcCode - 1 : 1);
           els.drcStatus.textContent = drc.enabled ? t("ui.drc.mode", { n: state.drcMode }) : t("ui.status.off");
           els.drcStatus.className = `badge${drc.enabled ? " badge-accent" : ""}`;
         els.drcModeHint.textContent = drc.enabled
@@ -1149,13 +1323,15 @@ input[type="range"] { touch-action: pan-y; }
 
       // 视图与主题
       function setView(name, updateHash = true) {
-        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "hubnew", "about"], view = valid.includes(name) ? name : "overview";
+        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(name) ? name : "overview";
         $$("[data-view-panel]").forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
         $$(".nav-button").forEach(button => button.dataset.view === view ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
         if (view === "equalizer") requestAnimationFrame(updateEqCurve);
         if (updateHash) try { history.replaceState(null, "", `#${view}`); } catch (_) { /* file:// 下忽略 */ }
-        // 切页瞬时回顶：smooth 会在切页时多花 300ms，叠加渲染就是「慢半拍」。
+        // 切页瞬时回顶：滚动容器是主内容区，窗口本身不再滚动。
         window.scrollTo(0, 0);
+        const content = document.querySelector("main.content");
+        if (content) content.scrollTop = 0;
       }
       // 10 段均衡器
       function buildEqBands() {
@@ -1305,20 +1481,46 @@ input[type="range"] { touch-action: pan-y; }
       function bindEvents() {
         $$(".nav-button").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
         window.addEventListener("hashchange", () => setView(location.hash.slice(1), false));
-                els.gainRange.addEventListener("pointerdown", () => { state.gainDragging = true; });
-        els.gainRange.addEventListener("input", () => { state.gainDragging = true; paintGain(els.gainRange.value); });
-        els.gainRange.addEventListener("change", async () => {
-          const value = Number(clamp(els.gainRange.value, 0, 200).toFixed(1));
-          state.gainDragging = false; state.gainBusy = true;
-          if (await send("/api/gain", { percent: value }, "ui.action.gain")) loadStatus({ quiet: true });
+                const commitGain = async value => {
+          if (state.gainBusy) { paintGain(els.gainRange.value); return; }
+          const next = Number(clamp(value, 0, 200).toFixed(1));
+          state.gainDragging = false;
+          paintGain(next);
+          state.gainBusy = true;
+          const ok = await send("/api/gain", { percent: next }, "ui.action.gain");
           state.gainBusy = false;
-        });
+          if (ok) { try { localStorage.removeItem(PENDING_GAIN_KEY); } catch {} }
+          await loadStatus({ quiet: true });
+        };
+        els.gainRange.addEventListener("pointerdown", () => { state.gainDragging = true; });
+        els.gainRange.addEventListener("input", () => { state.gainDragging = true; paintGain(els.gainRange.value); });
+        els.gainRange.addEventListener("change", () => { commitGain(els.gainRange.value); });
         ["pointercancel", "blur"].forEach(name => els.gainRange.addEventListener(name, () => { state.gainDragging = false; }));
+        // 数字框：直接键入选值，回车 / 失焦 / 点「写入」提交
+        els.gainInput.addEventListener("input", () => {
+          const typed = Number(els.gainInput.value);
+          if (els.gainInput.value !== "" && Number.isFinite(typed)) paintGain(typed);
+        });
+        els.gainInput.addEventListener("keydown", event => {
+          if (event.key === "Enter") { event.preventDefault(); els.gainInput.blur(); }
+          else if (event.key === "Escape") {
+            event.preventDefault();
+            state.gainRevert = true;
+            els.gainInput.value = formatGain(els.gainRange.value);
+            els.gainInput.blur();
+          }
+        });
+        els.gainInput.addEventListener("blur", () => {
+          if (state.gainRevert) { state.gainRevert = false; return; }
+          if (els.gainInput.value === "") { paintGain(els.gainRange.value); return; }
+          commitGain(els.gainInput.value);
+        });
+        els.gainApply.addEventListener("click", () => commitGain(els.gainInput.value));
         els.drcEnabled.addEventListener("change", async () => {
           if (state.drcBusy) return;
           const previous = !els.drcEnabled.checked;
           state.drcBusy = true; els.drcEnabled.disabled = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode + 1 }, "ui.action.drcToggle");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode }, "ui.action.drcToggle");
           state.drcBusy = false; els.drcEnabled.disabled = false;
           if (ok) await loadStatus({ quiet: true }); else els.drcEnabled.checked = previous;
         });
@@ -1327,7 +1529,7 @@ input[type="range"] { touch-action: pan-y; }
           if (!button || state.drcBusy) return;
           const previous = state.drcMode, mode = clamp(button.dataset.mode, 1, 4);
           setDrcMode(mode); state.drcBusy = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: mode + 1 }, "ui.action.drcMode");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode }, "ui.action.drcMode");
           state.drcBusy = false;
           if (ok) await loadStatus({ quiet: true }); else setDrcMode(previous);
         });
@@ -1471,6 +1673,8 @@ function init() {
         bindEvents();
         setView(location.hash.slice(1), false);
         loadStatus();
+        // 权限状态决定写入能不能落库；提权重启后若有上次被拒的值，自动补写一次
+        loadElevation().then(() => { if (elevated) flushPendingGain(); });
         loadPresets();
         loadEqPresets();
         loadEqVendor();
@@ -2219,7 +2423,7 @@ function init() {
           await loadVendorProps();
         } catch (e) { $("#vpMsg").textContent = t("ui.vendor.writeFailed") + e.message; }
       });
-      loadVendorProps();
+      // 厂商参数直写面板已隐藏：不再自动拉取，避免无用请求。
 
       $("#vsWrite")?.addEventListener("click", () => vsSync("vendor"));
       $("#vsApply")?.addEventListener("click", () => vsSync("apo"));
@@ -2229,14 +2433,12 @@ function init() {
       loadCatalog();
       loadVendor();
       loadModules();
-      loadLed();
-      loadHub();
       setInterval(() => {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
-        loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub();
+        loadCatalog(); loadVendor(); loadModules();
       }, 15000);
       window.addEventListener("i18n:change", () => {
-        loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub(); loadVendorProps();
+        loadCatalog(); loadVendor(); loadModules();
         if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
@@ -2260,7 +2462,7 @@ function init() {
         document.documentElement.lang = window.__dhLang || "zh-CN";
         document.querySelectorAll("[data-i18n]").forEach(el => {
           const params = el.dataset.i18nParams ? el.dataset.i18nParams.split(",").reduce((o, p, i) => (o["n" + (i || "")] = p, o), {}) : null;
-          const v = t(el.dataset.i18n, params, el.textContent.trim());
+          const v = params ? t(el.dataset.i18n, params, el.textContent.trim()) : t(el.dataset.i18n, el.textContent.trim());
           if (el.children.length && el.querySelector("svg")) {
             const svg = el.querySelector("svg").outerHTML;
             el.innerHTML = svg + v;

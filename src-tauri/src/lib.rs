@@ -1,6 +1,7 @@
 mod catalog;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use tauri::Manager;
+use tauri::{Manager, WindowEvent};
 
 mod update;
 mod runtime;
@@ -50,6 +51,61 @@ async fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<St
     tauri::async_runtime::spawn_blocking(move || install_update_blocking(&app, url))
         .await
         .map_err(|e| format!("install_update join error: {e}"))?
+}
+
+/// 当前进程是否已提权：APO 设置写在需要管理员权限的厂商存储里。
+#[tauri::command]
+async fn elevated() -> bool {
+    tauri::async_runtime::spawn_blocking(audio::is_admin)
+        .await
+        .unwrap_or(false)
+}
+
+/// 以管理员身份重启自身（UAC）：ShellExecuteW("runas") 拉起新进程后本进程退出。
+///
+/// 0.4.4 实测坑：release 是 `panic = "abort"`，在命令线程里直接 `app.exit(0)` 会在在途
+/// IPC 响应上触发 0xc0000409（BEX64 / fastfail 7）。改成命令先正常返回，再由独立线程
+/// 延时 `ExitProcess(0)`：不走运行时针脚，WebView2 子进程随父进程一起结束。
+#[tauri::command]
+async fn relaunch_elevated(pending_gain: Option<f64>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+        if audio::is_admin() {
+            return Ok(());
+        }
+        #[cfg(windows)]
+        {
+            use windows::core::HSTRING;
+            use windows::Win32::UI::Shell::ShellExecuteW;
+            use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+            let exe = std::env::current_exe().map_err(|e| format!("读取自身路径失败: {e}"))?;
+            let verb = HSTRING::from("runas");
+            let file = HSTRING::from(exe.to_string_lossy().to_string());
+            // 新进程先等旧进程退出再建 WebView2（见 wait_for_previous_instance 的注释）。
+            // 待写入的强度直接走命令行：localStorage 在 ExitProcess 时可能还没落盘，
+            // 0.4.4 首测就是这么丢的，所以参数比 localStorage 可靠。
+            let mut args = format!("--wait-pid={}", std::process::id());
+            if let Some(gain) = pending_gain.filter(|v| v.is_finite()) {
+                args.push_str(&format!(" --apply-gain={}", gain.clamp(0.0, 200.0)));
+            }
+            let params = HSTRING::from(args);
+            let ret = unsafe { ShellExecuteW(None, &verb, &file, &params, None, SW_SHOWNORMAL) };
+            let code = ret.0 as isize;
+            if code <= 32 {
+                return Err(if code == 5 {
+                    "UAC 授权被取消，参数仍未写入".to_string()
+                } else {
+                    format!("ShellExecuteW(runas) 失败，code={code}")
+                });
+            }
+            std::thread::spawn(|| {
+                std::thread::sleep(Duration::from_millis(900));
+                unsafe { windows::Win32::System::Threading::ExitProcess(0) };
+            });
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("relaunch_elevated join error: {e}"))?
 }
 
 use serde_json::{json, Value};
@@ -194,11 +250,127 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
     res
 }
 
+/// 0.4.4：提权重启时，旧进程必须先退出，新进程再创建 WebView2。
+///
+/// 同机两个实例共用一个 WebView2 user data folder：后启动的实例会挂到先启动者的
+/// 浏览器进程上，先启动者一退出就把浏览器进程带走，后启动者当场 0xc0000409
+/// （release 是 panic = "abort"，fastfail 7）。所以新进程带 `--wait-pid=<旧 PID>`，
+/// 在建窗之前先等旧进程句柄信号，再留 600ms 给 WebView2 收尾。
+fn wait_for_previous_instance() {
+    #[cfg(windows)]
+    {
+        let pid = std::env::args().find_map(|arg| {
+            arg.strip_prefix("--wait-pid=")
+                .and_then(|value| value.trim().parse::<u32>().ok())
+        });
+        if let Some(pid) = pid {
+            use windows::Win32::Foundation::CloseHandle;
+            use windows::Win32::System::Threading::{
+                OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+            };
+            unsafe {
+                if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+                    let _ = WaitForSingleObject(handle, 15_000);
+                    let _ = CloseHandle(handle);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    }
+}
+
+/// 「关窗口」只是收进托盘，`QUITTING` 为 true 时才是真退出。
+static QUITTING: AtomicBool = AtomicBool::new(false);
+
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+/// 托盘常驻：图标固定留在通知区，菜单「显示主界面 / 退出」，左键图标直接唤回窗口。
+fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    let show = MenuItem::with_id(app, "show", "显示主界面", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出（结束进程）", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show, &quit])?;
+    let mut tray = TrayIconBuilder::with_id("dh-tray")
+        .tooltip("DH Audio Center")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.0.as_str() {
+            "show" => show_main_window(app),
+            "quit" => {
+                QUITTING.store(true, Ordering::SeqCst);
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main_window(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+/// 已经有实例在托盘里时，双击快捷方式只把旧窗口拉出来，不再起第二个进程。
+#[cfg(windows)]
+fn activate_existing_instance() -> bool {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+    };
+    unsafe {
+        match FindWindowW(None, w!("DH Audio Center")) {
+            Ok(hwnd) if !hwnd.is_invalid() => {
+                let _ = ShowWindow(hwnd, SW_SHOW);
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+                let _ = SetForegroundWindow(hwnd);
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 pub fn run() {
+    // 提权重启（--wait-pid=）必须放行：那一刻旧进程还活着，不能当成「已有实例」。
+    let relaunching = std::env::args().any(|arg| arg.starts_with("--wait-pid="));
+    #[cfg(windows)]
+    if !relaunching && activate_existing_instance() {
+        return;
+    }
+    wait_for_previous_instance();
+    // `--apply-gain=<v>`：提权重启时旧进程通过命令行把「刚才没写进去的强度」带过来。
+    let apply_gain = std::env::args().find_map(|arg| {
+        arg.strip_prefix("--apply-gain=")
+            .and_then(|value| value.trim().parse::<f64>().ok())
+    });
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![check_update, install_update, api_invoke])
+        .invoke_handler(tauri::generate_handler![
+            check_update,
+            install_update,
+            elevated,
+            relaunch_elevated,
+            api_invoke
+        ])
         .setup(move |app| {
+            let handle = app.handle().clone();
             let out = app
                 .path()
                 .app_data_dir()
@@ -238,7 +410,62 @@ pub fn run() {
                 std::process::exit(0);
             }
             audio::start_watcher();
+            if let Err(error) = setup_tray(&handle) {
+                // 托盘建不起来不该挡住主界面：记一笔，窗口照常显示。
+                let _ = std::fs::write(
+                    handle
+                        .path()
+                        .app_data_dir()
+                        .unwrap_or_else(|_| std::env::temp_dir())
+                        .join("tray-error.log"),
+                    format!("{error}"),
+                );
+            }
+            if let Some(gain) = apply_gain {
+                // 提权实例启动后自己把值补写进去；结果追加到 elevate.log 方便排查。
+                let dir = app
+                    .path()
+                    .app_data_dir()
+                    .unwrap_or_else(|_| std::env::temp_dir());
+                std::thread::spawn(move || {
+                    use std::io::Write;
+                    std::thread::sleep(Duration::from_millis(500));
+                    let detail = match dispatch(
+                        "api_post_gain",
+                        json!({ "percent": gain }),
+                        json!({}),
+                    ) {
+                        Ok(value) => value.to_string(),
+                        Err(error) => format!("ERR {error}"),
+                    };
+                    let stamp = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0);
+                    let _ = std::fs::create_dir_all(&dir);
+                    if let Ok(mut file) = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(dir.join("elevate.log"))
+                    {
+                        let _ = writeln!(
+                            file,
+                            "epoch={stamp} pid={} gain={gain} {detail}",
+                            std::process::id()
+                        );
+                    }
+                });
+            }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // 点 X = 收进托盘；只有托盘菜单「退出（结束进程）」才真的结束。
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if !QUITTING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .build(tauri::generate_context!())
         .expect("error while building DH Audio Center")
