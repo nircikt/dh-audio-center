@@ -2,6 +2,23 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个 Python 3.13 进程服务 + 单页 UI，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.3.2] - 2026-12-27
+
+### Added
+
+- **自更新（提醒 + 静默覆盖安装 + 自动重启）**：`src-tauri/src/update.rs` 查 `releases/latest`，比较语义化版本，取 `*-setup.exe` 资产；`check_update` / `install_update` 两个 Tauri 命令，前端在 `tauri.localhost` 宿主下探测 `window.__TAURI_INTERNALS__` 后调用，发现新版本在页面顶部显示深色提示条「发现新版本 vX.Y.Z（当前 vA.B.C）· 立即更新」。
+- **下载走 `api.github.com` 资产端点 + curl 续传**：本机直连 `github.com` 与 `release-assets.githubusercontent.com` 会 TLS 超时，改用 `Accept: application/octet-stream` 的资产端点，并用 `curl -L -C -` 分四轮续传，校验 `MZ` 头与期望字节数后才执行。实测 12782756 B 完整落地。
+- **安装与重启**：`cmd /c ping -n 3 … & "<setup>" /S & start "" "<exe>"` 以 `DETACHED_PROCESS | CREATE_NO_WINDOW` 拉起，等本进程退出 3 秒后再静默覆盖安装，装完自动拉起新版本；`DH_UPDATE_DRY_RUN=1` 只下载不执行。
+- **排障开关**：`DH_UPDATE_TEST=check|download|install` 在启动时跑一遍自更新并写 `%APPDATA%\top.dailing.dh-audio-center\update-test.json` 后退出；`DH_FAKE_VERSION` 可伪造当前版本用于验证提示条。
+
+### Fixed
+
+- **`index.html` 里连着三个 `<body>`**：收敛成一个 `<body>`，提示条挂在最前。
+
+### Verified
+
+- `DH_FAKE_VERSION=0.3.0` + `DH_UPDATE_TEST=check` → `{"current":"0.3.0","latest":"0.3.1","available":true,"asset":"DH-Audio-Center_0.3.1_x64-setup.exe","size":12782756}`。
+- `DH_UPDATE_TEST=download` → `12782756 B -> %TEMP%\dh-audio-center-update\DH-Audio-Center-setup.exe`，耗时 210 s（链路慢但可续传）。
 ## [0.3.1] - 2026-12-27
 
 ### Fixed

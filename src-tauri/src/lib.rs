@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent, State};
 
+mod update;
+
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 #[cfg(windows)]
@@ -148,6 +150,34 @@ fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
 }
 
 #[tauri::command]
+fn check_update() -> Result<update::UpdateInfo, String> {
+    update::check()
+}
+
+/// 下载并静默覆盖安装；成功后本进程退出，安装器随后拉起新版本。
+#[tauri::command]
+fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<String, String> {
+    let info = update::check()?;
+    let target = url.unwrap_or_else(|| info.url.clone());
+    if target.is_empty() {
+        return Err("没有可用的安装包地址".into());
+    }
+    let path = update::download(&target, info.size)?;
+    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    if std::env::var("DH_UPDATE_DRY_RUN").as_deref() == Ok("1") {
+        return Ok(format!("dry-run {size} B -> {}", path.display()));
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    update::spawn_installer(&path, &exe)?;
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        handle.exit(0);
+    });
+    Ok(format!("安装器已启动: {} ({size} B)", path.display()))
+}
+
+#[tauri::command]
 fn backend_status(state: State<'_, Backend>) -> serde_json::Value {
     let running = state
         .0
@@ -165,9 +195,50 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![backend_status])
+        .invoke_handler(tauri::generate_handler![backend_status, check_update, install_update])
         .setup(|app| {
+            if std::env::var("DH_UPDATE_TEST").is_ok() {
+                let out = app
+                    .path()
+                    .app_data_dir()
+                    .unwrap_or_else(|_| std::env::temp_dir())
+                    .join("update-test.json");
+                let mode = std::env::var("DH_UPDATE_TEST").unwrap_or_default();
+                let payload = match update::check() {
+                    Ok(info) => {
+                        let mut downloaded = String::new();
+                        if mode == "install" || mode == "download" {
+                            match update::download(&info.url, info.size) {
+                                Ok(p) => {
+                                    downloaded = format!("{} B -> {}", std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0), p.display());
+                                    if mode == "install" {
+                                        match std::env::current_exe() {
+                                            Ok(exe) => match update::spawn_installer(&p, &exe) {
+                                                Ok(_) => downloaded.push_str(" ; installer spawned"),
+                                                Err(e) => downloaded.push_str(&format!(" ; spawn error {e}")),
+                                            },
+                                            Err(e) => downloaded.push_str(&format!(" ; exe error {e}")),
+                                        }
+                                    }
+                                }
+                                Err(e) => downloaded = format!("ERROR {e}"),
+                            }
+                        }
+                        format!(
+                            "{{\"mode\":\"{mode}\",\"current\":\"{}\",\"latest\":\"{}\",\"available\":{},\"asset\":\"{}\",\"size\":{},\"download\":\"{}\"}}",
+                            info.current, info.latest, info.available, info.asset_name, info.size, downloaded.replace('\\', "\\\\")
+                        )
+                    }
+                    Err(e) => format!("{{\"mode\":\"{mode}\",\"error\":\"{}\"}}", e.replace('\\', "\\\\")),
+                };
+                if let Some(dir) = out.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                let _ = std::fs::write(&out, payload);
+                std::process::exit(0);
+            }
             let child = spawn_backend(app.handle());
+
             let state = app.state::<Backend>();
             if let Ok(mut slot) = state.0.lock() {
                 *slot = child;
