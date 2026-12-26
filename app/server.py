@@ -1013,6 +1013,11 @@ def save_endpointlist(order, show):
 
 
 I18N_FILE = os.path.join(APP_DIR, "data", "i18n.json") if not os.environ.get("DH_DATA_DIR") else os.path.join(WRITE_DIR, "i18n.json")
+if not os.path.isfile(I18N_FILE):
+    # 安装版把可写数据放在 %LOCALAPPDATA%，语言包仍随安装包走，缺文件时回落到安装目录。
+    _fallback_i18n = os.path.join(APP_DIR, "data", "i18n.json")
+    if os.path.isfile(_fallback_i18n):
+        I18N_FILE = _fallback_i18n
 I18N_STATE = os.path.join(WRITE_DIR, "i18n_state.json")
 UI_STRINGS = {
     "ui.nav.overview": "概览", "ui.nav.enhance": "增强", "ui.nav.equalizer": "均衡器",
@@ -1022,6 +1027,33 @@ UI_STRINGS = {
     "ui.btn.refresh": "刷新", "ui.btn.save": "保存", "ui.btn.apply": "应用", "ui.btn.delete": "删除",
     "ui.btn.reset": "全部归零", "ui.btn.enable": "启用", "ui.btn.disable": "禁用",
     "ui.btn.export": "导出", "ui.btn.import": "导入",
+    "ui.status.error": "错误", "ui.hubnew.readOnly": "只读",
+    "ui.drc.desc1": "模式 1：轻度压缩，保留动态，仅压低突发峰值。",
+    "ui.drc.desc2": "模式 2：中度压缩，人声更靠前，枪声更短促。",
+    "ui.drc.desc3": "模式 3：较强压缩，脚步与换弹更容易分辨。",
+    "ui.drc.desc4": "模式 4：最强压缩，适合长时间对战，注意疲劳。",
+    "ui.nav.hubnew": "HUB 新能力",
+    "ui.hubnew.title": "HUB 新能力（本地迁移）",
+    "ui.hubnew.desc": "只读 HID→端点映射、本地 5 步听感校准向导与离线 ASR 适配骨架；不运行官方 HUB、不写 HID、不上传云端。",
+    "ui.hubnew.noCloudTitle": "全部本地运行，不上传云端",
+    "ui.hubnew.hidTitle": "HID → CoreAudio 端点只读映射",
+    "ui.hubnew.hidDesc": "GET /api/hid/endpoints · SetupAPI 枚举 + ContainerID / hidLoc / VID_PID 关联，只读、不写 HID。",
+    "ui.hubnew.hidSummary": "匹配结果",
+    "ui.hubnew.hidNote": "只读枚举与匹配；无 HID 写操作、无云端上传。",
+    "ui.hubnew.hidListEmpty": "未发现 HID 端点。",
+    "ui.hubnew.eqTitle": "本地 5 步听感校准向导",
+    "ui.hubnew.eqDesc": "本地替代算法，非厂商 AI_EQ · GET/POST /api/eqwizard · 输出 10 段 [-6,+6] dB 建议值。",
+    "ui.hubnew.localReplacement": "本地替代算法",
+    "ui.hubnew.eqWarning": "本地替代算法，非厂商 AI_EQ。",
+    "ui.hubnew.eqNoCloud": "不调用厂商云服务，不上传音频。",
+    "ui.hubnew.eqIdle": "完成 5 步 A/B 选择后生成建议 EQ；可手动应用到 /api/eq。",
+    "ui.hubnew.eqResult": "建议 EQ", "ui.hubnew.eqInRange": "在范围内",
+    "ui.hubnew.asrTitle": "离线 ASR 适配骨架",
+    "ui.hubnew.asrDesc": "GET /api/asr/status · 只读检查 HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。",
+    "ui.hubnew.asrModel": "缓存模型",
+    "ui.hubnew.asrNote": "ready: false · 需显式 opt-in 且由用户提供公开 Sherpa 共享库；不复制厂商 DLL、不上传录音、无远端降级。",
+    "ui.hubnew.notReady": "未就绪", "ui.hubnew.matches": "匹配", "ui.hubnew.missing": "缺失",
+    "ui.hubnew.noMatches": "无匹配项", "ui.hubnew.abiEvidence": "ABI 证据", "ui.hubnew.navTitle": "HUB 新能力",
     "ui.status.connected": "已连接", "ui.state.active": "活动", "ui.state.default": "默认",
     "ui.state.muted": "已静音", "ui.state.unmuted": "未静音",
 }
@@ -1060,6 +1092,8 @@ def api_i18n():
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "DHAudioCenter/0.1"
+    # 桌面端健康检查按 HTTP/1.1 判定，这里显式声明；每个响应都带 Content-Length。
+    protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
         pass
@@ -1068,6 +1102,8 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        # Tauri WebView 的页面来源是 tauri.localhost，跨源访问 127.0.0.1:8737 需要放行。
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -1097,6 +1133,14 @@ class Handler(BaseHTTPRequestHandler):
             return json.loads(self.rfile.read(n).decode("utf-8"))
         except Exception:
             return {}
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         u = urlparse(self.path)

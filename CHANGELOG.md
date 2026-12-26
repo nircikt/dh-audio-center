@@ -2,6 +2,21 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个 Python 3.13 进程服务 + 单页 UI，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.3.1] - 2026-12-27
+
+### Fixed
+
+- **安装版后端被误杀（界面永远停在「读取中」）**：`src-tauri/src/lib.rs` 的健康检查只认 `HTTP/1.1 200`，而 Python `http.server` 默认回 `HTTP/1.0 200 OK`，于是每次启动都判定失败、8 秒后 `kill` 掉刚拉起的后端。改为 HTTP/1.0 / HTTP/1.1 两种状态行都接受；后端 `Handler` 同时显式声明 `protocol_version = "HTTP/1.1"`，响应都带 `Content-Length`。实测冷启动后端 1.0 s 就绪，`stderr` 不再出现「8 秒内未通过 /api/status 健康检查」。
+- **启动时弹黑色 python.exe 控制台窗口、启动慢 8 秒**：`Command` 在 Windows 上加 `CREATE_NO_WINDOW`（`0x08000000`），并优先选 `pythonw.exe`；后端 `stderr` 改写入 `%LOCALAPPDATA%\top.dailing.dh-audio-center\backend.log` 而不是丢弃，便于安装版排障。启动不再有可见控制台窗口，等待从 8 s 降到约 1 s。
+- **安装版界面文案全是 `ui.*` 键名**：安装版把可写数据放在 `DH_DATA_DIR`（`%LOCALAPPDATA%`），而 `I18N_FILE` 只指向该目录，语言包实际随安装包在 `data\i18n.json`，读不到就只剩 12 条内置串。`server.py` 增加回落：`DH_DATA_DIR\i18n.json` 不存在时使用安装目录 `data/i18n.json`。实测 `/api/i18n` 的 `strings` 由 12 条恢复到 740 条。
+- **WebView 页面（`tauri.localhost`）跨源取不到 127.0.0.1:8737**：后端 `_json` 增加 `Access-Control-Allow-Origin: *` 并实现 `OPTIONS` 预检；`index.html` 在 `<head>` 注入 `fetch` 重写，页面来源不是 8737 时把 `/api/*` 指向 `http://127.0.0.1:8737`。
+- **首屏请求比后端早就绪会永久留在失败态**：`loadStatus` 首次拿到 `connected: true` 时补拉驱动信息、声道信息与设备列表一次，`ui.hubnew.*` / `ui.drc.desc*` / `ui.status.error` 等 29 个缺失键补进 `UI_STRINGS` 中文兜底。
+
+### Verified
+
+- 本机（`work/verify/round15_final_install`）NSIS 就地升级 0.3.0 → 0.3.1：`setup_exit=0`，`dh-audio-center.exe` `FileVersion/ProductVersion = 0.3.1`，`web/index.html` 版本行与徽标均为 `0.3.1`。
+- 冷启动一次通过：后端 1.0 s 就绪，`/api/status` 返回 `{"connected": true, "device": "耳机 (DaiLing G3)", …}`，`/api/i18n` 769 条 `strings`（含 `ui.nav.hubnew`），UI 截图 `work/verify/r26_ui_031_final.png` 显示「已连接 / 48 kHz / 2 ch / 均衡器 已启用 / 回调 252,867」。
+- 无可见 `python.exe` 控制台窗口；后端进程为 `pythonw.exe`，`dh-audio-center.exe` 的 `stderr` 为空。
 ## [0.3.0] - 2026-12-26
 
 ### Added

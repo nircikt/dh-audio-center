@@ -5,6 +5,11 @@ use std::time::{Duration, Instant};
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent, State};
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 /// 后端子进程句柄：Tauri 退出时一并结束，避免留下孤儿 Python 进程。
 struct Backend(Mutex<Option<Child>>);
 
@@ -26,8 +31,10 @@ fn backend_healthy() -> bool {
         if stream.write_all(req.as_bytes()).is_ok() {
             let mut resp = String::new();
             if stream.read_to_string(&mut resp).is_ok() {
-                return resp.starts_with("HTTP/1.1 200")
-                    && resp.contains("\"connected\"");
+                // Python http.server 默认回 HTTP/1.0，这里两种协议版本都接受。
+                let head = resp.lines().next().unwrap_or("");
+                let ok_status = head.starts_with("HTTP/1.1 200") || head.starts_with("HTTP/1.0 200");
+                return ok_status && resp.contains("\"connected\"");
             }
         }
     }
@@ -48,6 +55,9 @@ fn wait_backend_healthy(timeout: Duration) -> bool {
 fn bundled_python(res_dir: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
     let dir = res_dir?;
     for candidate in [
+        dir.join("resources").join("bundle").join("python").join("pythonw.exe"),
+        dir.join("bundle").join("python").join("pythonw.exe"),
+        dir.join("python").join("pythonw.exe"),
         dir.join("resources").join("bundle").join("python").join("python.exe"),
         dir.join("bundle").join("python").join("python.exe"),
         dir.join("python").join("python.exe"),
@@ -95,14 +105,31 @@ fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
     // 这里显式用 -c + runpy 以 __main__ 启动，保证同目录的
     // vendorstore / winendpoint / endpoint_notify 可被正常导入。
     let bootstrap = "import os, runpy, sys; sys.path.insert(0, os.getcwd()); runpy.run_path('server.py', run_name='__main__')";
-    let mut child = Command::new(&python)
-        .args(["-c", bootstrap])
+    // 后端 stderr 落盘，便于安装版排障（GUI 进程没有控制台）。
+    let log_path = app
+        .path()
+        .app_data_dir()
+        .unwrap_or_else(|_| workdir.clone())
+        .join("backend.log");
+    let log = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)
+        .ok();
+    let mut cmd = Command::new(&python);
+    cmd.args(["-c", bootstrap])
         .current_dir(&workdir)
         .env("DH_SERVER_SOURCE", &server)
         .env("DH_DATA_DIR", app.path().app_data_dir().unwrap_or_else(|_| workdir.join("data")))
         .env("PYTHONPATH", &workdir)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stdout(Stdio::null());
+    cmd.stderr(match log.as_ref().and_then(|f| f.try_clone().ok()) {
+        Some(handle) => Stdio::from(handle),
+        None => Stdio::null(),
+    });
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let mut child = cmd
         .spawn()
         .map_err(|e| {
             eprintln!("[dh] 启动后端失败: {e}（python={}）", python.display());
