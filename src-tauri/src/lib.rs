@@ -169,6 +169,8 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
         (true, "devices") => Ok(runtime::devices()),
         (true, "presets") => Ok(runtime::presets()),
         (true, "eq_unit") => Ok(json!({"unit": runtime::eq_unit()})),
+        // 前端走 /api/eq_unit，命令名 api_get_eq_unit 会被下划线规则拆成 eq/unit，两种写法都认。
+        (true, "eq/unit") => Ok(json!({"unit": runtime::eq_unit()})),
         (true, "driver") => Ok(catalog::driver()),
         (true, "catalog") => Ok(catalog::catalog()),
         (true, "modules") => Ok(catalog::modules()),
@@ -235,6 +237,8 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
         }
         (false, "module") => modwrite::module_write(&b),
         (false, "vendor/eq_sync") => eqapply::eq_sync(&b),
+        // 同上：/api/vendor/eq_sync 的命令名会拆成 vendor/eq/sync，保留别名避免落到未知 API。
+        (false, "vendor/eq/sync") => eqapply::eq_sync(&b),
         (false, "userprofile/save") => audio::save_user_profile_snapshot(&strv(obj.get("name")), b.clone()).map_err(String::from),
         (false, "userprofile/delete") => audio::delete_user_profile(&strv(obj.get("name"))).map(|n| json!({"ok": true, "name": n})),
         (false, "userprofile/apply") => userprofiles::apply(&b),

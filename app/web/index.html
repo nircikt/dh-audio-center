@@ -565,6 +565,7 @@ h2 { font-size: 15px; font-weight: 600; }
 .ep-volume input { width: 96px; }
 .ep-volume-val { min-width: 36px; text-align: right; font-size: 11px; color: var(--muted); }
 .ep-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.panel-head-actions { display: flex; align-items: center; gap: 8px; }
 .button-sm { padding: 6px 12px; font-size: 11.5px; }
 .prof-switch { gap: 8px; }
 .button:disabled { opacity: .4; cursor: not-allowed; }
@@ -791,7 +792,7 @@ input[type="range"] { touch-action: pan-y; }
         </section>
         <!-- 均衡器 -->
         <section class="view" id="view-equalizer" data-view-panel="equalizer" hidden>
-<div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p data-i18n="ui.eq.desc">每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
+<div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p data-i18n="ui.eq.desc">每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">31 Hz — 16 kHz</span></div>
           <article class="panel eq-toolbar">
             <div class="eq-toolbar-left"><span class="switch"><input type="checkbox" id="eqEnabled"><span class="switch-ui" aria-hidden="true"></span></span><span class="eq-toolbar-title"><strong data-i18n="ui.eq.enable">启用 EQ</strong><span data-i18n="ui.eq.enableSub">关闭时保留曲线参数</span></span></div>
             <div class="eq-actions"><span class="badge" id="eqStateBadge" data-i18n="ui.status.notEnabled">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reset">全部归零</span></button></div>
@@ -850,7 +851,10 @@ input[type="range"] { touch-action: pan-y; }
           </article>
           <article class="panel controls-panel">
 <div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_control">端点控制</h2><p data-i18n="ui.endpoints.desc">Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
-              <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refreshEndpoints">刷新端点</span></button></div>
+              <div class="panel-head-actions">
+                <button class="button" id="epToggleAll" type="button" aria-pressed="false" hidden><span id="epToggleAllLabel">显示全部</span></button>
+                <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refreshEndpoints">刷新端点</span></button>
+              </div></div>
             <div class="table-scroll"><table class="device-table">
               <thead><tr><th data-i18n="ui.th.endpoint">端点</th><th data-i18n="ui.th.state">状态</th><th data-i18n="ui.th.default">默认</th><th data-i18n="ui.th.volume">音量</th><th data-i18n="ui.th.mute">静音</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
               <tbody id="epRows"><tr><td class="loader-row" colspan="6" data-i18n="ui.status.loadingEndpoints">正在读取端点…</td></tr></tbody>
@@ -871,45 +875,8 @@ input[type="range"] { touch-action: pan-y; }
               </div>
             </div>
           </article>
-          <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.firmware">固件更新（只读校验）</h2><p data-i18n="ui.firmware.desc">检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
-              <span class="badge" id="fwBadge" data-i18n="ui.status.loading">读取中</span></div>
-            <div class="panel-body">
-              <div class="spec-grid">
-                <div><span class="spec-label" data-i18n="ui.firmware.hub">官方 HUB</span><span class="spec-value" id="fwHub">—</span></div>
-                <div><span class="spec-label" data-i18n="ui.driver.latest">官网最新</span><span class="spec-value" id="fwLatest">—</span></div>
-                <div><span class="spec-label" data-i18n="ui.firmware.battery">电量门槛</span><span class="spec-value" id="fwBattery">—</span></div>
-                <div><span class="spec-label" data-i18n="ui.firmware.write">本应用刷写</span><span class="spec-value" id="fwWrite">—</span></div>
-              </div>
-              <div class="form-row">
-                <input class="form-input" id="fwPath" type="text" placeholder="固件文件绝对路径，例如 D:\firmware.bin" data-i18n-placeholder="ui.placeholder.firmwarePath">
-                <button class="button" id="fwInspect" type="button" data-i18n="ui.btn.inspectFile">校验文件</button>
-                <a class="button" id="fwDownload" href="#" target="_blank" rel="noopener" data-i18n="ui.btn.downloadHub">下载官方 HUB</a>
-              </div>
-              <div class="spec-grid" id="fwGrid"></div>
-              <p class="vs-note" id="fwMsg">GET /api/firmware</p>
-            </div>
-          </article>
-          <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.device_info">装置设置及信息</h2><p data-i18n="ui.deviceinfo.desc">装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge" data-i18n="ui.status.loading">读取中</span></div>
-            <div class="panel-body">
-              <div class="spec-grid">
-                <div><span class="spec-label" data-i18n="ui.deviceinfo.usb">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
-                <div><span class="spec-label" data-i18n="ui.deviceinfo.usbFw">USB 固件版本</span><span class="spec-value mono" id="diFw">—</span></div>
-                <div><span class="spec-label" data-i18n="ui.deviceinfo.mix">当前混合格式</span><span class="spec-value mono" id="diMix">—</span></div>
-                <div><span class="spec-label">IsFormatSupported</span><span class="spec-value" id="diFmts">—</span></div>
-              </div>
-              <div class="di-meter-row">
-                <span class="spec-label" data-i18n="ui.deviceinfo.balance">左右平衡</span>
-                <input type="range" id="diBalance" min="-100" max="100" step="5" value="0" aria-label="左右平衡" data-i18n-aria="ui.deviceinfo.balance">
-                <span class="ep-volume-val" id="diBalanceVal">0</span>
-                <span class="spec-label" data-i18n="ui.deviceinfo.peak">实时峰值</span>
-                <div class="di-peak"><div class="di-peak-fill" id="diPeak"></div></div>
-                <span class="ep-volume-val" id="diPeakVal">0%</span>
-              </div>
-              <p class="vs-note" id="diMsg">GET /api/deviceinfo · GET /api/endpoint</p>
-            </div>
-          </article>
+
+
         </section>
         <!-- 配置档 -->
         <section class="view" id="view-profiles" data-view-panel="profiles" hidden>
@@ -1058,16 +1025,55 @@ input[type="range"] { touch-action: pan-y; }
         <section class="view" id="view-about" data-view-panel="about" hidden>
 <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.8</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.9</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.8</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.9</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
               <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
             </article>
           </div>
+          <article class="panel controls-panel">
+<div class="panel-head"><div><h2 data-i18n="ui.h2.firmware">固件更新（只读校验）</h2><p data-i18n="ui.firmware.desc">检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
+              <span class="badge" id="fwBadge" data-i18n="ui.status.loading">读取中</span></div>
+            <div class="panel-body">
+              <div class="spec-grid">
+                <div><span class="spec-label" data-i18n="ui.firmware.hub">官方 HUB</span><span class="spec-value" id="fwHub">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.latest">官网最新</span><span class="spec-value" id="fwLatest">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.firmware.battery">电量门槛</span><span class="spec-value" id="fwBattery">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.firmware.write">本应用刷写</span><span class="spec-value" id="fwWrite">—</span></div>
+              </div>
+              <div class="form-row">
+                <input class="form-input" id="fwPath" type="text" placeholder="固件文件绝对路径，例如 D:\firmware.bin" data-i18n-placeholder="ui.placeholder.firmwarePath">
+                <button class="button" id="fwInspect" type="button" data-i18n="ui.btn.inspectFile">校验文件</button>
+                <a class="button" id="fwDownload" href="#" target="_blank" rel="noopener" data-i18n="ui.btn.downloadHub">下载官方 HUB</a>
+              </div>
+              <div class="spec-grid" id="fwGrid"></div>
+              <p class="vs-note" id="fwMsg">GET /api/firmware</p>
+            </div>
+          </article>
+          <article class="panel controls-panel">
+<div class="panel-head"><div><h2 data-i18n="ui.h2.device_info">装置设置及信息</h2><p data-i18n="ui.deviceinfo.desc">装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge" data-i18n="ui.status.loading">读取中</span></div>
+            <div class="panel-body">
+              <div class="spec-grid">
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.usb">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.usbFw">USB 固件版本</span><span class="spec-value mono" id="diFw">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.mix">当前混合格式</span><span class="spec-value mono" id="diMix">—</span></div>
+                <div><span class="spec-label">IsFormatSupported</span><span class="spec-value" id="diFmts">—</span></div>
+              </div>
+              <div class="di-meter-row">
+                <span class="spec-label" data-i18n="ui.deviceinfo.balance">左右平衡</span>
+                <input type="range" id="diBalance" min="-100" max="100" step="5" value="0" aria-label="左右平衡" data-i18n-aria="ui.deviceinfo.balance">
+                <span class="ep-volume-val" id="diBalanceVal">0</span>
+                <span class="spec-label" data-i18n="ui.deviceinfo.peak">实时峰值</span>
+                <div class="di-peak"><div class="di-peak-fill" id="diPeak"></div></div>
+                <span class="ep-volume-val" id="diPeakVal">0%</span>
+              </div>
+              <p class="vs-note" id="diMsg">GET /api/deviceinfo · GET /api/endpoint</p>
+            </div>
+          </article>
         </section>
       </main>
     </div>
@@ -1077,7 +1083,7 @@ input[type="range"] { touch-action: pan-y; }
   <script>
     (() => {
       "use strict";
-            const EQ_DATA = [["63", "Hz"], ["125", "Hz"], ["250", "Hz"], ["500", "Hz"], ["1k", "Hz"], ["2k", "Hz"], ["4k", "Hz"], ["6k", "Hz"], ["8k", "Hz"], ["16k", "Hz"]];
+            const EQ_DATA = [["31", "Hz"], ["62", "Hz"], ["125", "Hz"], ["250", "Hz"], ["500", "Hz"], ["1k", "Hz"], ["2k", "Hz"], ["4k", "Hz"], ["8k", "Hz"], ["16k", "Hz"]];
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
       const state = {
@@ -1703,6 +1709,7 @@ function init() {
       const epMsg = () => $("#epMsg");
       let epBusy = false;
       let epRefreshTimer = null;
+      let epShowAll = false;
 
       async function api(path, body) {
         const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -1715,7 +1722,19 @@ function init() {
       function renderEndpoints(list) {
         endpointListCache[0] = list;
         const STATE_LABEL = stateLabel();
-        $("#epRows").innerHTML = list.map((d) => {
+        const active = list.filter((d) => d.state === "active");
+        const rows = epShowAll ? list : active;
+        const hiddenCount = list.length - active.length;
+        const toggle = $("#epToggleAll");
+        if (toggle) {
+          toggle.hidden = hiddenCount === 0;
+          toggle.setAttribute("aria-pressed", epShowAll ? "true" : "false");
+          const label = $("#epToggleAllLabel");
+          if (label) label.textContent = epShowAll
+            ? t("ui.btn.showActiveOnly", { n: active.length })
+            : t("ui.btn.showAllEndpoints", { n: hiddenCount });
+        }
+        $("#epRows").innerHTML = rows.map((d) => {
           const hasVol = d.volume !== null && d.volume !== undefined;
           const stateCls = d.state === "active" ? "badge-accent" : "badge-warn";
           const canAct = d.state === "active";
@@ -1730,7 +1749,9 @@ function init() {
               <button class="button button-sm" type="button" data-mute="${esc(d.id)}" data-mute-on="${d.mute ? 1 : 0}" ${d.mute === null ? "disabled" : ""}>${t(d.mute ? "ui.btn.unmute" : "ui.btn.mute")}</button>
               <button class="button button-sm" type="button" data-state="${esc(d.id)}" data-state-on="${d.state === "active" ? 1 : 0}" ${d.state === "notpresent" ? "disabled" : ""}>${t(d.state === "active" ? "ui.btn.disable" : "ui.btn.enable")}</button>
             </div></td></tr>`;
-        }).join("") || `<tr><td class="loader-row" colspan="6">${esc(t("ui.endpoints.empty"))}</td></tr>`;
+        }).join("") || `<tr><td class="loader-row" colspan="6">${esc(epShowAll || !list.length ? t("ui.endpoints.empty") : t("ui.endpoints.noneActive", { n: hiddenCount }))}</td></tr>`;
+        const shown = rows.length;
+        epMsg().textContent = "GET /api/endpoint · " + t("ui.unit.endpoints", { n: shown === list.length ? list.length : shown + "/" + list.length });
       }
 
       async function loadEndpoints() {
@@ -1739,7 +1760,6 @@ function init() {
         try {
           const j = await api("/api/endpoint");
           renderEndpoints(j.devices || []);
-          epMsg().textContent = "GET /api/endpoint · " + t("ui.unit.endpoints", { n: (j.devices || []).length });
           const def = (j.devices || []).find(d => d.is_default);
           if (def) paintDeviceInfo(def);
         } catch (e) {
@@ -1799,6 +1819,10 @@ function init() {
         epAction(() => api("/api/endpoint/volume", { id: el.dataset.vol, percent: Number(el.value) }));
       });
       $("#epRefresh")?.addEventListener("click", loadEndpoints);
+      $("#epToggleAll")?.addEventListener("click", () => {
+        epShowAll = !epShowAll;
+        renderEndpoints(endpointListCache[0] || []);
+      });
       $("#diBalance")?.addEventListener("pointerdown", () => { balanceDragging = true; });
       $("#diBalance")?.addEventListener("input", () => { $("#diBalanceVal").textContent = $("#diBalance").value; });
       $("#diBalance")?.addEventListener("change", async () => {
@@ -2120,7 +2144,7 @@ function init() {
         return j;
       }
       const badgeOf = (r) => (r === "rewrite" ? t("ui.matrix.rewrite") : r === "reuse_public_api" ? t("ui.matrix.reuse") : t("ui.matrix.sdkOnly"));
-      const EQ_LABEL = ["63Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "6k", "8k", "16k"];
+      const EQ_LABEL = ["31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "8k", "16k"];
 
       async function applyPreset(name) {
         const msg = $("#catMsg");

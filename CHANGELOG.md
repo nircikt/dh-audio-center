@@ -2,6 +2,42 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.9] - 2026-12-27
+
+### Fixed
+
+- **「厂商效果存储 → 当前 EQ → 厂商存储」必报 `未知的 Rust API: POST vendor/eq/sync`**。
+  命令名 `api_post_vendor_eq_sync` 被 `dispatch()` 的下划线规则拆成路径 `vendor/eq/sync`，
+  而路由表只注册了 `vendor/eq_sync`，于是落到兜底分支。已加别名 `vendor/eq/sync`（两条都保留）；
+  同类隐患 `GET /api/eq_unit` → `eq/unit` 一并加上别名。
+- **「场景档位 → 应用」对 FPS / MOBA / MMORPG 报 `未知预设（写入参数需要管理员权限）`**。
+  Rust 版 `apply_preset()` 只认内建 4 个预设（均衡 / 脚步 / 夜间 / 7.1定位），
+  缺了 Python 规格里的厂商档位回退。现按 `server.py` 规则补齐：`shifter` 决定增益
+  （120 / 100）、DRC 关、EQ 取档位 10 段并钳制到 ±15，再走 gain → drc → eq 三步写入；
+  同时把该档位 EQ 写进厂商存储（`dh-preset`，playback，live-only），
+  与 Python 版一样在无管理员时也能让厂商 APO 生效，响应补回 `vendor_synced`。
+
+### Changed
+
+- **「设备 → 端点控制」默认只列活动端点**。非活动端点默认隐藏，面板头新增
+  「显示全部（n）」按钮可展开/收起；没有隐藏项时按钮自动消失，
+  列表底部提示改为 `已显示 m/n` 与「没有活动端点；已隐藏 n 个」（18 语言文案同步补齐）。
+- **「固件更新（只读校验）」与「装置设置及信息」两块面板从「设备」页移到「关于」页**。
+  设备页只留驱动与声道、输出设备、端点控制、端点列表显示与排序；两块面板的
+  `id` 与 `GET /api/firmware`、`GET /api/deviceinfo` 调用不变，启动时仍各拉一次。
+- **均衡器 10 段频点改成 31 / 62 / 125 / 250 / 500 / 1k / 2k / 4k / 8k / 16k Hz**
+  （删掉 6 kHz、补 31 Hz、63 Hz 改 62 Hz）。SpectralAudio 的
+  `eq ENABLED BAND1..BAND10 [HZ1..HZ10]` 本来就支持逐段指定频点，现在每次写 EQ
+  （手动、预设、厂商曲线应用、厂商↔APO 同步）都带上频点数组，界面标签与实际滤波器一致；
+  新频点与厂商 `EqBnad1..10`（30 / 60 / 120 / 250 … 16k）顺序一一对应，双向同步不再错位。
+
+### Added
+
+- **三套 10 段预设**：`你现在`（-3/-3/-1/+1/+3/+3/+2/0/0/-1）、
+  `反无名专用`（-4/-3/0/+3/+4/+4/+3/+1/0/-1）、
+  `折中通用`（-3/-2/0/+2/+3/+3/+2/+1/0/-1）。三套都进 `GET /api/presets` 与
+  `POST /api/preset`，在「均衡器 → 预设」与「参数库」里可直接点用。
+
 ## [0.4.8] - 2026-12-27
 
 ### Changed

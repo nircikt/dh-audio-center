@@ -7,17 +7,18 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.8>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.9>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.8_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64_en-US.msi) | 5644288 B（5.38 MiB） | `e7fdca70d1f21db9a9b7b6561f6c2922ce459c3b18f91cc95a950a66895891c4` |
-| [DH.Audio.Center_0.4.8_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64-setup.exe) | 4325878 B（4.13 MiB） | `ca500cba3611b83bb60f697d9ebc338e67386d7b20c6384b7e8036bbb662ba18` |
+| [DH.Audio.Center_0.4.9_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.9/DH.Audio.Center_0.4.9_x64_en-US.msi) | TBD | `TBD` |
+| [DH.Audio.Center_0.4.9_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.9/DH.Audio.Center_0.4.9_x64-setup.exe) | TBD | `TBD` |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
-MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.8_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
-NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.8_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.9_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.9_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.9 修掉厂商效果存储写入必失败（`/api/vendor/eq_sync` 落到 `vendor/eq/sync` 时报「未知的 Rust API」，现已加路由别名），场景档位（FPS / MOBA / MMORPG 等 HUB 厂商档）能直接应用而不再提示「未知预设」；均衡器十段频点改为 31 / 62 / 125 / 250 / 500 / 1k / 2k / 4k / 8k / 16k Hz，端点控制默认只列活动端点（其余收进「显示全部（n）」），「固件更新」与「装置设置及信息」搬到关于页，并内置「你现在 / 反无名专用 / 折中通用」三套预设。
 0.4.8 把「参数库 → 厂商参数直写」整块隐藏（日常调音用不到，也不再自动请求 `/api/vendor`），
 补上 18 个语言包缺失的 `ui.vendor.eqWritten` / `ui.vendor.eqEmpty`（之前徽章会显示成 key 本身），
 并把均衡器工具栏的 `启用 EQ` 与副标题拆成两行。
@@ -34,7 +35,7 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.3 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.3>。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.8 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.8>。
 
 ## 现状
 
