@@ -1549,7 +1549,10 @@ pub fn watcher_running() -> bool {
 }
 
 pub fn poll_events(since: u64, wait_ms: u64) -> Value {
-    let deadline = Instant::now() + Duration::from_millis(wait_ms.clamp(1000, 25000));
+    // wait_ms = 0 表示「立刻返回当前版本」，前端据此做 1s 一次的廉价轮询，
+    // 不再让一个请求把调用线程按住 1–25 秒。>0 时保留长轮询能力（最小 100ms）。
+    let wait_ms = wait_ms.min(25_000);
+    let deadline = Instant::now() + Duration::from_millis(wait_ms);
     loop {
         let version = WATCH_VERSION.load(Ordering::SeqCst);
         if version > since {
@@ -1567,7 +1570,7 @@ pub fn poll_events(since: u64, wait_ms: u64) -> Value {
                 "ok": true, "version": version, "changed": false, "enabled": true
             });
         }
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 

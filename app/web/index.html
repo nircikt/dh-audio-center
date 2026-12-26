@@ -110,7 +110,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
   position: sticky; top: 0; z-index: 30; height: 100vh;
   padding: 26px 18px 18px; display: flex; flex-direction: column;
   border-right: 1px solid var(--border-soft);
-  background: var(--panel-soft); backdrop-filter: blur(18px) saturate(140%);
+  background: var(--panel-soft);
 }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 26px; }
 .brand-mark {
@@ -153,7 +153,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
   position: sticky; top: 0; z-index: 25; height: 56px; padding: 0 32px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   border-bottom: 1px solid var(--border-soft);
-  background: rgba(251, 251, 253, .82); backdrop-filter: blur(20px) saturate(140%);
+  background: #fbfbfd;
 }
 .top-device { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .top-device-icon {
@@ -171,8 +171,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(var(--accent
 
 /* ---------- 通用内容与卡片 ---------- */
 .content { width: min(1280px, 100%); margin: 0 auto; padding: 30px 32px 64px; }
-.view { animation: view-in .24s ease both; }
-@keyframes view-in { from { opacity: .3; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.view { animation: view-in .12s ease both; }
+@keyframes view-in { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
 .eyebrow { display: block; margin-bottom: 6px; color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 1.7px; }
 h1, h2, h3, p { margin-top: 0; }
@@ -424,7 +424,7 @@ body {
 .panel:hover { box-shadow: none; }
 .panel-head { border-bottom: 1px solid var(--border-soft); }
 .sidebar { background: #fff; border-right: 1px solid var(--border-soft); backdrop-filter: none; }
-.topbar { background: rgba(255, 255, 255, .88); border-bottom: 1px solid var(--border-soft); }
+.topbar { background: #fff; border-bottom: 1px solid var(--border-soft); }
 .brand-mark { color: var(--text); background: #f2f2f4; border: none; border-radius: 12px; }
 .brand-name { letter-spacing: .02em; }
 .brand-meta { letter-spacing: .16em; color: var(--faint); }
@@ -575,6 +575,13 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- 交互手感：按下即时反馈，不等动画结束 ---------- */
+.button, .btn, .btn-ghost, .nav-button, .segment, .toast-close, .icon-button { will-change: transform; }
+.button:active, .btn:active, .btn-ghost:active { transform: scale(.97); transition-duration: .05s; }
+.nav-button:active { background: #e8e8ee; color: var(--text); }
+.segment:active { background: #e8e8ee; }
+input[type="range"] { touch-action: pan-y; }
 </style>
 </head>
 <body>
@@ -964,7 +971,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.2</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.3</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
               <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
@@ -1142,12 +1149,13 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
 
       // 视图与主题
       function setView(name, updateHash = true) {
-        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(name) ? name : "overview";
+        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "hubnew", "about"], view = valid.includes(name) ? name : "overview";
         $$("[data-view-panel]").forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
         $$(".nav-button").forEach(button => button.dataset.view === view ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
         if (view === "equalizer") requestAnimationFrame(updateEqCurve);
         if (updateHash) try { history.replaceState(null, "", `#${view}`); } catch (_) { /* file:// 下忽略 */ }
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        // 切页瞬时回顶：smooth 会在切页时多花 300ms，叠加渲染就是「慢半拍」。
+        window.scrollTo(0, 0);
       }
       // 10 段均衡器
       function buildEqBands() {
@@ -1715,8 +1723,14 @@ function init() {
 
       let epEventSince = 0;
       async function watchEndpointEvents() {
+        // wait=0：Rust 侧立刻返回版本号（不再 sleep 1s 把主线程按住）。
+        // 页面不可见 / 不在设备页时连请求都不发，1s 检查一次即可。
+        if (document.hidden || $("#view-devices")?.hidden) {
+          setTimeout(watchEndpointEvents, 1000);
+          return;
+        }
         try {
-          const j = await api("/api/endpoint/events?since=" + encodeURIComponent(epEventSince) + "&wait=20");
+          const j = await api("/api/endpoint/events?since=" + encodeURIComponent(epEventSince) + "&wait=0");
           if (j.version > epEventSince) epEventSince = j.version;
           if (j.changed) {
             epMsg().textContent = t("ui.endpoint.event", { kind: j.event?.kind || "change", version: j.version });
@@ -1727,7 +1741,7 @@ function init() {
         } catch (e) {
           // 长轮询失败时保留 20 秒兜底轮询
         }
-        setTimeout(watchEndpointEvents, 250);
+        setTimeout(watchEndpointEvents, 1000);
       }
       watchEndpointEvents();
       setInterval(() => {

@@ -13,14 +13,18 @@ mod inspect;
 mod modwrite;
 mod userprofiles;
 
+// 全部命令一律 `async` + `spawn_blocking`：tauri 的同步命令直接跑在主线程（窗口消息泵）
+// 上，一次 COM 端点枚举、一次长轮询 sleep、一次 ureq 请求都会让点击 / 拖动 / 重绘排队，
+// 用户看到的就是「点一下慢半拍」。丢到阻塞线程池后主线程只负责窗口消息。
 #[tauri::command]
-fn check_update() -> Result<update::UpdateInfo, String> {
-    update::check()
+async fn check_update() -> Result<update::UpdateInfo, String> {
+    tauri::async_runtime::spawn_blocking(update::check)
+        .await
+        .map_err(|e| format!("check_update join error: {e}"))?
 }
 
 /// 下载并静默覆盖安装；成功后本进程退出，安装器随后拉起新版本。
-#[tauri::command]
-fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<String, String> {
+fn install_update_blocking(app: &tauri::AppHandle, url: Option<String>) -> Result<String, String> {
     let info = update::check()?;
     let target = url.unwrap_or_else(|| info.url.clone());
     if target.is_empty() {
@@ -41,18 +45,37 @@ fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<String, 
     Ok(format!("安装器已启动: {} ({size} B)", path.display()))
 }
 
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || install_update_blocking(&app, url))
+        .await
+        .map_err(|e| format!("install_update join error: {e}"))?
+}
+
 use serde_json::{json, Value};
 
 /// 前端所有 /api/* 请求的唯一 Tauri 入口：命令名由 fetch 桥接生成
 /// （api_get_status / api_post_eq / api_post_endpoint_volume ...）。
 #[tauri::command]
-fn api_invoke(command: String, body: Option<Value>, query: Option<Value>) -> Result<Value, String> {
-    Ok(dispatch(
-        &command,
-        body.unwrap_or_else(|| json!({})),
-        query.unwrap_or_else(|| json!({})),
-    )
-    .unwrap_or_else(|e| json!({ "ok": false, "error": e })))
+async fn api_invoke(
+    command: String,
+    body: Option<Value>,
+    query: Option<Value>,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        // 命令搬到阻塞线程池后可能并发执行；用一把全局锁保持 0.4.2 之前「串行下发」的语义，
+        // 避免两条写命令（gain / eq / 厂商存储）互相穿插。锁只在工作线程上竞争，界面不受影响。
+        static DISPATCH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = DISPATCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        dispatch(
+            &command,
+            body.unwrap_or_else(|| json!({})),
+            query.unwrap_or_else(|| json!({})),
+        )
+        .unwrap_or_else(|e| json!({ "ok": false, "error": e }))
+    })
+    .await
+    .map_err(|e| format!("api_invoke join error: {e}"))
 }
 
 /// 与 api_invoke 完全同一条分发路径，供 `DH_API_TEST` 冒烟测试直接调用。

@@ -2,6 +2,35 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.3] - 2026-12-27
+
+### Fixed
+
+- **所有按钮 / 滑块「点一下慢半拍」**：0.4.0 全量 Rust 化之后，三个 tauri 命令
+  （`api_invoke` / `check_update` / `install_update`）都是同步函数 —— tauri 会把同步命令放在**主线程**
+  （窗口消息泵）上执行。前端每 250ms 发一次的 `/api/endpoint/events` 长轮询在 Rust 侧 `sleep(1000)`，
+  于是主线程每 1.25 秒就有整整 1 秒收不到鼠标消息、也不重绘；任何点击 / 拖动都要排队到 sleep 结束才被处理。
+  现改为 `async` + `tauri::async_runtime::spawn_blocking`，命令全部移出 UI 线程；另加一把全局下发锁，
+  保持 0.4.2 之前「写命令串行」的语义（避免 gain / EQ / 厂商存储并发穿插）。
+- `poll_events` 的 `wait` 下限从 1000ms 改为 0：前端改用 `wait=0` 的 1 秒廉价轮询，不再存在 1–25 秒的
+  阻塞调用；页面不可见或不在「设备」页时连请求都不发。
+- 顶部栏 / 侧栏的 `backdrop-filter: blur(18~20px)` 移除（滚动与任何动画都要重新做高斯模糊采样），
+  切页回顶由 `behavior: smooth` 改为瞬时，视图入场动画 240ms → 120ms。
+- 按钮 / 分段控件补 `:active` 按下即时反馈，不再等 160ms 的 hover 过渡。
+- **顺带修掉一个既有导航 bug**：`HUB 新能力`按钮的 `data-view="hubnew"` 不在 `setView()` 的白名单里，
+  点击永远跳回概览页；白名单补上 `hubnew`。
+
+### Verified
+
+- 主线程消息泵响应（`SendMessageTimeoutW(WM_NULL)`，25ms 一次采样 8 秒）：
+  - 0.4.2：`p95 = 994.02 ms`，`max = 1001.64 ms`，43 次采样里 5 次 >800ms（≈87% 时间在阻塞里）；
+  - 0.4.3：`p95 = 0.22 ms`，`max = 0.51 ms`，312 次采样 0 次 >50ms。
+- `/api/endpoint/events` 的 IPC 往返：`1002.7 / 2019.3 ms` → `1.0 / 0.9 ms`（`wait=0`）。
+- `/api/eq_unit` 首次调用 `644 ms` → `1.8 ms`（启动时不再和轮询抢主线程）。
+- 真实指针拖动增益滑块 40 步：41 个 `input` 事件全部落到滑块，拖动期间帧间隔 p95 5.7ms / max 5.7ms。
+- 8 个视图逐个点击：0 条 console 错误；`hubnew` 修复后可正常打开并渲染。
+- 可见顶层窗口仍为 1（`Tauri Window`），`pe_subsystem=2` 无回归。
+
 ## [0.4.2] - 2026-12-27
 
 ### Fixed

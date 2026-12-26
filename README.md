@@ -7,18 +7,20 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.2>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.3>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.2_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64_en-US.msi) | 5574656 B（5.32 MiB） | `36b652a429f7b5b321f3f71228c7aa7de535e9ac9058c2366dd4c30f5aa74f8d` |
-| [DH.Audio.Center_0.4.2_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.2/DH.Audio.Center_0.4.2_x64-setup.exe) | 4278067 B（4.08 MiB） | `6c9297db3f107100dbed07636ce9b02f2239c472d1d676a5ccce51b49793f069` |
+| [DH.Audio.Center_0.4.3_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.3/DH.Audio.Center_0.4.3_x64_en-US.msi) | 见 Release 资产 | 见 Release 资产 `digest` |
+| [DH.Audio.Center_0.4.3_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.3/DH.Audio.Center_0.4.3_x64-setup.exe) | 见 Release 资产 | 见 Release 资产 `digest` |
 
-MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.2_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
+MSI 适合静默分发（`msiexec /i "DH.Audio.Center_0.4.3_x64_en-US.msi" /qn`，需要管理员令牌：perMachine 安装普通权限会返回 1603 / Error 1925）；单机自用直接跑 NSIS 安装包（`/S` 静默，按当前用户装）。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
-0.4.2 修掉安装版启动多出的全黑窗口：`src-tauri/src/main.rs` 补回 `windows_subsystem = "windows"`，exe 的 PE 子系统从
-`console (3)` 回到 `GUI (2)`，同进程的 `ConsoleWindowClass` 顶层窗口消失（可见顶层窗口 2 → 1）。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.1 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.1>。
+0.4.3 修掉「所有按钮 / 滑块点一下慢半拍」：tauri 的同步命令跑在主线程（窗口消息泵）上，而前端每 250ms 的长轮询
+会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
+`async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
+0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.2 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.2>。
 
 ## 现状
 
