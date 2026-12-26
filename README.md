@@ -11,8 +11,8 @@
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.8_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64_en-US.msi) | TBD | TBD |
-| [DH.Audio.Center_0.4.8_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64-setup.exe) | TBD | TBD |
+| [DH.Audio.Center_0.4.8_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64_en-US.msi) | 5644288 B（5.38 MiB） | `e7fdca70d1f21db9a9b7b6561f6c2922ce459c3b18f91cc95a950a66895891c4` |
+| [DH.Audio.Center_0.4.8_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64-setup.exe) | 4325878 B（4.13 MiB） | `ca500cba3611b83bb60f697d9ebc338e67386d7b20c6384b7e8036bbb662ba18` |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
 MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.8_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
