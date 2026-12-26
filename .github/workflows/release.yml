@@ -1,15 +1,8 @@
-# DH Audio Center — 推 tag 即在 windows-latest 上产出 MSI + NSIS 并挂到 Release。
+# DH Audio Center — 推 tag 即在 windows-latest 上产出 MSI + NSIS 并挂到 Release（0.4.0 纯 Rust，无 Python 运行时）。
 #
 # 触发：push tag "v*" / 手动 workflow_dispatch
 # 产物：src-tauri/target/release/bundle/msi/*.msi、bundle/nsis/*-setup.exe
 # 细节与本地等价命令见 .github/workflows/README.md
-#
-# 本工作流不改写 src-tauri/tauri.conf.json：bundle.resources 里的
-# "../app/..."、"../scripts/..."、"../docs/..." 与 "resources/bundle/python"
-# 都是相对 src-tauri/ 的仓库内相对路径。其中两条被 .gitignore 排除、
-# 在干净 checkout 中不存在，由下面两个步骤补出来：
-#   1. scripts/fetch_embedded_python.py  -> src-tauri/resources/bundle/python（CPython 3.13.7 embeddable）
-#   2. scripts/gen_i18n.py --offline     -> app/data/i18n.json（18 语言 + 383 条 ui.*，不依赖厂商目录）
 name: release
 
 on:
@@ -33,11 +26,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Python 3.13 (bundle resources)
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
       - name: Rust stable (x86_64-pc-windows-msvc)
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -49,12 +37,6 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
           cache-on-failure: true
-
-      - name: Fetch embedded Python runtime
-        run: python scripts/fetch_embedded_python.py
-
-      - name: Generate i18n.json (offline)
-        run: python scripts/gen_i18n.py --offline
 
       # tauri-action 在没有 package.json / @tauri-apps/cli 依赖时会
       # `npm install -g @tauri-apps/cli@v2` 后直接调用 `tauri build`，

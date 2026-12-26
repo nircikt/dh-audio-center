@@ -1,153 +1,17 @@
-use std::io::{Read, Write};
-use std::net::TcpStream;
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
-use std::sync::Mutex;
-use tauri::{Manager, RunEvent, State};
+mod catalog;
+use std::time::Duration;
+use tauri::Manager;
 
 mod update;
-
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-/// 后端子进程句柄：Tauri 退出时一并结束，避免留下孤儿 Python 进程。
-struct Backend(Mutex<Option<Child>>);
-
-const BACKEND_HOST: &str = "127.0.0.1";
-const BACKEND_PORT: u16 = 8737;
-const HEALTH_PATH: &str = "/api/status";
-
-fn backend_healthy() -> bool {
-    let addr = format!("{}:{}", BACKEND_HOST, BACKEND_PORT);
-    if let Ok(mut stream) = TcpStream::connect_timeout(
-        &addr.parse().unwrap_or_else(|_| "127.0.0.1:8737".parse().unwrap()),
-        Duration::from_millis(300),
-    ) {
-        let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
-        let req = format!(
-            "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
-            HEALTH_PATH, addr
-        );
-        if stream.write_all(req.as_bytes()).is_ok() {
-            let mut resp = String::new();
-            if stream.read_to_string(&mut resp).is_ok() {
-                // Python http.server 默认回 HTTP/1.0，这里两种协议版本都接受。
-                let head = resp.lines().next().unwrap_or("");
-                let ok_status = head.starts_with("HTTP/1.1 200") || head.starts_with("HTTP/1.0 200");
-                return ok_status && resp.contains("\"connected\"");
-            }
-        }
-    }
-    false
-}
-
-fn wait_backend_healthy(timeout: Duration) -> bool {
-    let deadline = Instant::now() + timeout;
-    while Instant::now() < deadline {
-        if backend_healthy() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(120));
-    }
-    backend_healthy()
-}
-
-fn bundled_python(res_dir: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
-    let dir = res_dir?;
-    for candidate in [
-        dir.join("resources").join("bundle").join("python").join("pythonw.exe"),
-        dir.join("bundle").join("python").join("pythonw.exe"),
-        dir.join("python").join("pythonw.exe"),
-        dir.join("resources").join("bundle").join("python").join("python.exe"),
-        dir.join("bundle").join("python").join("python.exe"),
-        dir.join("python").join("python.exe"),
-    ] {
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
-fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
-    // Tauri 2 会把 resources 里的 "../app/x" 落成 <resource_dir>/app/x，
-    // 也兼容扁平布局 <resource_dir>/x，两种都探测。
-    let res_dir = app.path().resource_dir().ok();
-    let python = bundled_python(res_dir.as_deref())
-        .unwrap_or_else(|| std::path::PathBuf::from("python"));
-    let candidates: Vec<std::path::PathBuf> = res_dir
-        .iter()
-        .flat_map(|d| [d.join("app").join("server.py"), d.join("server.py")])
-        .collect();
-    let dev = std::path::PathBuf::from("../app/server.py");
-
-    let (server, workdir) = candidates
-        .iter()
-        .find(|p| p.exists())
-        .map(|p| {
-            let dir = p.parent().unwrap_or(std::path::Path::new(".")).to_path_buf();
-            (p.clone(), dir)
-        })
-        .or_else(|| {
-            if dev.exists() {
-                Some((dev.clone(), std::path::PathBuf::from("../app")))
-            } else {
-                None
-            }
-        })?;
-
-    if backend_healthy() {
-        eprintln!("[dh] 端口 {} 已有健康后端，复用现有进程", BACKEND_PORT);
-        return None;
-    }
-
-    // embedded Python 的 python313._pth 不把脚本自身目录加入 sys.path，
-    // 这里显式用 -c + runpy 以 __main__ 启动，保证同目录的
-    // vendorstore / winendpoint / endpoint_notify 可被正常导入。
-    let bootstrap = "import os, runpy, sys; sys.path.insert(0, os.getcwd()); runpy.run_path('server.py', run_name='__main__')";
-    // 后端 stderr 落盘，便于安装版排障（GUI 进程没有控制台）。
-    let log_path = app
-        .path()
-        .app_data_dir()
-        .unwrap_or_else(|_| workdir.clone())
-        .join("backend.log");
-    let log = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_path)
-        .ok();
-    let mut cmd = Command::new(&python);
-    cmd.args(["-c", bootstrap])
-        .current_dir(&workdir)
-        .env("DH_SERVER_SOURCE", &server)
-        .env("DH_DATA_DIR", app.path().app_data_dir().unwrap_or_else(|_| workdir.join("data")))
-        .env("PYTHONPATH", &workdir)
-        .stdout(Stdio::null());
-    cmd.stderr(match log.as_ref().and_then(|f| f.try_clone().ok()) {
-        Some(handle) => Stdio::from(handle),
-        None => Stdio::null(),
-    });
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| {
-            eprintln!("[dh] 启动后端失败: {e}（python={}）", python.display());
-            e
-        })
-        .ok()?;
-
-    if wait_backend_healthy(Duration::from_secs(8)) {
-        Some(child)
-    } else {
-        let _ = child.kill();
-        let _ = child.wait();
-        eprintln!("[dh] 后端 8 秒内未通过 /api/status 健康检查");
-        None
-    }
-}
+mod runtime;
+mod audio;
+mod hid;
+mod i18n;
+mod eqapply;
+mod eqwizard;
+mod inspect;
+mod modwrite;
+mod userprofiles;
 
 #[tauri::command]
 fn check_update() -> Result<update::UpdateInfo, String> {
@@ -177,32 +41,147 @@ fn install_update(app: tauri::AppHandle, url: Option<String>) -> Result<String, 
     Ok(format!("安装器已启动: {} ({size} B)", path.display()))
 }
 
+use serde_json::{json, Value};
+
+/// 前端所有 /api/* 请求的唯一 Tauri 入口：命令名由 fetch 桥接生成
+/// （api_get_status / api_post_eq / api_post_endpoint_volume ...）。
 #[tauri::command]
-fn backend_status(state: State<'_, Backend>) -> serde_json::Value {
-    let running = state
-        .0
-        .lock()
-        .map(|g| g.as_ref().map(|c| c.id()).is_some())
-        .unwrap_or(false);
-    serde_json::json!({
-        "running": running,
-        "healthy": backend_healthy(),
-        "url": format!("http://{}:{}/", BACKEND_HOST, BACKEND_PORT)
-    })
+fn api_invoke(command: String, body: Option<Value>, query: Option<Value>) -> Result<Value, String> {
+    Ok(dispatch(
+        &command,
+        body.unwrap_or_else(|| json!({})),
+        query.unwrap_or_else(|| json!({})),
+    )
+    .unwrap_or_else(|e| json!({ "ok": false, "error": e })))
+}
+
+/// 与 api_invoke 完全同一条分发路径，供 `DH_API_TEST` 冒烟测试直接调用。
+pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, String> {
+    let b = body;
+    let q = query;
+    if let Ok(path) = std::env::var("DH_API_LOG") {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = writeln!(f, "{}", command);
+        }
+    }
+    let p = command.trim_start_matches("api_").to_string();
+    let segs: Vec<&str> = p.split('_').collect();
+    let get = segs.first().copied() == Some("get");
+    let path = segs.iter().skip(1).copied().collect::<Vec<_>>().join("/");
+    let obj = b.as_object().cloned().unwrap_or_default();
+    q.as_object().map(|m| m.iter()).into_iter().flatten().for_each(|(k, v)| { /* query 透传在下方 args 中处理 */ let _ = (k, v); });
+
+    fn num(v: Option<&Value>, default: f64) -> f64 {
+        v.and_then(Value::as_f64).unwrap_or(default)
+    }
+    fn strv(v: Option<&Value>) -> String {
+        v.and_then(Value::as_str).unwrap_or("").to_string()
+    }
+    fn arr(v: Option<&Value>) -> Vec<f64> {
+        v.and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_f64).collect())
+            .unwrap_or_default()
+    }
+
+    let res = match (get, path.as_str()) {
+        // ---- P0: 核心 APO 控制 ----
+        (true, "status") => Ok(runtime::status()),
+        (true, "devices") => Ok(runtime::devices()),
+        (true, "presets") => Ok(runtime::presets()),
+        (true, "eq_unit") => Ok(json!({"unit": runtime::eq_unit()})),
+        (true, "driver") => Ok(catalog::driver()),
+        (true, "catalog") => Ok(catalog::catalog()),
+        (true, "modules") => Ok(catalog::modules()),
+        (true, "led") => Ok(catalog::led()),
+        (true, "hub") => Ok(catalog::hub()),
+        (true, "firmware") => Ok(catalog::firmware()),
+        (true, "deviceinfo") => Ok(catalog::deviceinfo()),
+        (true, "vendor") => Ok(audio::vendor_read_all()),
+        (true, "eqpreset") => Ok(json!({"ok": true, "presets": audio::list_eq_presets()})),
+        (true, "eqvendor") => Ok(catalog::eqvendor()),
+        (true, "endpointlist") => Ok(audio::api_endpointlist()),
+        (true, "autoswitch") => Ok(catalog::autoswitch()),
+        (true, "userprofile") => Ok(json!({
+            "ok": true,
+            "profiles": audio::list_user_profiles(),
+            "dir": audio::user_profiles_dir().to_string_lossy().to_string()
+        })),
+        (true, "i18n") => Ok(catalog::i18n()),
+        (true, "endpoint") => audio::endpoint_list(),
+        (true, "endpoint/meter") => audio::meter(&strv(q.get("id").or(obj.get("id")))),
+        (true, "endpoint/events") => Ok(audio::poll_events(num(q.get("since").or(obj.get("since")), 0.0) as u64, num(q.get("wait").or(obj.get("wait")), 20.0) as u64)),
+        (true, "hid/endpoints") => Ok(hid::hid_endpoints()),
+        (true, "hid/status") => Ok(hid::hid_status()),
+        (true, "hid/battery") => Ok(hid::battery_query()),
+        (true, "session") => Ok(json!({
+            "ok": true, "sessions": [],
+            "reason": "音频会话控制未启用（Rust 内核暂无 ISimpleAudioVolume 封装）"
+        })),
+        (true, "eqwizard") => Ok(eqwizard::steps_metadata()),
+        (true, "asr/status") => Ok(inspect::asr_status()),
+        (true, "firmware/inspect") => Ok(json!({"ok": true, "found": false})),
+        (true, "userprofile/export") => userprofiles::export(&strv(q.get("name").or(obj.get("name")))),
+
+        // ---- P0: 写入 ----
+        (false, "gain") => Ok(runtime::set_gain(num(obj.get("percent"), 100.0) as u16)),
+        (false, "bypass") => Ok(runtime::set_bypass(obj.get("enabled").and_then(Value::as_bool).unwrap_or(false))),
+        (false, "drc") => Ok(runtime::set_drc(obj.get("enabled").and_then(Value::as_bool).unwrap_or(false), num(obj.get("mode"), 1.0) as u8)),
+        (false, "eq") => Ok(runtime::set_eq(obj.get("enabled").and_then(Value::as_bool).unwrap_or(false), &arr(obj.get("bands")))),
+        (false, "preset") => Ok(runtime::apply_preset(&strv(obj.get("name")))),
+        (false, "endpoint/default") => audio::set_default(&strv(obj.get("id"))),
+        (false, "endpoint/volume") => audio::set_volume(&strv(obj.get("id")), obj.get("percent").and_then(Value::as_f64).map(|x| x as f32), obj.get("mute").and_then(Value::as_bool)),
+        (false, "endpoint/balance") => audio::set_balance(&strv(obj.get("id")), num(obj.get("balance"), 0.0) as f32),
+        (false, "endpoint/state") => audio::set_enabled(&strv(obj.get("id")), obj.get("enabled").and_then(Value::as_bool).unwrap_or(true), obj.get("restart").and_then(Value::as_bool).unwrap_or(false)),
+        (false, "endpointlist") => audio::save_endpointlist(obj.get("order").unwrap_or(&Value::Null), obj.get("show").unwrap_or(&Value::Null)),
+        (false, "i18n/set") => audio::set_i18n_lang(&strv(obj.get("lang"))).map(|lang| json!({"ok": true, "lang": lang})),
+        (false, "vendor/prop") => {
+            let props = obj.get("props").and_then(Value::as_object).cloned().unwrap_or_default();
+            audio::vendor_set_props(&props, obj.get("live_only").and_then(Value::as_bool).unwrap_or(true), obj.get("profile").and_then(Value::as_str), "dh-api", obj.get("scope").and_then(Value::as_str))
+        }
+        (false, "vendor/profile") => audio::set_active_vendor_profile(&strv(obj.get("name"))),
+        (false, "eqpreset/save") => {
+            let bands: Vec<f64> = arr(obj.get("bands"));
+            let b = if bands.len() >= 10 { Some(bands.as_slice()) } else { None };
+            audio::save_eq_preset(&strv(obj.get("name")), b, obj.get("enabled").and_then(Value::as_bool).unwrap_or(true))
+        }
+        (false, "eqpreset/delete") => audio::delete_eq_preset(&strv(obj.get("name"))),
+        (false, "eqpreset/apply") => eqapply::apply_eq_preset(&strv(obj.get("name"))),
+        (false, "eqvendor/apply") => {
+            let idx = obj.get("index").and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)));
+            match idx {
+                Some(i) if (0..=11).contains(&i) => eqapply::apply_vendor_eq(i),
+                _ => Err("index 必须是 0-11".to_string()),
+            }
+        }
+        (false, "module") => modwrite::module_write(&b),
+        (false, "vendor/eq_sync") => eqapply::eq_sync(&b),
+        (false, "userprofile/save") => audio::save_user_profile_snapshot(&strv(obj.get("name")), b.clone()).map_err(String::from),
+        (false, "userprofile/delete") => audio::delete_user_profile(&strv(obj.get("name"))).map(|n| json!({"ok": true, "name": n})),
+        (false, "userprofile/apply") => userprofiles::apply(&b),
+        (false, "userprofile/import") => userprofiles::import(&b),
+        (false, "autoswitch") => Ok(catalog::save_autoswitch(&b)),
+        (false, "hid/battery") => Ok(hid::battery_query()),
+        (false, "hid/status") => Err("method not allowed".to_string()),
+        (false, "firmware/inspect") => inspect::firmware_inspect(&strv(obj.get("path"))),
+        (false, "eqwizard") => eqwizard::recommend(obj.get("answers").unwrap_or(&Value::Null), num(obj.get("gain"), 0.85)),
+
+        _ => Err(format!("未知的 Rust API: {} {}", if get { "GET" } else { "POST" }, path)),
+    };
+    res
 }
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![backend_status, check_update, install_update])
-        .setup(|app| {
+        .invoke_handler(tauri::generate_handler![check_update, install_update, api_invoke])
+        .setup(move |app| {
+            let out = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir())
+                .join("update-test.json");
             if std::env::var("DH_UPDATE_TEST").is_ok() {
-                let out = app
-                    .path()
-                    .app_data_dir()
-                    .unwrap_or_else(|_| std::env::temp_dir())
-                    .join("update-test.json");
                 let mode = std::env::var("DH_UPDATE_TEST").unwrap_or_default();
                 let payload = match update::check() {
                     Ok(info) => {
@@ -231,31 +210,14 @@ pub fn run() {
                     }
                     Err(e) => format!("{{\"mode\":\"{mode}\",\"error\":\"{}\"}}", e.replace('\\', "\\\\")),
                 };
-                if let Some(dir) = out.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
+                if let Some(dir) = out.parent() { let _ = std::fs::create_dir_all(dir); }
                 let _ = std::fs::write(&out, payload);
                 std::process::exit(0);
             }
-            let child = spawn_backend(app.handle());
-
-            let state = app.state::<Backend>();
-            if let Ok(mut slot) = state.0.lock() {
-                *slot = child;
-            }
+            audio::start_watcher();
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while building DH Audio Center")
-        .run(|app_handle, event| {
-            if let RunEvent::Exit = event {
-                let state = app_handle.state::<Backend>();
-                if let Ok(mut slot) = state.0.lock() {
-                    if let Some(child) = slot.as_mut() {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    }
-                };
-            }
-        });
+        .run(|_app_handle, _event| {});
 }

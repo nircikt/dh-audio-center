@@ -13,8 +13,8 @@
 
 ```text
 UI（静态前端 / 托盘菜单）
-  │ HTTP + JSON，仅绑定 127.0.0.1:8737
-本地 HTTP 后端（单进程，普通权限）
+  │ Tauri IPC（invoke → dispatch），进程内，无端口无子进程（0.4.0 起）
+Rust 内核（同一个 exe，普通权限）
   │
 适配层（Provider 统一接口：status / apply / restore / verify）
   ├─ SpectralAudioProvider ── spectral_apo_runtime.exe（stdout JSON）
@@ -53,7 +53,11 @@ UI（静态前端 / 托盘菜单）
 | 75% 强度 | 89,538 | 与上行差值 8,000 = `250<<5`，确认 gain 起于 bit5 |
 | gain 100% + strength 75% + bypass + gameId=2 | 232,619,282 | 32,000 + `750<<17`=98,304,000 + bit27=134,217,728 + bit4=16 + bit1=2 + bit16=65,536 |
 
-## 3. API 契约（127.0.0.1:8737）
+## 3. API 契约（进程内 dispatch，命令名 `api_get_*` / `api_post_*`）
+
+> 0.4.0 起不再有 HTTP 层：`app/web/index.html` 顶部把 `fetch("/api/x/y")` 重写成
+> `invoke("api_post_x_y", { body, query })`，由 `src-tauri/src/lib.rs::dispatch` 分发。
+> 下表保留字段契约（历史 HTTP 方法与路径一一对应），方法列仅作语义说明。
 
 | 方法 | 路径 | 请求体 | 响应（200） |
 |---|---|---|---|
@@ -73,7 +77,7 @@ UI（静态前端 / 托盘菜单）
 | 阶段 | 动作 | 失败处理 |
 |---|---|---|
 | 启动 | 读 `install.json` 取端点与 DLL 哈希 → 探测 CLI → 只读采集一次 `status` | 哈希不符或端点缺失：以 degraded 模式起服务，仅提供 `/api/status`、`/api/devices` |
-| 绑定 | 仅 `127.0.0.1:8737`，校验 `Origin`，写操作需本地启动时生成的会话令牌 | 校验失败返回 403 |
+| 绑定 | 无监听端口；IPC 只在本进程内可达，写操作依赖 Windows 权限（非管理员返回结构化 `error 5`） | 越权提示回 UI |
 | 退出 | 不还原、不重置参数，保持用户当前音效状态 | — |
 
 ## 4. 失败与回滚

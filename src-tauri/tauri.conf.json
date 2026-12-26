@@ -1,12 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DH Audio Center",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "identifier": "top.dailing.dh-audio-center",
   "build": {
     "frontendDist": "../app/web"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "DH Audio Center",
@@ -24,6 +25,9 @@
       "csp": null
     }
   },
+  "build": {
+    "frontendDist": "../app/web"
+  },
   "bundle": {
     "active": true,
     "targets": [
@@ -37,23 +41,10 @@
       "icons/icon.png"
     ],
     "resources": {
-      "../app/server.py": "server.py",
-      "../app/vendorstore.py": "vendorstore.py",
-      "../app/winendpoint.py": "winendpoint.py",
-      "../app/hid_status.py": "hid_status.py",
-      "../app/hid_endpoint_map.py": "hid_endpoint_map.py",
-      "../app/hid_battery.py": "hid_battery.py",
-      "../app/eq_wizard.py": "eq_wizard.py",
-      "../app/asr_local.py": "asr_local.py",
-      "../app/endpoint_notify.py": "endpoint_notify.py",
-      "../app/run.bat": "run.bat",
-      "../app/run-as-admin.bat": "run-as-admin.bat",
       "../app/data/vendor": "data/vendor",
       "../app/data/i18n.json": "data/i18n.json",
-      "../scripts/gen_i18n.py": "scripts/gen_i18n.py",
       "../docs/features.json": "docs/features.json",
-      "../app/web": "web",
-      "resources/bundle/python": "bundle/python"
+      "../app/web": "web"
     },
     "windows": {
       "webviewInstallMode": {

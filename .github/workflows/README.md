@@ -32,17 +32,12 @@ git push origin :refs/tags/v0.2.1
 
 - job id / name：`release` / `release-windows-msi-nsis`，`runs-on: windows-latest`
 - 权限：`permissions: contents: write`（创建 Release、上传资产靠内置 token）
-- 步骤（8 步）：
+- 步骤（6 步，0.4.0 起纯 Rust，无 Python 准备步骤）：
   1. `actions/checkout@v4`
-  2. `actions/setup-python@v5`（Python 3.13，仅用于补两个被 gitignore 的资源）
-  3. `dtolnay/rust-toolchain@stable`（target `x86_64-pc-windows-msvc`）
-  4. `Swatinem/rust-cache@v2`（`workspaces: "src-tauri -> target"`）
-  5. `python scripts/fetch_embedded_python.py` → 下载 CPython 3.13.7 embeddable 到
-     `src-tauri/resources/bundle/python/`（34 个文件）
-  6. `python scripts/gen_i18n.py --offline` → 生成 `app/data/i18n.json`（18 语言、
-     383 条 `ui.*`、`displayNames` 齐全；不读厂商目录）
-  7. `actions/setup-node@v4`（Node 20）
-  8. `tauri-apps/tauri-action@v0`（`args: --bundles msi,nsis`）
+  2. `dtolnay/rust-toolchain@stable`（target `x86_64-pc-windows-msvc`）
+  3. `Swatinem/rust-cache@v2`（`workspaces: "src-tauri -> target"`）
+  4. `actions/setup-node@v4`（Node 20）
+  5. `tauri-apps/tauri-action@v0`（`args: --bundles msi,nsis`）
 
 本仓库没有 `package.json`，也没有 `@tauri-apps/cli` 依赖，所以 `tauri-action`
 会自己 `npm install -g @tauri-apps/cli@v2`，然后执行 `tauri build --bundles msi,nsis`，
@@ -71,10 +66,9 @@ git push origin :refs/tags/v0.2.1
 
 ## 和本地构建的等价关系
 
-本地（README「运行」一节同款）：
+本地（README「构建」一节同款）：
 
 ```bat
-python scripts\fetch_embedded_python.py
 cargo tauri build --bundles msi,nsis
 ```
 
@@ -82,23 +76,19 @@ CI 里执行的是同一条 `tauri build --bundles msi,nsis`（由 tauri-action 
 `@tauri-apps/cli@v2` 调用），区别只有三点：
 
 1. 不传 `--target`，Windows runner 默认就是 `x86_64-pc-windows-msvc`（与 `rust-toolchain` 的 target 一致）。
-2. 省掉了 `fetch_embedded_python.py`（见下一节的前置条件）。
-3. 多出 rust-cache 与 Release 上传。
+2. 多出 rust-cache 与 Release 上传。
 
-CI 不改 `tauri.conf.json`：`bundle.resources` 里的 `../app/...`、`../scripts/...`、
-`../docs/...`、`resources/bundle/python` 都是相对 `src-tauri/` 的仓库内相对路径，
-在 checkout 出来的干净树里原样成立。
+CI 不改 `tauri.conf.json`：`bundle.resources` 里的 `../app/data/vendor`、`../app/data/i18n.json`、
+`../docs/features.json` 都是相对 `src-tauri/` 的仓库内相对路径；`app/data/i18n.json`
+已在 0.3.0 随代码入库（765250 B，18 语言完整版），干净 checkout 可直接构建，不再需要任何 Python 步骤。
 
-## 被 gitignore 的两个资源（已由工作流补齐）
+## 打包资源（0.4.0）
 
-`bundle.resources` 里有两条路径被 `.gitignore` 排除、干净 checkout 里不存在，
-`tauri-utils` 的 `resources.rs::resource_from_path` 对字面路径缺失会直接报
-`ResourcePathNotFound`。工作流用第 5、6 两步补出来：
-
-| 资源键 | 谁生成 | 产物 |
+| 资源键 | 来源 | 产物 |
 |---|---|---|
-| `resources/bundle/python` | `scripts/fetch_embedded_python.py` | `python-3.13.7-embed-amd64.zip` 解包，34 个文件 |
-| `../app/data/i18n.json` | `scripts/gen_i18n.py --offline` | 394784 B，18 locale × 383 条 `ui.*` + `displayNames` |
+| `../app/data/vendor` | 仓库内 | 厂商只读配置 JSON（DefaultProfiles / EQ2Preset / LEDColorArrayConfig 等） |
+| `../app/data/i18n.json` | 仓库内 | 765250 B，18 locale × 357 厂商键 + 383 `ui.*` |
+| `../docs/features.json` | 仓库内 | 30 模块矩阵 |
 
 离线 `i18n.json` 与本地带厂商译文的 `app/data/i18n.json`（765250 B）的差别只有
 `strings` 里的 357 条厂商 XAML 键：离线时 `strings["en-US"]` 只有 12 条

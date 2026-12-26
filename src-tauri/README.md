@@ -1,80 +1,66 @@
-# DH Audio Center · Tauri 2 外壳
+# DH Audio Center · Tauri 2 应用本体
 
-把现有 Python 服务 + 静态前端包成 Windows 桌面应用。**本仓库只提供源码**；
-本机没有 Rust 工具链，构建在装有 Rust 的机器上完成。
+0.4.0 起这里就是**全部业务逻辑**：单 exe、无 Python 运行时、无本地端口、无子进程（厂商 CLI 除外）。
 
-## 结构
+## 模块划分
 
 ```text
 src-tauri/
-├─ Cargo.toml            依赖：tauri 2 / tauri-plugin-shell / serde
+├─ Cargo.toml            依赖：tauri 2 / tauri-plugin-shell / serde_json / ureq / windows 0.62
 ├─ build.rs              tauri-build
-├─ tauri.conf.json       窗口 1280×860、浅色主题、把 ../app/web 作为前端
-├─ capabilities/default.json  默认能力集（core + shell）
-├─ icons/                32/128/256/512 PNG + 多尺寸 icon.ico（脚本生成，见下）
+├─ tauri.conf.json       窗口 1280×860、浅色主题、前端 ../app/web、资源 data/vendor + i18n.json + features.json
+├─ capabilities/default.json
+├─ icons/
 └─ src/
-   ├─ main.rs            入口
-   └─ lib.rs             启动/退出时托管 Python 后端子进程 + backend_status 命令
+   ├─ main.rs            入口（只调 dh_audio_center_lib::run）
+   ├─ lib.rs             Tauri builder / 自更新命令 / dispatch 单点路由
+   ├─ runtime.rs         spectral_apo_runtime.exe CLI、settings 32 位位域 encode/decode、预设
+   ├─ audio.rs           Core Audio（端点/音量/静音/平衡/电平/启用禁用/IPolicyConfig）、厂商存储、本地 JSON 存储、2 s 端点轮询
+   ├─ hid.rs             SetupAPI + HID 只读枚举、HID↔端点关联、COL02 电量查询帧
+   ├─ catalog.rs         驱动版本 / 参数库 / 模块规格 / LED / HUB / 固件 / 设备 USB 信息 / 自动切换
+   ├─ eqapply.rs         EQ 预设与原厂曲线应用、APO↔厂商双向同步
+   ├─ eqwizard.rs        本地 EQ 向导（5 步 × 4 选项，确定性算法）
+   ├─ modwrite.rs        19 模块 × 67 键白名单写入
+   ├─ userprofiles.rs    配置档导出 / 应用 / 导入
+   ├─ inspect.rs         固件包只读校验（SHA-256 + 四要素）与离线 ASR 状态
+   ├─ i18n.rs            内置兜底字符串
+   ├─ update.rs          GitHub Release 自更新（下载 → 静默覆盖安装 → 重启）
+   └─ bin/api-smoke.rs   无 GUI 冒烟测试（见下）
 ```
 
-## 运行模型
+## 路由分发
 
-1. 应用启动 → `lib.rs` 优先使用打包的 `resources/bundle/python/python.exe`（embedded Python 3.13），
-   以 `-c` + `runpy` 拉起 `server.py`（解决 `python313._pth` 不把脚本目录加入 `sys.path` 的问题）；
-   端口 `127.0.0.1:8737`，启动后 GET `/api/status` 做 8 s 健康检查，
-   若端口已有健康后端则复用，不启动第二份。
-2. `DH_DATA_DIR` 指向 `%APPDATA%\top.dailing.dh-audio-center`，配置档 / EQ 预设 /
-   自动切换 / i18n 语言状态 / 厂商备份均写用户数据目录，不写 Program Files。
-3. WebView2 加载 `app/web/index.html`，页面用相对路径请求 `/api/*`。
-4. 应用退出 → `RunEvent::Exit` 里 `child.kill()` + `child.wait()`，不留孤儿进程。
-5. 开发模式（`tauri dev`）从仓库 `../app/server.py` 启动，便于热改。
+`app/web/index.html` 顶部把 `fetch("/api/a/b")` 重写成 `invoke("api_get_a_b" / "api_post_a_b", { body, query })`，
+`lib.rs::dispatch(command, body, query)` 用一张 `(method, path)` 表分发到上面各模块；未知路径返回 `{ok:false,error}`。
+`/api/endpoint/meter`、`/api/endpoint/events`、`/api/userprofile/export` 三个带 query 的路径从 `query`/`body` 里取参。
 
-后端仍是 Python 的原因：APO 参数写入靠 `spectral_apo_runtime.exe`，
-厂商存储读写是纯文件操作，Python 侧已验证；Rust 只做进程托管与窗口，
-避免为同样的逻辑维护第二套实现。
-
-## 构建步骤（Windows）
-
-先决条件：Visual Studio Build Tools（C++ 工作负载）、Rust `stable-msvc`、
-Tauri 2 CLI；构建 MSI 还需 WiX Toolset v3。WebView2 运行时可用
-`embedBootstrapper` 在首次安装时联网拉取。
+## 构建
 
 ```powershell
-# 1. 安装构建工具（已安装可跳过）
-winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-winget install Rustlang.Rustup
-rustup default stable-msvc
-cargo install tauri-cli --version "^2" --locked
-winget install WiXToolset.WiXToolset --version 3.14.0
-
-# 2. 安装 WebView2（Win11 自带；Win10 需装）
-winget install Microsoft.EdgeWebView2Runtime
-
-# 3. 准备免安装 embedded Python（仅标准库 + ctypes，不入库二进制）
-python ../scripts/fetch_embedded_python.py
-
-# 4. 构建
 cd src-tauri
-cargo tauri build --bundles msi,nsis
+cargo check                                          # ~2 s（增量）
+cargo build --profile release-fast                    # 开发/自测，秒级增量
+cargo tauri build --bundles msi,nsis                  # 出安装包（CI 同款）
 ```
 
-打包资源包含 `server.py`、`vendorstore.py`、`winendpoint.py`、`endpoint_notify.py`、
-`hid_status.py`、`bundle/python/*`、厂商只读配置 `data/vendor/*`、`data/i18n.json`、
-`scripts/gen_i18n.py`、`docs/features.json` 与 `app/web`。
-可写数据不打进包，运行时在 `%APPDATA%\top.dailing.dh-audio-center` 生成。
+先决条件：VS Build Tools（C++ 工作负载）、Rust stable-msvc、Tauri 2 CLI、WiX v3（仅 MSI）。
+`tauri.conf.json` 的 `resources` 只列厂商 JSON、`i18n.json`、`features.json` 与 `app/web`，**不再包含任何 .py**。
 
-构建后验证：`bundle/msi/*.msi` 与 `bundle/nsis/*-setup.exe` 存在；
-安装后进程树含 embedded `python.exe`，`/api/status`、`/api/i18n`、`/api/endpoint`、
-`/api/vendor`、`/api/hid/status` 均 HTTP 200；管理员模式下 `/api/eq` 写入成功；
-退出应用后 8737 端口无孤儿进程。
+## 接口冒烟测试
+
+```powershell
+cargo build --profile release-fast --bin api-smoke
+$env:DH_API_TEST="C:\path\api_rust.json"
+$env:DH_API_CMDS="get:status;get:modules;post:gain|{`"percent`":120}"
+.\target\release-fast\api-smoke.exe
+```
+
+一次跑完写成一个 JSON 对象，键是 `get:status` 这样的 `方法:路径`。
+`work/cmp_diff.py` 会把这份输出与 Python 版基线（`work/api_py.json`）逐字段比对，忽略 `stats`/`peak`/时间戳/哈希。
 
 ## 已知限制
 
-- 写入 APO（`/api/eq`、`/api/gain`）需要管理员：打包后的应用需以管理员启动，
-  或保留 `run-as-admin.bat` 由用户提权。
-- `tauri.conf.json` 的 `resources` 显式列出所需文件，构建前确认
-  `app/data/vendor/` 里的厂商 JSON 已就位（仓库内已含）。
-- 图标由 `work/make_icons.py` 生成（BOSE 风格：#15171a 圆角底 + 白色耳机声波），
-  可用 `python work/make_icons.py` 重新生成。全套为 `32x32.png` / `128x128.png` /
-  `128x128@2x.png`（256）/ `icon.png`（512）/ `icon.ico`（16·32·48·64·128·256 六个条目），
-  全部 RGBA、圆角外 alpha=0。修改配色或图形后重跑脚本即可覆盖，无需 Rust 工具链。
+- 写入 APO（`eq`/`gain`/`drc`）需要管理员：用开始菜单里的 `DH Audio Center (Admin)`，
+  或开发时 `cargo run --profile release-fast` 后用管理员终端启动 exe。
+- 厂商 `EffectStatus`/`Profiles.json` 是活合约面：写入前按 tag 备份到 `%APPDATA%\top.dailing.dh-audio-center\vendor_backup\<tag>-<时间戳>`。
+- 图标由 `work/make_icons.py` 生成（BOSE 风格），改配色后重跑即可覆盖。

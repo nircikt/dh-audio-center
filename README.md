@@ -1,6 +1,6 @@
 # DH Audio Center
 
-戴灵（DaiLing）G3 耳机驱动的**轻量控制面**：单进程本地服务 + 单页 UI，不打包厂商驱动、不注入游戏进程，只通过 Windows 音频链路（SpectralAudio APO / 端点枚举）改参数。
+戴灵（DaiLing）G3 耳机驱动的**轻量控制面**：单个 Rust（Tauri 2）进程 + 单页 UI，不打包厂商驱动、不注入游戏进程，只通过 Windows 音频链路（SpectralAudio APO / 端点枚举）改参数。
 
 面向三角洲这类 FPS 的脚步声、方位感与响度平衡，直接改写 10 段 EQ 与响度。
 不含红队模式——那是 DSH 的概念，本应用不提供。
@@ -23,7 +23,7 @@ MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.1_x64_en-US.msi" /qn`�
 
 | 项 | 值 |
 |---|---|
-| 后端 | Python 3.13 标准库 `http.server`，`127.0.0.1:8737` |
+| 内核 | 纯 Rust（Tauri 2，0.4.0 起全量 Rust）：无 Python 运行时、无本地端口、无子进程，前端经 `invoke` 直调 |
 | 前端 | 单文件 `app/web/index.html`（BOSE 风格设计令牌：`#f4f4f5` 底、白色 20px 圆角卡、零边框零阴影、`#15171a` 单色、大数字 300 字重、Inter / Segoe UI / PingFang SC） |
 | 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
 | 覆盖 | 19 个效果模块 / 67 个参数已接（原厂 30 模块矩阵：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK） |
@@ -34,16 +34,14 @@ MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.1_x64_en-US.msi" /qn`�
 
 ## 运行
 
-```bat
-rem 普通权限：只读（状态、设备、参数库）
-app\run.bat
-rem 管理员：可写入 EQ / 增益 / DRC
-app\run-as-admin.bat
-```
-
-浏览器打开 <http://127.0.0.1:8737/>。
+装完直接跑 `DH Audio Center`（只读）或 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
+开发态：`cd src-tauri && cargo run --profile release-fast`。
+`app/server.py` 与 9 个 Python 模块仅作为 0.4.0 重写前的**行为规格**留档，安装包不再包含它们。
 
 ## API
+
+0.4.0 起这些路径不再走 HTTP：`app/web/index.html` 顶部把 `fetch("/api/...")` 重写成
+`invoke("api_get_*" / "api_post_*")`，由 `src-tauri/src/lib.rs::dispatch` 单点分发。下表描述同一套语义。
 
 `GET /api/hid/status` 为纯只读 HID 状态快照（`GENERIC_READ` + COL03 `rid=237` `HidD_GetFeature`，200 ms 缓存），
 电量 / 插孔 / 物理按键字段在未完成交互差分前均为 `unconfirmed`，`POST` 返回 `405`。
@@ -103,22 +101,26 @@ app\run-as-admin.bat
 
 i18n 资源由 `python scripts/gen_i18n.py` 从旧版 `D:\DAILING\UI\Resources\Language` 的 18 语言 XAML 生成 `app/data/i18n.json`（运行时文件，不入库）：18 语言 × 357 个厂商键 + 373 个 `ui.*` 页面文案键（含 `en-US` 与 `ja-JP` 译文，其余语言回退英文，缺失项以 `zh-CN` 兜底；`EN_VENDOR_FIX` 另修正 12 条 `en-US` 厂商中文残留）。`app/web/index.html` 的静态说明、表头、占位符、aria/title 属性与四段脚本中的动态状态、提示和确认文案均通过 `data-i18n*` / `t()` 绑定，切换语言时通过 `i18n:change` 事件即时重绘；后端返回的错误原文不受此绑定影响。
 
-## 桌面外壳（Tauri 2，可选）
+## 桌面外壳（Tauri 2，纯 Rust）
 
-`src-tauri/` 提供 Tauri 2 桌面外壳：WebView2 承载现有前端，启动时拉起内置免安装 embedded Python 3.13
-（仅标准库 + ctypes，无需系统 Python），通过 `/api/status` 健康检查；`DH_DATA_DIR` 指向
-`%APPDATA%\top.dailing.dh-audio-center`。退出时 `kill()` + `wait()` 回收后端进程。
+`src-tauri/` 就是应用本体，0.4.0 已把全部业务搬进 Rust：APO 位域编解码与 CLI 调用（`runtime.rs`）、
+Core Audio 端点 / 会话 / 策略配置（`audio.rs`）、SetupAPI + HID 只读枚举与电池查询（`hid.rs`）、
+厂商 `ProgramData` 存储与预设（`audio.rs` / `eqapply.rs`）、模块白名单写入（`modwrite.rs`）、
+配置档（`userprofiles.rs`）、EQ 向导（`eqwizard.rs`）、固件校验与离线 ASR 探测（`inspect.rs`）、
+官网驱动/HUB/LED/参数库静态资源（`catalog.rs`）、自更新（`update.rs`）。
 
-打包前先准备 embedded Python 运行时（仓库不入库二进制，离线时可跳过已存在目录）：
+数据目录保持 `%APPDATA%\top.dailing.dh-audio-center`（可用 `DH_DATA_DIR` 覆盖），厂商存储仍读写
+`C:\ProgramData\SOMIC\DAILING`（可用 `SOMIC_DAILING_ROOT` 覆盖）。
 
 ```powershell
-python scripts/fetch_embedded_python.py
 cd src-tauri
-cargo tauri build --bundles nsis
+cargo build --profile release-fast          # 秒级增量
+cargo tauri build --bundles nsis,msi        # 出安装包（CI 同款命令）
 ```
 
-产物 `src-tauri/target/release/bundle/nsis/DH Audio Center_0.3.0_x64-setup.exe`（12.23 MiB），0.2.0 的 12.21 MiB 包已在本机实测安装
-与全部 16 条核心 API；写 APO 参数仍需管理员权限（`app/run-as-admin.bat`）。详见 [src-tauri/README.md](src-tauri/README.md)。
+无 GUI 的接口冒烟测试：`cargo build --profile release-fast --bin api-smoke`，
+再用 `DH_API_TEST=<输出.json>` + `DH_API_CMDS="get:status;post:gain|{\"percent\":120}"` 跑一遍 `dispatch`。
+写 APO 参数仍需管理员权限。
 
 ## 逆向结论（静态分析，未执行厂商安装包）
 
@@ -140,9 +142,11 @@ cargo tauri build --bundles nsis
 ## 目录
 
 ```text
-app/            本地服务 + 单页 UI + 厂商配置数据
+src-tauri/      Rust 应用本体（0.4.0 起全部业务逻辑）
+app/            单页 UI + 厂商配置数据 + Python 版行为规格（仅留档，不打包）
 docs/           RECON.md（旧版驱动逆向）、HUB-REVERSE.md（新版 HUB 彻底逆向 + 设计令牌）、
-                FEATURES.md / features.json（30 模块矩阵）、ARCHITECTURE.md
+                FEATURES.md / features.json（30 模块矩阵）、ARCHITECTURE.md、
+                rust-port-map.md（Python → Rust 的 56 条路由迁移对照）
 scripts/        辅助脚本
 ```
 

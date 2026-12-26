@@ -2,19 +2,11 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "DH Audio Center 默认能力集",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
-    "shell:allow-open",
-    {
-      "identifier": "shell:allow-execute",
-      "allow": [
-        {
-          "name": "python",
-          "cmd": "python",
-          "args": true
-        }
-      ]
-    }
+    "shell:allow-open"
   ]
 }

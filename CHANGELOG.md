@@ -1,6 +1,39 @@
 # 更新日志
 
-DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个 Python 3.13 进程服务 + 单页 UI，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [0.4.0] - 2026-12-27
+
+### Changed
+
+- **全量 Rust 重写，删掉 Python 运行时**：0.3.x 的形态是「Tauri 外壳 + 内嵌 embedded Python 3.13 + `127.0.0.1:8737` HTTP 后端 + 子进程健康检查」。
+  0.4.0 把 `server.py`（1475 行）与 9 个 Python 模块（`winendpoint` / `endpoint_notify` / `vendorstore` / `hid_endpoint_map` / `hid_status` / `hid_battery` / `eq_wizard` / `asr_local`）全部搬进 Rust，
+  改为 **进程内 `invoke` → `dispatch`**：无 Python 目录、无监听端口、无子进程（只剩厂商 `spectral_apo_runtime.exe` 必须调）。
+- **路由收敛到一张表**：`app/web/index.html` 顶部重写 `fetch("/api/...")` 为 `invoke("api_get_*"/"api_post_*", { body, query })`，
+  由 `src-tauri/src/lib.rs::dispatch` 按 `(method, path)` 分发；56 条 `(方法,路径)`（前端真实使用 50 条）全部有 Rust 实现。
+- **包体与启动**：安装包不再带 `bundle/python`（34 个文件 / 9 MiB 级运行时），冷启动从「拉起 pythonw + 等 `/api/status` 健康检查」变为直接进窗口。
+
+### Added
+
+- **Tauri 命令层**：`check_update` / `install_update`（0.3.2 的自更新逻辑保留）+ `api_invoke` 单一入口。
+- **无 GUI 冒烟测试**：`cargo build --profile release-fast --bin api-smoke` +
+  `DH_API_TEST=<out.json>` `DH_API_CMDS="get:status;post:gain|{\"percent\":120}"`，走与 UI 完全相同的 `dispatch`。
+- **A/B 对照工具**：`work/api_py.json`（Python 版 22 条 GET 真实响应基线）与 `work/cmp_diff.py`（递归逐字段比对，忽略 `stats`/`peak`/时间戳/哈希）。
+- **`docs/rust-port-map.md`**：Python → Rust 的 56 条路由迁移对照（字段、优先级、位域/刻度陷阱、COM 约束）。
+
+### Fixed
+
+- **启动即弹「Entry Point Not Found：CoCreateInstanceRaw」**：`audio.rs` 里手写的 `windows::core::link!("ole32.dll" …)` 用了不存在的导出名 `CoCreateInstanceRaw`，
+  链接器把它做成 raw-dylib 导入后加载器在进程映像里找不到入口点。改成 ole32 的真实导出 `CoCreateInstance`，窗口正常出现。
+- **`/api/eqpreset/save` 丢 bands**：路由占位实现没把 `bands` 传进 `save_eq_preset`，保存出的预设全是 0；已按 `-6..6` 钳制、1 位小数存盘。
+- **界面上的 `127.0.0.1:8737` 残留**：侧栏改为「Rust 内核 · 进程内」，18 个语言包里的 `ui.error.backendUnreachable` 从「连不上本地后端 127.0.0.1:8737」改为「本地音频内核无响应，请重启应用」。
+- **`/api/hid/status`、`/api/hid/battery`、`/api/session` 缺路由**：三条历史只读接口接回（HID 快照 / 电量查询帧 / 会话占位），`POST /api/hid/status` 仍恒 `405` 等价的 `method not allowed`。
+
+### Verified
+
+- 与 Python 版逐字段对照（同机、同一台耳机、同一时刻）：`status` / `presets` / `devices` / `i18n` / `catalog` / `vendor` / `eqpreset` / `eqvendor` / `endpointlist` / `eqwizard` 等 **12 条 GET 完全一致**；
+  `modules` / `driver` / `led` / `hub` / `deviceinfo` / `autoswitch` / `firmware` 的差异逐条修到一致（详见 `work/cmp_diff.py` 输出）。
+- `cargo build --profile release-fast` 26 s 完成；`dh-audio-center.exe` 启动后窗口标题 `DH Audio Center`、无错误弹窗，`CoCreateInstance` 调用链实测可用（端点枚举 18 个、默认端点「耳机 (DaiLing G3)」）。
 
 ## [0.3.2] - 2026-12-27
 
@@ -126,3 +159,32 @@ DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个
 - Python 3.13 标准库 `http.server` 单进程本地服务（`127.0.0.1:8737`）+ 单页 UI：`GET /api/status`、`/api/devices`、`/api/presets`、`/api/driver`、`/api/catalog`，增益 / DRC / EQ 开关与档位应用（写 APO 需管理员）。
 - 30 模块矩阵参数库（16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK），含 3 个厂商档位与 12 组 EQ 数据。
 - Tauri 2 外壳原型（`src-tauri/`：`Cargo.toml`、`build.rs`、`tauri.conf.json`、`capabilities`、图标，`lib.rs` 以 `Command::new("python")` 拉起 `server.py`），只出源码与构建说明，未做打包。
+## [0.4.0-rc1] - 2026-12-27（本地验证，未推远端）
+
+### Added / Changed
+- 上面 0.4.0 的全量 Rust 重写内容已落地，本地 `cargo tauri build --bundles nsis,msi` 通过。
+- `Cargo.toml` 显式声明 `[[bin]]`（主程序 + `api-smoke` 测试工具）并设 `default-run = "dh-audio-center"`，
+  解决 `tauri-cli 2.13.1` 报 `failed to find main binary` 的问题；CI 的同款 `tauri-action` 也按此配置构建。
+- `tauri.conf.json` 开启 `withGlobalTauri: true`：`app/web/index.html` 的 fetch 桥接才能拿到
+  `window.__TAURI_INTERNALS__.invoke`（不开启时第一次实测界面全显示 `ui.*` 原始键）。
+- `app/web/index.html` 桥接改为调用唯一 Tauri 命令 `invoke("api_invoke", { command, body, query })`，
+  与 `lib.rs::dispatch` 对齐；不再注册 50 条单独命令。
+- `.github/workflows/release.yml` 删掉 Python 3.13 setup / `fetch_embedded_python.py` / `gen_i18n.py --offline` 三步：
+  0.4.0 干净 checkout 不需要 Python 运行时，也不再生成 embedded Python 目录。
+- `src-tauri/README.md` / `README.md` / `docs/ARCHITECTURE.md` / `.github/workflows/README.md` 同步 0.4.0 纯 Rust 架构。
+
+### Verified
+- `cargo check` 9 warnings（全是 dead_code），零 error；`cargo build --profile release-fast` 26 s。
+- 22 条 GET 与 Python 版逐字段对照：`status / presets / devices / i18n / catalog / modules / vendor /
+  eqpreset / eqvendor / endpointlist / deviceinfo / driver / led / hub / firmware / eqwizard / userprofile`
+  全部 `IDENTICAL`；`endpoint` 多 `sysfx_disabled/format_hresult`，`hid/*`/`asr` 保留 Rust 诊断字段，
+  `autoswitch.foreground` 只因录制瞬间前台是自身进程而不同。
+- 冷启动实测：窗口标题 `DH Audio Center`、中文界面、设备「耳机 (DaiLing G3)」已连接、增益 75.0%、
+  48 kHz / 2 ch、回调 252,867、无 `Entry Point Not Found` 弹窗（截图 `work/shot_040.png`）。
+- NSIS `DH Audio Center_0.4.0_x64-setup.exe` 4,450,331 B（4.24 MiB，0.3.1 为 12.19 MiB）
+  SHA-256 `34c9fbde2433c833966a24595c9729b6b7e5d9c427e8d9954ad7d9a9890ead69`。
+- MSI `DH Audio Center_0.4.0_x64_en-US.msi` 6,983,680 B（6.66 MiB，0.3.1 为 14.97 MiB）
+  SHA-256 `3e3411d0762ed03ccc329e4437284e1498d57474fe877ea926a98e0b82e18057`。
+- NSIS `/S` 静默装到 `work/verify/install040_final`：`setup_exit=0`；安装目录只有 3 个 exe
+  （主程序 / 卸载器 / `api-smoke`）+ 1 个 HTML + 8 个 JSON，**没有 python.exe / 8737 端口 / bundle/python**；
+  启动 `running=True title=[DH Audio Center]`。

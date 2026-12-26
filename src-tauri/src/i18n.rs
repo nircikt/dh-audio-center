@@ -1,0 +1,68 @@
+//! 内置中文 UI 兜底字典（与 Python server.py UI_STRINGS 一致）。
+use serde_json::{json, Map, Value};
+
+pub fn fallback_strings() -> Map<String, Value> {
+    let mut m = Map::new();
+    m.insert("ui.btn.apply".to_string(), json!("应用"));
+    m.insert("ui.btn.delete".to_string(), json!("删除"));
+    m.insert("ui.btn.disable".to_string(), json!("禁用"));
+    m.insert("ui.btn.enable".to_string(), json!("启用"));
+    m.insert("ui.btn.export".to_string(), json!("导出"));
+    m.insert("ui.btn.import".to_string(), json!("导入"));
+    m.insert("ui.btn.refresh".to_string(), json!("刷新"));
+    m.insert("ui.btn.reset".to_string(), json!("全部归零"));
+    m.insert("ui.btn.save".to_string(), json!("保存"));
+    m.insert("ui.drc.desc1".to_string(), json!("模式 1：轻度压缩，保留动态，仅压低突发峰值。"));
+    m.insert("ui.drc.desc2".to_string(), json!("模式 2：中度压缩，人声更靠前，枪声更短促。"));
+    m.insert("ui.drc.desc3".to_string(), json!("模式 3：较强压缩，脚步与换弹更容易分辨。"));
+    m.insert("ui.drc.desc4".to_string(), json!("模式 4：最强压缩，适合长时间对战，注意疲劳。"));
+    m.insert("ui.hubnew.abiEvidence".to_string(), json!("ABI 证据"));
+    m.insert("ui.hubnew.asrDesc".to_string(), json!("GET /api/asr/status · 只读检查 HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。"));
+    m.insert("ui.hubnew.asrModel".to_string(), json!("缓存模型"));
+    m.insert("ui.hubnew.asrNote".to_string(), json!("ready: false · 需显式 opt-in 且由用户提供公开 Sherpa 共享库；不复制厂商 DLL、不上传录音、无远端降级。"));
+    m.insert("ui.hubnew.asrTitle".to_string(), json!("离线 ASR 适配骨架"));
+    m.insert("ui.hubnew.desc".to_string(), json!("只读 HID→端点映射、本地 5 步听感校准向导与离线 ASR 适配骨架；不运行官方 HUB、不写 HID、不上传云端。"));
+    m.insert("ui.hubnew.eqDesc".to_string(), json!("本地替代算法，非厂商 AI_EQ · GET/POST /api/eqwizard · 输出 10 段 [-6,+6] dB 建议值。"));
+    m.insert("ui.hubnew.eqIdle".to_string(), json!("完成 5 步 A/B 选择后生成建议 EQ；可手动应用到 /api/eq。"));
+    m.insert("ui.hubnew.eqInRange".to_string(), json!("在范围内"));
+    m.insert("ui.hubnew.eqNoCloud".to_string(), json!("不调用厂商云服务，不上传音频。"));
+    m.insert("ui.hubnew.eqResult".to_string(), json!("建议 EQ"));
+    m.insert("ui.hubnew.eqTitle".to_string(), json!("本地 5 步听感校准向导"));
+    m.insert("ui.hubnew.eqWarning".to_string(), json!("本地替代算法，非厂商 AI_EQ。"));
+    m.insert("ui.hubnew.hidDesc".to_string(), json!("GET /api/hid/endpoints · SetupAPI 枚举 + ContainerID / hidLoc / VID_PID 关联，只读、不写 HID。"));
+    m.insert("ui.hubnew.hidListEmpty".to_string(), json!("未发现 HID 端点。"));
+    m.insert("ui.hubnew.hidNote".to_string(), json!("只读枚举与匹配；无 HID 写操作、无云端上传。"));
+    m.insert("ui.hubnew.hidSummary".to_string(), json!("匹配结果"));
+    m.insert("ui.hubnew.hidTitle".to_string(), json!("HID → CoreAudio 端点只读映射"));
+    m.insert("ui.hubnew.localReplacement".to_string(), json!("本地替代算法"));
+    m.insert("ui.hubnew.matches".to_string(), json!("匹配"));
+    m.insert("ui.hubnew.missing".to_string(), json!("缺失"));
+    m.insert("ui.hubnew.navTitle".to_string(), json!("HUB 新能力"));
+    m.insert("ui.hubnew.noCloudTitle".to_string(), json!("全部本地运行，不上传云端"));
+    m.insert("ui.hubnew.noMatches".to_string(), json!("无匹配项"));
+    m.insert("ui.hubnew.notReady".to_string(), json!("未就绪"));
+    m.insert("ui.hubnew.readOnly".to_string(), json!("只读"));
+    m.insert("ui.hubnew.title".to_string(), json!("HUB 新能力（本地迁移）"));
+    m.insert("ui.nav.about".to_string(), json!("关于"));
+    m.insert("ui.nav.catalog".to_string(), json!("参数库"));
+    m.insert("ui.nav.devices".to_string(), json!("设备"));
+    m.insert("ui.nav.enhance".to_string(), json!("增强"));
+    m.insert("ui.nav.equalizer".to_string(), json!("均衡器"));
+    m.insert("ui.nav.hubnew".to_string(), json!("HUB 新能力"));
+    m.insert("ui.nav.overview".to_string(), json!("概览"));
+    m.insert("ui.nav.profiles".to_string(), json!("配置档"));
+    m.insert("ui.page.about".to_string(), json!("关于"));
+    m.insert("ui.page.catalog".to_string(), json!("参数库"));
+    m.insert("ui.page.devices".to_string(), json!("设备"));
+    m.insert("ui.page.enhance".to_string(), json!("增强"));
+    m.insert("ui.page.equalizer".to_string(), json!("均衡器"));
+    m.insert("ui.page.overview".to_string(), json!("概览"));
+    m.insert("ui.page.profiles".to_string(), json!("配置档"));
+    m.insert("ui.state.active".to_string(), json!("活动"));
+    m.insert("ui.state.default".to_string(), json!("默认"));
+    m.insert("ui.state.muted".to_string(), json!("已静音"));
+    m.insert("ui.state.unmuted".to_string(), json!("未静音"));
+    m.insert("ui.status.connected".to_string(), json!("已连接"));
+    m.insert("ui.status.error".to_string(), json!("错误"));
+    m
+}
