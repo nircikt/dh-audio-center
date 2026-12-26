@@ -17,6 +17,11 @@ DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：单个
 - **版本号 0.2.0 → 0.3.0**：`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`（`Cargo.lock` 随之更新）、`app/web/index.html` 关于页徽标 `v0.3.0` 与版本行 `0.3.0` 三处对齐，安装包文件名同步为 `DH-Audio-Center_0.3.0_x64_*`。
 - **`work/verify/ROLLBACK_round24.ps1`**：可指定 `-Tag` 删除 Release 与标签，演练用一次性 tag，不碰正式发布。
 
+### Known limitations
+
+- **CI 构建的 `i18n.json` 是离线版（394784 B）**：不含厂商 357 键/语言的 XAML 译文（本地在线生成版 765250 B）。界面只用 `ui.*` 键（218 个 `data-i18n` + 152 处 `t()` 实测全部为 `ui.*`，非 `ui.*` 键 0 个），所以界面文案与本地构建一致；差异只体现在 `/api/i18n` 返回的 `strings` 里没有厂商原文。
+- 其余三条限制沿用 0.2.0：电量恒 `null`、3.5 mm 插孔永久移除、DRC 模式 4 与固件模式 3 同曲线。
+
 ### Fixed
 
 - **CI 从分支手动触发会建错误 Release**：`workflow_dispatch` 选 `main` 时 `github.ref_name = main`，tauri-action 建出 tag `main` + Release `main`（实测 run 51912818117 成功产出 2 个资产）。已删该 Release 与 tag，并加 job 级 `if` 门禁；再触发为 `skipped`。

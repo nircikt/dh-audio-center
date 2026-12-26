@@ -7,17 +7,16 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.0>
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.3.0>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH-Audio-Center_0.3.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64_en-US.msi) | 15822848 B（15.09 MiB） | `8f6d73077383fdb102ec3df17effa34c29f8009800a18c40b664841fe5615eba` |
-| [DH-Audio-Center_0.3.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64-setup.exe) | 12827984 B（12.23 MiB） | `4e7c89e880751c78f9051236db95d54669e7b62af036f35372064598269a6d57` |
+| [DH-Audio-Center_0.3.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64_en-US.msi) | 15679488 B（14.95 MiB） | `301facb9d924011203e0bc96b822e3ad4b8968790546b6e9ceef1c2ed9c3d140` |
+| [DH-Audio-Center_0.3.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.3.0/DH-Audio-Center_0.3.0_x64-setup.exe) | 12781418 B（12.19 MiB） | `234bbc9f2b844815199937c9924ecd95194296c9a0bf4514ab1472124a193b8e` |
 
 MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.3.0_x64_en-US.msi" /qn`）；NSIS 双击下一步装。
 两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
-两个包由 GitHub 侧 `digest` 字段校验，与本地 `Get-FileHash` 逐字节一致。
-上一版 v0.2.0 的包仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>。
+表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.2.0 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>。
 
 ## 现状
 
