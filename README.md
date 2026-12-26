@@ -5,6 +5,19 @@
 面向三角洲这类 FPS 的脚步声、方位感与响度平衡，直接改写 10 段 EQ 与响度。
 不含红队模式——那是 DSH 的概念，本应用不提供。
 
+## 下载
+
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.2.0>
+
+| 包 | 大小 | SHA-256 |
+|---|---|---|
+| [DH-Audio-Center_0.2.0_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.2.0/DH-Audio-Center_0.2.0_x64_en-US.msi) | 15740928 B（15.01 MiB） | `be2315423fdc421529730593d9e5134c7e705ae8b0b25eed279dfae3f75b5590` |
+| [DH-Audio-Center_0.2.0_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.2.0/DH-Audio-Center_0.2.0_x64-setup.exe) | 12825699 B（12.23 MiB） | `7364be50a99eeb8467cc1de63148a50d572c956d1b0bfbaf4dc3c4d16b885fc1` |
+
+MSI 适合静默分发（`msiexec /i "DH-Audio-Center_0.2.0_x64_en-US.msi" /qn`）；NSIS 双击下一步装。
+两者内容一致，装完开始菜单出现 `DH Audio Center`（只读）与 `DH Audio Center (Admin)`（可写 EQ / 增益 / DRC）。
+两个包都由 GitHub 侧 `digest` 字段校验过，与本地 `Get-FileHash` 逐字节一致。
+
 ## 现状
 
 | 项 | 值 |
