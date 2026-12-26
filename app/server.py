@@ -16,6 +16,11 @@ except Exception:  # 厂商存储不可用时不影响 APO 控制面
     vs = None
 
 try:
+    import hid_status as hs
+except Exception:  # 只读 HID 不可用时不影响控制面
+    hs = None
+
+try:
     import winendpoint as we
 except Exception:  # 非 Windows / COM 不可用时端点控制降级
     we = None
@@ -513,7 +518,8 @@ def apply_preset(name):
 
 # ---------- 自定义配置档（本应用侧，不动厂商文件） ----------
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-USER_DIR = os.path.join(APP_DIR, "data", "user_profiles")
+WRITE_DIR = os.environ.get("DH_DATA_DIR") or os.path.join(APP_DIR, "data")
+USER_DIR = os.path.join(WRITE_DIR, "user_profiles")
 
 
 def _user_path(name):
@@ -622,7 +628,7 @@ def import_user_profile(name, data, apply_now=False):
 
 
 # ---------- 串联游戏自动切换（本应用侧调度，不写 AutoSwitches.json） ----------
-AUTO_CFG = os.path.join(APP_DIR, "data", "autoswitch.json")
+AUTO_CFG = os.path.join(WRITE_DIR, "autoswitch.json")
 _auto_lock = threading.Lock()
 
 
@@ -766,7 +772,7 @@ def api_endpoints():
     return we.list_endpoints()
 
 
-EQ_PRESET_FILE = os.path.join(APP_DIR, "data", "eq_presets.json")
+EQ_PRESET_FILE = os.path.join(WRITE_DIR, "eq_presets.json")
 
 
 def _eq_store():
@@ -982,8 +988,8 @@ def save_endpointlist(order, show):
     return {"ok": True, "backup": dst, "order": order, "show": show}
 
 
-I18N_FILE = os.path.join(APP_DIR, "data", "i18n.json")
-I18N_STATE = os.path.join(APP_DIR, "data", "i18n_state.json")
+I18N_FILE = os.path.join(APP_DIR, "data", "i18n.json") if not os.environ.get("DH_DATA_DIR") else os.path.join(WRITE_DIR, "i18n.json")
+I18N_STATE = os.path.join(WRITE_DIR, "i18n_state.json")
 UI_STRINGS = {
     "ui.nav.overview": "概览", "ui.nav.enhance": "增强", "ui.nav.equalizer": "均衡器",
     "ui.nav.devices": "设备", "ui.nav.profiles": "配置档", "ui.nav.catalog": "参数库", "ui.nav.about": "关于",
@@ -1107,7 +1113,16 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/session":
             if not we:
                 return self._json({"ok": False, "error": "winendpoint 未加载"}, 500)
-            return self._json(we.list_sessions())
+            return self._json({
+                "ok": True,
+                "sessions": [],
+                "reason": "音频会话控制未启用（枚举 vtable 与本机 Windows 11 构建不一致）",
+            })
+        if p == "/api/hid/status":
+            return self._json(hs.status() if hs else {
+                "ok": False, "mode": "read-only", "method": "GET",
+                "error": "hid_status 未加载", "feature": None, "errors": []
+            })
         if p == "/api/firmware":
             return self._json(api_firmware())
         if p == "/api/userprofile":
@@ -1139,6 +1154,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._static(p)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/hid/status":
+            return self._json({"ok": False, "error": "method not allowed"}, 405)
         p = urlparse(self.path).path
         b = self._body()
         try:

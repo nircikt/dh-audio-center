@@ -15,7 +15,7 @@ import shutil
 import time
 
 ROOT = os.environ.get("SOMIC_DAILING_ROOT", r"C:\ProgramData\SOMIC\DAILING")
-BACKUP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "vendor_backup")
+BACKUP_DIR = os.path.join(os.environ.get("DH_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "vendor_backup")
 
 
 def _path(*parts):

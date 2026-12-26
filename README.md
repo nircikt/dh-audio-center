@@ -31,6 +31,10 @@ app\run-as-admin.bat
 
 ## API
 
+`GET /api/hid/status` 为纯只读 HID 状态快照（`GENERIC_READ` + COL03 `rid=237` `HidD_GetFeature`，200 ms 缓存），
+电量 / 插孔 / 物理按键字段在未完成交互差分前均为 `unconfirmed`，`POST` 返回 `405`。
+交互捕获工具见 `work/agents/hid_capture.py`（30 s 并发只读，不写设备）。
+
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/status` | 增益、DRC、EQ、回调统计 |
@@ -81,14 +85,26 @@ app\run-as-admin.bat
 | POST | `/api/session` | 按 PID 控制应用会话音量/静音（当前未启用，返回 400 与原因） |
 | GET | `/api/i18n` | 当前语言、18 语言列表、zh-CN 兜底合并后的字符串表 |
 | POST | `/api/i18n/set` | `{"lang":"en-US"}` 热切换并持久化到 `app/data/i18n_state.json` |
+| GET | `/api/hid/status` | 只读 HID 三集合 caps + COL03 `rid=237` 32 B 快照 + 基线差分；派生字段 `unconfirmed` |
 
-i18n 资源由 `python scripts/gen_i18n.py` 从旧版 `D:\DAILING\UI\Resources\Language` 的 18 语言 XAML 生成 `app/data/i18n.json`（运行时文件，不入库）；导航、页面标题与 `ui.*` 文案随所选语言切换，未覆盖文案以 `zh-CN` 兜底。
+i18n 资源由 `python scripts/gen_i18n.py` 从旧版 `D:\DAILING\UI\Resources\Language` 的 18 语言 XAML 生成 `app/data/i18n.json`（运行时文件，不入库）：18 语言 × 357 个厂商键 + 373 个 `ui.*` 页面文案键（含 `en-US` 与 `ja-JP` 译文，其余语言回退英文，缺失项以 `zh-CN` 兜底；`EN_VENDOR_FIX` 另修正 12 条 `en-US` 厂商中文残留）。`app/web/index.html` 的静态说明、表头、占位符、aria/title 属性与四段脚本中的动态状态、提示和确认文案均通过 `data-i18n*` / `t()` 绑定，切换语言时通过 `i18n:change` 事件即时重绘；后端返回的错误原文不受此绑定影响。
 
 ## 桌面外壳（Tauri 2，可选）
 
-`src-tauri/` 提供 Tauri 2 骨架：WebView2 承载现有前端，启动时托管 Python 后端，退出时回收进程。
-本机无 Rust 工具链，源码可直接在装有 Rust 的机器上 `cargo tauri build`。
-详见 [src-tauri/README.md](src-tauri/README.md)。
+`src-tauri/` 提供 Tauri 2 桌面外壳：WebView2 承载现有前端，启动时拉起内置免安装 embedded Python 3.13
+（仅标准库 + ctypes，无需系统 Python），通过 `/api/status` 健康检查；`DH_DATA_DIR` 指向
+`%APPDATA%\top.dailing.dh-audio-center`。退出时 `kill()` + `wait()` 回收后端进程。
+
+打包前先准备 embedded Python 运行时（仓库不入库二进制，离线时可跳过已存在目录）：
+
+```powershell
+python scripts/fetch_embedded_python.py
+cd src-tauri
+cargo tauri build --bundles nsis
+```
+
+产物 `src-tauri/target/release/bundle/nsis/DH Audio Center_0.2.0_x64-setup.exe`（12.21 MiB）已在本机实测安装
+与全部 16 条核心 API；写 APO 参数仍需管理员权限（`app/run-as-admin.bat`）。详见 [src-tauri/README.md](src-tauri/README.md)。
 
 ## 逆向结论（静态分析，未执行厂商安装包）
 

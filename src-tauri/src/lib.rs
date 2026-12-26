@@ -1,4 +1,7 @@
+use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent, State};
 
@@ -7,11 +10,61 @@ struct Backend(Mutex<Option<Child>>);
 
 const BACKEND_HOST: &str = "127.0.0.1";
 const BACKEND_PORT: u16 = 8737;
+const HEALTH_PATH: &str = "/api/status";
+
+fn backend_healthy() -> bool {
+    let addr = format!("{}:{}", BACKEND_HOST, BACKEND_PORT);
+    if let Ok(mut stream) = TcpStream::connect_timeout(
+        &addr.parse().unwrap_or_else(|_| "127.0.0.1:8737".parse().unwrap()),
+        Duration::from_millis(300),
+    ) {
+        let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+        let req = format!(
+            "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            HEALTH_PATH, addr
+        );
+        if stream.write_all(req.as_bytes()).is_ok() {
+            let mut resp = String::new();
+            if stream.read_to_string(&mut resp).is_ok() {
+                return resp.starts_with("HTTP/1.1 200")
+                    && resp.contains("\"connected\"");
+            }
+        }
+    }
+    false
+}
+
+fn wait_backend_healthy(timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if backend_healthy() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(120));
+    }
+    backend_healthy()
+}
+
+fn bundled_python(res_dir: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    let dir = res_dir?;
+    for candidate in [
+        dir.join("resources").join("bundle").join("python").join("python.exe"),
+        dir.join("bundle").join("python").join("python.exe"),
+        dir.join("python").join("python.exe"),
+    ] {
+        if candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    None
+}
 
 fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
     // Tauri 2 会把 resources 里的 "../app/x" 落成 <resource_dir>/app/x，
     // 也兼容扁平布局 <resource_dir>/x，两种都探测。
     let res_dir = app.path().resource_dir().ok();
+    let python = bundled_python(res_dir.as_deref())
+        .unwrap_or_else(|| std::path::PathBuf::from("python"));
     let candidates: Vec<std::path::PathBuf> = res_dir
         .iter()
         .flat_map(|d| [d.join("app").join("server.py"), d.join("server.py")])
@@ -33,18 +86,38 @@ fn spawn_backend(app: &tauri::AppHandle) -> Option<Child> {
             }
         })?;
 
-    Command::new("python")
-        .arg("server.py")
+    if backend_healthy() {
+        eprintln!("[dh] 端口 {} 已有健康后端，复用现有进程", BACKEND_PORT);
+        return None;
+    }
+
+    // embedded Python 的 python313._pth 不把脚本自身目录加入 sys.path，
+    // 这里显式用 -c + runpy 以 __main__ 启动，保证同目录的
+    // vendorstore / winendpoint / endpoint_notify 可被正常导入。
+    let bootstrap = "import os, runpy, sys; sys.path.insert(0, os.getcwd()); runpy.run_path('server.py', run_name='__main__')";
+    let mut child = Command::new(&python)
+        .args(["-c", bootstrap])
         .current_dir(&workdir)
         .env("DH_SERVER_SOURCE", &server)
+        .env("DH_DATA_DIR", app.path().app_data_dir().unwrap_or_else(|_| workdir.join("data")))
+        .env("PYTHONPATH", &workdir)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| {
-            eprintln!("[dh] 启动后端失败: {e}（确认 python 在 PATH 中）");
+            eprintln!("[dh] 启动后端失败: {e}（python={}）", python.display());
             e
         })
-        .ok()
+        .ok()?;
+
+    if wait_backend_healthy(Duration::from_secs(8)) {
+        Some(child)
+    } else {
+        let _ = child.kill();
+        let _ = child.wait();
+        eprintln!("[dh] 后端 8 秒内未通过 /api/status 健康检查");
+        None
+    }
 }
 
 #[tauri::command]
@@ -56,6 +129,7 @@ fn backend_status(state: State<'_, Backend>) -> serde_json::Value {
         .unwrap_or(false);
     serde_json::json!({
         "running": running,
+        "healthy": backend_healthy(),
         "url": format!("http://{}:{}/", BACKEND_HOST, BACKEND_PORT)
     })
 }
@@ -81,8 +155,9 @@ pub fn run() {
                 if let Ok(mut slot) = state.0.lock() {
                     if let Some(child) = slot.as_mut() {
                         let _ = child.kill();
+                        let _ = child.wait();
                     }
-                }
+                };
             }
         });
 }

@@ -19,10 +19,15 @@ src-tauri/
 
 ## 运行模型
 
-1. 应用启动 → `lib.rs` 用 `python server.py` 拉起本地后端（`127.0.0.1:8737`）。
-2. WebView2 加载打包进 `resources` 的 `app/web/index.html`，页面用相对路径请求 `/api/*`。
-3. 应用退出 → `RunEvent::Exit` 里 `child.kill()`，不留孤儿进程。
-4. 开发模式（`tauri dev`）从仓库 `../app/server.py` 启动，便于热改。
+1. 应用启动 → `lib.rs` 优先使用打包的 `resources/bundle/python/python.exe`（embedded Python 3.13），
+   以 `-c` + `runpy` 拉起 `server.py`（解决 `python313._pth` 不把脚本目录加入 `sys.path` 的问题）；
+   端口 `127.0.0.1:8737`，启动后 GET `/api/status` 做 8 s 健康检查，
+   若端口已有健康后端则复用，不启动第二份。
+2. `DH_DATA_DIR` 指向 `%APPDATA%\top.dailing.dh-audio-center`，配置档 / EQ 预设 /
+   自动切换 / i18n 语言状态 / 厂商备份均写用户数据目录，不写 Program Files。
+3. WebView2 加载 `app/web/index.html`，页面用相对路径请求 `/api/*`。
+4. 应用退出 → `RunEvent::Exit` 里 `child.kill()` + `child.wait()`，不留孤儿进程。
+5. 开发模式（`tauri dev`）从仓库 `../app/server.py` 启动，便于热改。
 
 后端仍是 Python 的原因：APO 参数写入靠 `spectral_apo_runtime.exe`，
 厂商存储读写是纯文件操作，Python 侧已验证；Rust 只做进程托管与窗口，
@@ -45,53 +50,29 @@ winget install WiXToolset.WiXToolset --version 3.14.0
 # 2. 安装 WebView2（Win11 自带；Win10 需装）
 winget install Microsoft.EdgeWebView2Runtime
 
-# 3. 进入前端资源目录，确认服务脚本齐全
-cd app
-python -c "import server, vendorstore, winendpoint; print('ok')"
+# 3. 准备免安装 embedded Python（仅标准库 + ctypes，不入库二进制）
+python ../scripts/fetch_embedded_python.py
 
 # 4. 构建
-cd ..\src-tauri
-cargo tauri build
+cd src-tauri
+cargo tauri build --bundles msi,nsis
 ```
 
-打包资源包含 `server.py`、`vendorstore.py`、`winendpoint.py`、厂商只读
-配置 `data/vendor/*`、`data/i18n.json`、`docs/features.json` 与 `app/web`。
-可写数据（`data/vendor_backup/`、`user_profiles/`、`eq_presets.json`、
-`autoswitch.json`、`i18n_state.json`）不打进包，运行时在 `app/data/` 生成。
+打包资源包含 `server.py`、`vendorstore.py`、`winendpoint.py`、`endpoint_notify.py`、
+`hid_status.py`、`bundle/python/*`、厂商只读配置 `data/vendor/*`、`data/i18n.json`、
+`scripts/gen_i18n.py`、`docs/features.json` 与 `app/web`。
+可写数据不打进包，运行时在 `%APPDATA%\top.dailing.dh-audio-center` 生成。
 
-当前版仍依赖目标机 Python 3 在 PATH 中；若要独立分发，二选一：
-- 把 `python313-embed-amd64.zip` 解到 `src-tauri/resources/bundle/python/`，
-  并把 `src-tauri/src/lib.rs` 的 `Command::new("python")` 改为
-  `workdir.join("python/python.exe")`（或安装后资源目录对应路径）；
-- 用 PyInstaller 把 `server.py` 打成 `dh-server.exe`，加
-  `--add-data "web;web" --add-data "data\vendor;data\vendor"`，
-  放入 `src-tauri/binaries/` 并在 `tauri.conf.json` 配 `externalBin`。
-
-构建后验证：`src-tauri/target/release/bundle/msi/*.msi` 与
-`nsis/*.exe` 存在；安装到无 Python 的干净 VM，确认首页、端点列表、
-厂商参数与 `/api/catalog` 非空；管理员模式下 `/api/eq` 写入成功；
+构建后验证：`bundle/msi/*.msi` 与 `bundle/nsis/*-setup.exe` 存在；
+安装后进程树含 embedded `python.exe`，`/api/status`、`/api/i18n`、`/api/endpoint`、
+`/api/vendor`、`/api/hid/status` 均 HTTP 200；管理员模式下 `/api/eq` 写入成功；
 退出应用后 8737 端口无孤儿进程。
-
-
-产物：`src-tauri/target/release/bundle/msi/*.msi` 与 `.../nsis/*-setup.exe`。
-
-## 打包 Python 后端（可选，免装 Python）
-
-默认要求目标机装有 Python 3.11+。若要免安装：
-
-```powershell
-pip install pyinstaller
-cd app
-pyinstaller --onefile --name dh-server server.py
-# 把 dist\dh-server.exe 作为 sidecar 放入 resources，
-# 并把 lib.rs 里的 Command::new("python") 改为 sidecar 路径。
-```
 
 ## 已知限制
 
 - 写入 APO（`/api/eq`、`/api/gain`）需要管理员：打包后的应用需以管理员启动，
   或保留 `run-as-admin.bat` 由用户提权。
-- `tauri.conf.json` 的 `resources` 用通配符收集 `app/data/**`，构建前确认
+- `tauri.conf.json` 的 `resources` 显式列出所需文件，构建前确认
   `app/data/vendor/` 里的厂商 JSON 已就位（仓库内已含）。
 - 图标由 `work/make_icons.py` 生成（BOSE 风格：#15171a 圆角底 + 白色耳机声波），
   可用 `python work/make_icons.py` 重新生成。全套为 `32x32.png` / `128x128.png` /

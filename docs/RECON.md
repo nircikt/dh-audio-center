@@ -458,7 +458,7 @@ HUB `app.so` 全库 `firmware` 仅 1 处字符串，无固件接口 URL；`CmFir
 
 ### 13.12 18 语言生成脚本与页面文案（第 14 轮）
 
-- `scripts/gen_i18n.py` 递归解析 `D:\DAILING\UI\Resources\Language` 的 18 语言 × 33 XAML，生成 `app/data/i18n.json`：厂商 357 键/语言 + 本应用 48 个 `ui.*` 键（导航、按钮、页面 h1/h2），并保留 `LanguageDisplayName.json` 的语言显示名；实测 `GEN_I18N_OK locales=18 vendor_keys=357..357 ui_keys=48 bytes=408197`。
+- `scripts/gen_i18n.py` 递归解析 `D:\DAILING\UI\Resources\Language` 的 18 语言 × 33 XAML，生成 `app/data/i18n.json`：厂商 357 键/语言 + 本应用 373 个 `ui.*` 键（导航、页面 h1/h2、静态说明、表头、占位符、按钮、状态、提示与确认文案），`en-US`/`ja-JP` 逐条翻译，`EN_VENDOR_FIX` 补全 12 条厂商 `en-US` 中文残留（24→17 条同串），其余语言回退英文，并保留 `LanguageDisplayName.json` 的语言显示名；实测 `GEN_I18N_OK locales=18 vendor_keys=357..357 ui_keys=373 bytes=744518`。
 - `api_i18n()` 合并顺序改为 `zh-CN` 兜底 → 当前语言厂商键 → `ui.zh-CN` → `ui.<当前语言>`，消除原先 `ui.*` 恒为中文覆盖英文的问题；`GET /api/i18n` 现返回 405 键。实测 `en-US` 导航 `Overview / Enhancement / Equalizer / Devices / Profiles / Parameter Catalog / About`、`ja-JP` `概要 / イコライザー / デバイス`、`zh-CN` `概览 / 均衡器 / 端点控制`，切回 `zh-CN` 后厂商存储 7 文件哈希仍与基线全等。
-- `index.html` 35 个 `data-i18n` 绑定在 18 种语言下缺失计数均为 0；截图 `work/verify/shots/round14_i18n_en.png` 显示英文导航与页面标题生效。
+- `index.html` 234 个 `data-i18n*` 静态绑定与 327 个 `ui.*` 键（4 段业务脚本中的 `t()` 动态文案）在 18 种语言下缺失计数均为 0；`i18n:change` 触发纯渲染函数重绘，保留原有 API 调用与 BOSE 风格 token，`work/check_js.py` / `work/audit_style.py` 均通过。
 - `src-tauri/tauri.conf.json` resources 补齐 `../app/endpoint_notify.py` 与 `../scripts/gen_i18n.py`。

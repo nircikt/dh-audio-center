@@ -525,7 +525,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
 }
 </style>
 </head>
-<body>
+<body><body><body>
   <svg class="svg-defs" aria-hidden="true">
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-16 3 13 2-5 3 2"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
@@ -548,8 +548,8 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <span class="brand-mark"><svg class="icon"><use href="#i-wave"></use></svg></span>
         <span><strong class="brand-name">DH Audio Center</strong><span class="brand-meta">headphone console</span></span>
       </div>
-      <nav class="nav" aria-label="主导航">
-        <span class="nav-label">控制台</span>
+      <nav class="nav" aria-label="主导航" data-i18n-aria="ui.nav.ariaLabel">
+        <span class="nav-label" data-i18n="ui.nav.console">控制台</span>
         <button class="nav-button" type="button" data-view="overview" data-i18n="ui.nav.overview" aria-current="page"><svg class="icon"><use href="#i-grid"></use></svg>概览</button>
         <button class="nav-button" type="button" data-view="enhance" data-i18n="ui.nav.enhance"><svg class="icon"><use href="#i-sliders"></use></svg>增强</button>
         <button class="nav-button" type="button" data-view="equalizer" data-i18n="ui.nav.equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
@@ -559,7 +559,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         <button class="nav-button" type="button" data-view="about" data-i18n="ui.nav.about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
       <div class="sidebar-footer"><div class="side-status">
-        <div class="side-status-row"><span class="status-light"></span><span id="sideStatus">等待后端</span></div>
+        <div class="side-status-row"><span class="status-light"></span><span id="sideStatus" data-i18n="ui.status.waitingBackend">等待后端</span></div>
         <small>127.0.0.1:8737</small>
       </div></div>
     </aside>
@@ -567,90 +567,90 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       <header class="topbar">
         <div class="top-device">
           <span class="top-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span>
-          <div><span class="top-device-label">当前设备</span><strong class="top-device-name" id="topDeviceName">正在检测…</strong></div>
-          <span class="connection-pill" id="connectionPill"><span class="status-light"></span><span id="topStatus">连接中</span></span>
-          <select class="vs-select" id="langSelect" aria-label="界面语言" title="界面语言" style="margin-left:auto;max-width:150px"></select>
+          <div><span class="top-device-label" data-i18n="ui.topbar.currentDevice">当前设备</span><strong class="top-device-name" id="topDeviceName" data-i18n="ui.topbar.detecting">正在检测…</strong></div>
+          <span class="connection-pill" id="connectionPill"><span class="status-light"></span><span id="topStatus" data-i18n="ui.status.connecting">连接中</span></span>
+          <select class="vs-select" id="langSelect" aria-label="界面语言" title="界面语言" data-i18n-aria="ui.lang.switcher" data-i18n-title="ui.lang.switcher" style="margin-left:auto;max-width:150px"></select>
         </div>
       </header>
       <main class="content">
         <!-- 概览 -->
         <section class="view" id="view-overview" data-view-panel="overview">
           <div class="page-heading">
-<div><span class="eyebrow">SYSTEM OVERVIEW</span><h1 data-i18n="ui.page.overview">概览</h1><p>耳机输出链路、实时增益与运行健康度。</p></div>
-            <span class="badge badge-accent"><span class="status-light"></span>本地服务</span>
+<div><span class="eyebrow">SYSTEM OVERVIEW</span><h1 data-i18n="ui.page.overview">概览</h1><p data-i18n="ui.page.overview.desc">耳机输出链路、实时增益与运行健康度。</p></div>
+            <span class="badge badge-accent"><span class="status-light"></span><span data-i18n="ui.status.localService">本地服务</span></span>
           </div>
           <div class="overview-grid">
             <article class="panel gain-hero">
-<div><span class="eyebrow">OUTPUT GAIN</span><h2 data-i18n="ui.h1.gain">当前强度</h2><p class="muted">实时作用于耳机输出，100% 为基准电平。</p>
-                <div class="hero-badges"><span class="badge badge-accent" id="overviewGainState">增强中</span><span class="badge" id="overviewRateBadge">— kHz</span><span class="badge" id="overviewChannelBadge">— ch</span></div>
+<div><span class="eyebrow">OUTPUT GAIN</span><h2 data-i18n="ui.h1.gain">当前强度</h2><p class="muted" data-i18n="ui.overview.gain.desc">实时作用于耳机输出，100% 为基准电平。</p>
+                <div class="hero-badges"><span class="badge badge-accent" id="overviewGainState" data-i18n="ui.status.enhancing">增强中</span><span class="badge" id="overviewRateBadge">— kHz</span><span class="badge" id="overviewChannelBadge">— ch</span></div>
               </div>
               <div class="gain-dial">
                 <svg viewBox="0 0 160 160" aria-hidden="true"><circle class="dial-track" cx="80" cy="80" r="62"></circle><circle class="dial-progress" id="gaugeCircle" cx="80" cy="80" r="62" pathLength="100" stroke-dasharray="100" stroke-dashoffset="62.5"></circle></svg>
-                <div class="dial-value"><strong id="overviewGain">--</strong><span>%</span><small id="overviewGainHint">读取中</small></div>
+                <div class="dial-value"><strong id="overviewGain">--</strong><span>%</span><small id="overviewGainHint" data-i18n="ui.status.loading">读取中</small></div>
               </div>
             </article>
             <div class="overview-side">
             <article class="panel device-card">
               <div class="device-card-top"><span class="device-avatar"><svg class="icon"><use href="#i-headphones"></use></svg></span>
-                <div style="min-width:0"><strong class="device-card-name" id="overviewDeviceName">正在检测设备…</strong><span class="device-card-meta" id="overviewDeviceMeta">等待后端状态</span></div>
+                <div style="min-width:0"><strong class="device-card-name" id="overviewDeviceName" data-i18n="ui.overview.device.detecting">正在检测设备…</strong><span class="device-card-meta" id="overviewDeviceMeta" data-i18n="ui.overview.device.waiting">等待后端状态</span></div>
               </div>
-              <div class="device-status-row"><span class="status-light"></span><span id="overviewDeviceStatus">设备未连接</span></div>
+              <div class="device-status-row"><span class="status-light"></span><span id="overviewDeviceStatus" data-i18n="ui.status.deviceOffline">设备未连接</span></div>
               <div class="device-specs">
-                <div><span class="spec-label">采样率</span><span class="spec-value mono" id="overviewRate">—</span></div>
-                <div><span class="spec-label">声道</span><span class="spec-value mono" id="overviewChannels">—</span></div>
-                <div><span class="spec-label">爆音抑制</span><span class="spec-value" id="overviewDrc">—</span></div>
-                <div><span class="spec-label">均衡器</span><span class="spec-value" id="overviewEq">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.spec.rate">采样率</span><span class="spec-value mono" id="overviewRate">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.spec.channels">声道</span><span class="spec-value mono" id="overviewChannels">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.spec.drc">爆音抑制</span><span class="spec-value" id="overviewDrc">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.nav.equalizer">均衡器</span><span class="spec-value" id="overviewEq">—</span></div>
               </div>
             </article>
             <div class="stats-grid">
-            <article class="panel stat-card"><div><span class="stat-label">音频回调</span><span class="stat-value" id="statCallbacks">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-activity"></use></svg></span></article>
-            <article class="panel stat-card"><div><span class="stat-label">故障计数</span><span class="stat-value" id="statFaults">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-shield"></use></svg></span></article>
-            <article class="panel stat-card"><div><span class="stat-label">最大回调耗时</span><span class="stat-value" id="statMax">0 μs</span></div><span class="stat-icon"><svg class="icon"><use href="#i-timer"></use></svg></span></article>
+            <article class="panel stat-card"><div><span class="stat-label" data-i18n="ui.stat.callbacks">音频回调</span><span class="stat-value" id="statCallbacks">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-activity"></use></svg></span></article>
+            <article class="panel stat-card"><div><span class="stat-label" data-i18n="ui.stat.faults">故障计数</span><span class="stat-value" id="statFaults">0</span></div><span class="stat-icon"><svg class="icon"><use href="#i-shield"></use></svg></span></article>
+            <article class="panel stat-card"><div><span class="stat-label" data-i18n="ui.stat.maxCallback">最大回调耗时</span><span class="stat-value" id="statMax">0 μs</span></div><span class="stat-icon"><svg class="icon"><use href="#i-timer"></use></svg></span></article>
             </div>
             </div>
           </div>
           <article class="panel section-panel">
-            <div class="panel-head"><div><h3>预设方案</h3><p>一键写入增益、爆音抑制与均衡器参数。</p></div><span class="badge">POST /api/preset</span></div>
-            <div class="preset-grid" id="presetGrid"><div class="empty-note">正在读取本地预设…</div></div>
+            <div class="panel-head"><div><h3 data-i18n="ui.overview.presets.title">预设方案</h3><p data-i18n="ui.overview.presets.desc">一键写入增益、爆音抑制与均衡器参数。</p></div><span class="badge">POST /api/preset</span></div>
+            <div class="preset-grid" id="presetGrid"><div class="empty-note" data-i18n="ui.status.loadingLocalPresets">正在读取本地预设…</div></div>
           </article>
         </section>
         <!-- 增强 -->
         <section class="view" id="view-enhance" data-view-panel="enhance" hidden>
-<div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1 data-i18n="ui.page.enhance">增强</h1><p>调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge">实时预览 · 松手写入</span></div>
+<div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1 data-i18n="ui.page.enhance">增强</h1><p data-i18n="ui.enhance.desc">调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge" data-i18n="ui.enhance.liveHint">实时预览 · 松手写入</span></div>
           <div class="enhance-grid">
             <article class="panel intensity-card">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p>0–200%，以 0.5% 为步进。</p></div><span class="badge badge-accent" id="gainHint">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p data-i18n="ui.enhance.gainStep">0–200%，以 0.5% 为步进。</p></div><span class="badge badge-accent" id="gainHint" data-i18n="ui.status.loading">读取中</span></div>
               <div class="intensity-value"><strong id="gainValue">--</strong><span>%</span><span class="intensity-factor" id="gainFactor">×0.00</span></div>
-              <input class="gain-slider" id="gainRange" type="range" min="0" max="200" step="0.5" value="75" aria-label="输出强度百分比">
+              <input class="gain-slider" id="gainRange" type="range" min="0" max="200" step="0.5" value="75" aria-label="输出强度百分比" data-i18n-aria="ui.enhance.gainAria">
               <div class="slider-scale"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
-              <div class="intensity-note"><svg class="icon"><use href="#i-info"></use></svg><span>拖动时界面实时响应，松开滑块后才提交到本地后端。高于 100% 会进一步放大信号。</span></div>
+              <div class="intensity-note"><svg class="icon"><use href="#i-info"></use></svg><span data-i18n="ui.enhance.gainNote">拖动时界面实时响应，松开滑块后才提交到本地后端。高于 100% 会进一步放大信号。</span></div>
             </article>
             <article class="panel control-card">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.pop_suppression">爆音抑制</h2><p>限制瞬态峰值，减少削波破音。</p></div><span class="badge" id="drcStatus">—</span></div>
-              <label class="switch-row"><span class="switch-copy"><strong>启用压缩保护</strong><small>动态范围控制 DRC</small></span><span class="switch"><input type="checkbox" id="drcEnabled"><span class="switch-ui" aria-hidden="true"></span></span></label>
-              <div class="segmented" id="drcModes" role="radiogroup" aria-label="爆音抑制模式">
-                <button class="segment active" type="button" role="radio" aria-checked="true" data-mode="1">模式 1</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="2">模式 2</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="3">模式 3</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="4">模式 4</button>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.pop_suppression">爆音抑制</h2><p data-i18n="ui.enhance.drcDesc">限制瞬态峰值，减少削波破音。</p></div><span class="badge" id="drcStatus">—</span></div>
+              <label class="switch-row"><span class="switch-copy"><strong data-i18n="ui.enhance.drcEnable">启用压缩保护</strong><small data-i18n="ui.enhance.drcSub">动态范围控制 DRC</small></span><span class="switch"><input type="checkbox" id="drcEnabled"><span class="switch-ui" aria-hidden="true"></span></span></label>
+              <div class="segmented" id="drcModes" role="radiogroup" aria-label="爆音抑制模式" data-i18n-aria="ui.enhance.drcAria">
+                <button class="segment active" type="button" role="radio" aria-checked="true" data-mode="1" data-i18n-params="1">模式 1</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="2" data-i18n-params="2">模式 2</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="3" data-i18n-params="3">模式 3</button><button class="segment" type="button" role="radio" aria-checked="false" data-mode="4" data-i18n-params="4">模式 4</button>
               </div>
-              <p class="hint" id="drcModeHint">模式强度逐级提高；关闭时保留当前模式。</p>
+              <p class="hint" id="drcModeHint" data-i18n="ui.drc.modeHintIdle">模式强度逐级提高；关闭时保留当前模式。</p>
             </article>
             <article class="panel control-card">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.bypass">恢复原音</h2><p>旁路全部增强处理。</p></div><span class="badge" id="bypassBadge">未启用</span></div>
-              <label class="switch-row"><span class="switch-copy"><strong>音频旁路</strong><small>直接输出 APO 处理前的原声</small></span><span class="switch"><input type="checkbox" id="bypassToggle"><span class="switch-ui" aria-hidden="true"></span></span></label>
-              <div class="bypass-state">当前：<strong id="bypassState">增强链路已开启</strong></div>
-              <p class="hint">开启后，增益、爆音抑制与均衡器暂时不参与输出。</p>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.bypass">恢复原音</h2><p data-i18n="ui.enhance.bypassDesc">旁路全部增强处理。</p></div><span class="badge" id="bypassBadge" data-i18n="ui.status.notEnabled">未启用</span></div>
+              <label class="switch-row"><span class="switch-copy"><strong data-i18n="ui.enhance.bypassTitle">音频旁路</strong><small data-i18n="ui.enhance.bypassSub">直接输出 APO 处理前的原声</small></span><span class="switch"><input type="checkbox" id="bypassToggle"><span class="switch-ui" aria-hidden="true"></span></span></label>
+              <div class="bypass-state"><span data-i18n="ui.enhance.current">当前：</span><strong id="bypassState" data-i18n="ui.bypass.chainOn">增强链路已开启</strong></div>
+              <p class="hint" data-i18n="ui.enhance.bypassNote">开启后，增益、爆音抑制与均衡器暂时不参与输出。</p>
             </article>
           </div>
         </section>
         <!-- 均衡器 -->
         <section class="view" id="view-equalizer" data-view-panel="equalizer" hidden>
-<div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p>每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
+<div class="page-heading"><div><span class="eyebrow">10-BAND EQUALIZER</span><h1 data-i18n="ui.page.equalizer">均衡器</h1><p data-i18n="ui.eq.desc">每段 −6 dB 至 +6 dB，松手后写入后端。</p></div><span class="badge">63 Hz — 16 kHz</span></div>
           <article class="panel eq-toolbar">
-            <div class="eq-toolbar-left"><span class="switch"><input type="checkbox" id="eqEnabled"><span class="switch-ui" aria-hidden="true"></span></span><span class="eq-toolbar-title"><strong>启用 EQ</strong><span>关闭时保留曲线参数</span></span></div>
-            <div class="eq-actions"><span class="badge" id="eqStateBadge">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>全部归零</button></div>
+            <div class="eq-toolbar-left"><span class="switch"><input type="checkbox" id="eqEnabled"><span class="switch-ui" aria-hidden="true"></span></span><span class="eq-toolbar-title"><strong data-i18n="ui.eq.enable">启用 EQ</strong><span data-i18n="ui.eq.enableSub">关闭时保留曲线参数</span></span></div>
+            <div class="eq-actions"><span class="badge" id="eqStateBadge" data-i18n="ui.status.notEnabled">未启用</span><button class="button" id="eqReset" type="button"><svg class="icon"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reset">全部归零</span></button></div>
           </article>
           <article class="panel eq-panel">
             <div class="eq-chart-wrap">
-              <div class="eq-chart-head"><strong>频率响应</strong><span id="eqCurveSummary">平坦曲线</span></div>
+              <div class="eq-chart-head"><strong data-i18n="ui.eq.freqResponse">频率响应</strong><span id="eqCurveSummary" data-i18n="ui.eq.flatCurve">平坦曲线</span></div>
               <svg class="eq-chart" id="eqChart" viewBox="0 0 900 150" preserveAspectRatio="none" aria-hidden="true">
                 <line class="chart-grid" x1="0" y1="30" x2="900" y2="30"></line><line class="chart-grid" x1="0" y1="105" x2="900" y2="105"></line><line class="chart-zero" x1="0" y1="67.5" x2="900" y2="67.5"></line>
                 <text class="chart-label" x="6" y="24">+6</text><text class="chart-label" x="6" y="76">0</text><text class="chart-label" x="6" y="112">−6</text>
@@ -660,102 +660,102 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
             <div class="eq-bands-scroll"><div class="eq-bands" id="eqBands"></div></div>
           </article>
           <article class="panel eq-preset-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.eq_presets">EQ 预设</h2><p>保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge">0 个</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.eq_presets">EQ 预设</h2><p data-i18n="ui.eq.presetDesc">保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge" data-i18n-params="0">0 个</span></div>
             <div class="panel-body">
-              <div class="eq-vendor-head"><strong>原厂 12 组 EQ</strong><span class="badge" id="eqVendorBadge">读取中</span></div>
-              <div class="eq-vendor-grid" id="eqVendorGrid"><div class="loader-row">读取中…</div></div>
+              <div class="eq-vendor-head"><strong data-i18n="ui.eqPreset.factory" data-i18n-params="12">原厂 12 组 EQ</strong><span class="badge" id="eqVendorBadge" data-i18n="ui.status.loading">读取中</span></div>
+              <div class="eq-vendor-grid" id="eqVendorGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <div class="form-row">
-                <input class="form-input" id="eqPresetName" type="text" maxlength="32" placeholder="预设名称，例如「脚步增强」">
-                <button class="button" id="eqPresetSave" type="button">保存当前</button>
-                <button class="button" id="eqPresetRefresh" type="button">刷新</button>
+                <input class="form-input" id="eqPresetName" type="text" maxlength="32" placeholder="预设名称，例如「脚步增强」" data-i18n-placeholder="ui.placeholder.eqPresetName">
+                <button class="button" id="eqPresetSave" type="button" data-i18n="ui.btn.saveCurrent">保存当前</button>
+                <button class="button" id="eqPresetRefresh" type="button" data-i18n="ui.btn.refresh">刷新</button>
               </div>
-              <div class="eq-preset-list" id="eqPresetList"><div class="loader-row">读取中…</div></div>
+              <div class="eq-preset-list" id="eqPresetList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <p class="vs-note" id="eqPresetMsg">GET /api/eqpreset</p>
             </div>
           </article>
         </section>
 <section class="view" id="view-devices" data-view-panel="devices" hidden>
           <section class="panel" id="driverPanel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.driver_channels">驱动与声道</h2><p>本机驱动版本 / 官网最新版本 / 端点声道能力。</p></div>
-              <span class="badge" id="driverBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.driver_channels">驱动与声道</h2><p data-i18n="ui.driver.desc">本机驱动版本 / 官网最新版本 / 端点声道能力。</p></div>
+              <span class="badge" id="driverBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
-                <div><span class="spec-label">本机驱动</span><span class="spec-value" id="drvLocal">—</span></div>
-                <div><span class="spec-label">官网最新</span><span class="spec-value" id="drvLatest">—</span></div>
-                <div><span class="spec-label">当前声道</span><span class="spec-value mono" id="drvChannels">—</span></div>
-                <div><span class="spec-label">7.1 定位</span><span class="spec-value" id="drvSurround">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.local">本机驱动</span><span class="spec-value" id="drvLocal">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.latest">官网最新</span><span class="spec-value" id="drvLatest">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.channels">当前声道</span><span class="spec-value mono" id="drvChannels">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.surround">7.1 定位</span><span class="spec-value" id="drvSurround">—</span></div>
               </div>
               <div class="row-actions">
-                <button class="btn" id="btnSurroundPreset">应用「7.1 定位」预设</button>
-                <button class="btn btn-ghost" id="btnCheckDriver">重新检查</button>
+                <button class="btn" id="btnSurroundPreset" data-i18n="ui.btn.apply71">应用「7.1 定位」预设</button>
+                <button class="btn btn-ghost" id="btnCheckDriver" data-i18n="ui.btn.recheck">重新检查</button>
               </div>
             </div>
           </section>
-<div class="page-heading"><div><span class="eyebrow">AUDIO DEVICES</span><h1 data-i18n="ui.page.devices">设备</h1><p>检查 Windows 输出终点与目标格式。</p></div><button class="button" id="deviceRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refresh">刷新</span>列表</button></div>
+<div class="page-heading"><div><span class="eyebrow">AUDIO DEVICES</span><h1 data-i18n="ui.page.devices">设备</h1><p data-i18n="ui.devices.desc">检查 Windows 输出终点与目标格式。</p></div><button class="button" id="deviceRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refreshList">刷新列表</span></button></div>
           <article class="panel device-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.output_devices">输出设备</h2><p>要求：48 kHz 采样率，2 / 6 / 8 声道均可（8 声道 = 7.1，可做全向定位）。</p></div><span class="badge" id="deviceSummary">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.output_devices">输出设备</h2><p data-i18n="ui.devices.req">要求：48 kHz 采样率，2 / 6 / 8 声道均可（8 声道 = 7.1，可做全向定位）。</p></div><span class="badge" id="deviceSummary" data-i18n="ui.status.loading">读取中</span></div>
             <div class="table-scroll"><table class="device-table">
-              <thead><tr><th>设备</th><th>默认</th><th>采样率</th><th>声道</th><th>系统音效</th><th>格式结论</th></tr></thead>
-              <tbody id="deviceRows"><tr><td class="loader-row" colspan="6">正在读取设备列表…</td></tr></tbody>
+              <thead><tr><th data-i18n="ui.th.device">设备</th><th data-i18n="ui.th.default">默认</th><th data-i18n="ui.th.rate">采样率</th><th data-i18n="ui.th.channels">声道</th><th data-i18n="ui.th.sysfx">系统音效</th><th data-i18n="ui.th.formatVerdict">格式结论</th></tr></thead>
+              <tbody id="deviceRows"><tr><td class="loader-row" colspan="6" data-i18n="ui.status.loadingDevices">正在读取设备列表…</td></tr></tbody>
             </table></div>
-            <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/devices</span><span>目标格式：48,000 Hz / 2 ch</span></div>
+            <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/devices</span><span data-i18n="ui.devices.targetFormat">目标格式：48,000 Hz / 2 ch</span></div>
           </article>
           <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_control">端点控制</h2><p>Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
-              <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新端点</button></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_control">端点控制</h2><p data-i18n="ui.endpoints.desc">Windows Core Audio 直控：默认设备、音量、静音、启用/禁用。禁用需管理员。</p></div>
+              <button class="button" id="epRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.refreshEndpoints">刷新端点</span></button></div>
             <div class="table-scroll"><table class="device-table">
-              <thead><tr><th>端点</th><th>状态</th><th>默认</th><th>音量</th><th>静音</th><th>操作</th></tr></thead>
-              <tbody id="epRows"><tr><td class="loader-row" colspan="6">正在读取端点…</td></tr></tbody>
+              <thead><tr><th data-i18n="ui.th.endpoint">端点</th><th data-i18n="ui.th.state">状态</th><th data-i18n="ui.th.default">默认</th><th data-i18n="ui.th.volume">音量</th><th data-i18n="ui.th.mute">静音</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
+              <tbody id="epRows"><tr><td class="loader-row" colspan="6" data-i18n="ui.status.loadingEndpoints">正在读取端点…</td></tr></tbody>
             </table></div>
             <div class="device-foot"><span class="sync-note"><span class="sync-dot"></span>GET /api/endpoint</span><span id="epMsg">IAudioEndpointVolume + IPolicyConfig</span></div>
           </article>
           <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_order">端点列表显示与排序</h2><p>读写厂商 EndpointListOrder / EndpointListShow，保存前自动备份。</p></div>
-              <button class="button" id="elRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.endpoint_order">端点列表显示与排序</h2><p data-i18n="ui.order.desc">读写厂商 EndpointListOrder / EndpointListShow，保存前自动备份。</p></div>
+              <button class="button" id="elRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reload">重新读取</span></button></div>
             <div class="panel-body">
               <div class="table-scroll"><table class="device-table">
-                <thead><tr><th>端点</th><th>显示</th><th>顺序</th></tr></thead>
-                <tbody id="elRows"><tr><td class="loader-row" colspan="3">正在读取…</td></tr></tbody>
+                <thead><tr><th data-i18n="ui.th.endpoint">端点</th><th data-i18n="ui.th.show">显示</th><th data-i18n="ui.th.order">顺序</th></tr></thead>
+                <tbody id="elRows"><tr><td class="loader-row" colspan="3" data-i18n="ui.status.loading">正在读取…</td></tr></tbody>
               </table></div>
               <div class="form-row" style="margin-top:12px">
-                <button class="button" id="elSave" type="button">保存显隐与排序</button>
+                <button class="button" id="elSave" type="button" data-i18n="ui.order.saveVisibility">保存显隐与排序</button>
                 <span class="sync-note" id="elMsg">GET/POST /api/endpointlist</span>
               </div>
             </div>
           </article>
           <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.firmware">固件更新（只读校验）</h2><p>检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
-              <span class="badge" id="fwBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.firmware">固件更新（只读校验）</h2><p data-i18n="ui.firmware.desc">检测官方版本、校验 .bin/.fot 四要素与哈希；刷写仍由官方 HUB 完成。</p></div>
+              <span class="badge" id="fwBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
-                <div><span class="spec-label">官方 HUB</span><span class="spec-value" id="fwHub">—</span></div>
-                <div><span class="spec-label">官网最新</span><span class="spec-value" id="fwLatest">—</span></div>
-                <div><span class="spec-label">电量门槛</span><span class="spec-value" id="fwBattery">—</span></div>
-                <div><span class="spec-label">本应用刷写</span><span class="spec-value" id="fwWrite">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.firmware.hub">官方 HUB</span><span class="spec-value" id="fwHub">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.driver.latest">官网最新</span><span class="spec-value" id="fwLatest">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.firmware.battery">电量门槛</span><span class="spec-value" id="fwBattery">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.firmware.write">本应用刷写</span><span class="spec-value" id="fwWrite">—</span></div>
               </div>
               <div class="form-row">
-                <input class="form-input" id="fwPath" type="text" placeholder="固件文件绝对路径，例如 D:\firmware.bin">
-                <button class="button" id="fwInspect" type="button">校验文件</button>
-                <a class="button" id="fwDownload" href="#" target="_blank" rel="noopener">下载官方 HUB</a>
+                <input class="form-input" id="fwPath" type="text" placeholder="固件文件绝对路径，例如 D:\firmware.bin" data-i18n-placeholder="ui.placeholder.firmwarePath">
+                <button class="button" id="fwInspect" type="button" data-i18n="ui.btn.inspectFile">校验文件</button>
+                <a class="button" id="fwDownload" href="#" target="_blank" rel="noopener" data-i18n="ui.btn.downloadHub">下载官方 HUB</a>
               </div>
               <div class="spec-grid" id="fwGrid"></div>
               <p class="vs-note" id="fwMsg">GET /api/firmware</p>
             </div>
           </article>
           <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.device_info">装置设置及信息</h2><p>装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.device_info">装置设置及信息</h2><p data-i18n="ui.deviceinfo.desc">装置格式、左右平衡、峰值表与 USB 固件版本（只读查询）。</p></div><span class="badge" id="diBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="spec-grid">
-                <div><span class="spec-label">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
-                <div><span class="spec-label">USB 固件版本</span><span class="spec-value mono" id="diFw">—</span></div>
-                <div><span class="spec-label">当前混合格式</span><span class="spec-value mono" id="diMix">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.usb">USB 设备</span><span class="spec-value mono" id="diUsb">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.usbFw">USB 固件版本</span><span class="spec-value mono" id="diFw">—</span></div>
+                <div><span class="spec-label" data-i18n="ui.deviceinfo.mix">当前混合格式</span><span class="spec-value mono" id="diMix">—</span></div>
                 <div><span class="spec-label">IsFormatSupported</span><span class="spec-value" id="diFmts">—</span></div>
               </div>
               <div class="di-meter-row">
-                <span class="spec-label">左右平衡</span>
-                <input type="range" id="diBalance" min="-100" max="100" step="5" value="0" aria-label="左右平衡">
+                <span class="spec-label" data-i18n="ui.deviceinfo.balance">左右平衡</span>
+                <input type="range" id="diBalance" min="-100" max="100" step="5" value="0" aria-label="左右平衡" data-i18n-aria="ui.deviceinfo.balance">
                 <span class="ep-volume-val" id="diBalanceVal">0</span>
-                <span class="spec-label">实时峰值</span>
+                <span class="spec-label" data-i18n="ui.deviceinfo.peak">实时峰值</span>
                 <div class="di-peak"><div class="di-peak-fill" id="diPeak"></div></div>
                 <span class="ep-volume-val" id="diPeakVal">0%</span>
               </div>
@@ -765,32 +765,32 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 配置档 -->
         <section class="view" id="view-profiles" data-view-panel="profiles" hidden>
-<div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1 data-i18n="ui.page.profiles">配置档</h1><p>保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge">读取中</span></div>
+<div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1 data-i18n="ui.page.profiles">配置档</h1><p data-i18n="ui.profiles.desc">保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge" data-i18n="ui.status.loading">读取中</span></div>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.user_profiles">自定义配置档</h2><p>快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.user_profiles">自定义配置档</h2><p data-i18n="ui.profiles.snapshot">快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
             <div class="panel-body">
               <div class="form-row">
-                <input class="form-input" id="profName" type="text" maxlength="48" placeholder="配置档名称，例如「夜间 FPS」">
-                <button class="button" id="profSave" type="button">保存当前</button>
-                <label class="button" for="profFile">导入 JSON</label>
+                <input class="form-input" id="profName" type="text" maxlength="48" placeholder="配置档名称，例如「夜间 FPS」" data-i18n-placeholder="ui.placeholder.profileName">
+                <button class="button" id="profSave" type="button" data-i18n="ui.btn.saveCurrent">保存当前</button>
+                <label class="button" for="profFile" data-i18n="ui.btn.importJson">导入 JSON</label>
                 <input id="profFile" type="file" accept="application/json,.json" hidden>
               </div>
               <div class="table-scroll"><table class="device-table">
-                <thead><tr><th>名称</th><th>来源档位</th><th>参数</th><th>保存时间</th><th>操作</th></tr></thead>
-                <tbody id="profRows"><tr><td class="loader-row" colspan="5">读取中…</td></tr></tbody>
+                <thead><tr><th data-i18n="ui.th.name">名称</th><th data-i18n="ui.th.sourceProfile">来源档位</th><th data-i18n="ui.th.params">参数</th><th data-i18n="ui.th.savedAt">保存时间</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
+                <tbody id="profRows"><tr><td class="loader-row" colspan="5" data-i18n="ui.status.loading">读取中…</td></tr></tbody>
               </table></div>
               <p class="vs-note" id="profMsg">GET /api/userprofile</p>
             </div>
           </article>
           <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.autoswitch">串联游戏自动切换</h2><p>前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
-              <span class="switch-row prof-switch"><span class="switch-copy"><strong>启用</strong></span><span class="switch"><input id="autoEnabled" type="checkbox"><span class="switch-ui" aria-hidden="true"></span></span></span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.autoswitch">串联游戏自动切换</h2><p data-i18n="ui.autoswitch.desc">前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
+              <span class="switch-row prof-switch"><span class="switch-copy"><strong data-i18n="ui.btn.enable">启用</strong></span><span class="switch"><input id="autoEnabled" type="checkbox"><span class="switch-ui" aria-hidden="true"></span></span></span></div>
             <div class="panel-body">
               <div id="autoRules"></div>
               <div class="row-actions">
-                <button class="button" id="autoAdd" type="button">添加规则</button>
-                <button class="button" id="autoSave" type="button">保存规则</button>
-                <span class="badge" id="autoFg">前台 —</span>
+                <button class="button" id="autoAdd" type="button" data-i18n="ui.btn.addRule">添加规则</button>
+                <button class="button" id="autoSave" type="button" data-i18n="ui.btn.saveRules">保存规则</button>
+                <span class="badge" id="autoFg" data-i18n="ui.autoswitch.foreground">前台 —</span>
               </div>
               <p class="vs-note" id="autoMsg">GET /api/autoswitch</p>
             </div>
@@ -798,94 +798,94 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         </section>
         <!-- 参数库 -->
         <section class="view" id="view-catalog" data-view-panel="catalog" hidden>
-<div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1 data-i18n="ui.page.catalog">参数库</h1><p>从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
-            <button class="button" id="catRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重新读取</button></div>
+<div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1 data-i18n="ui.page.catalog">参数库</h1><p data-i18n="ui.catalog.desc">从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
+            <button class="button" id="catRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reload">重新读取</span></button></div>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.scenes">场景档位</h2><p>「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.scenes">场景档位</h2><p data-i18n="ui.catalog.applyNote">「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="table-scroll"><table class="device-table">
-                <thead><tr><th>档位</th><th>EQ（30Hz→16kHz）</th><th>虚拟扬声器</th><th>环绕扩增</th><th>操作</th></tr></thead>
-                <tbody id="catProfiles"><tr><td class="loader-row" colspan="5">正在读取参数库…</td></tr></tbody>
+                <thead><tr><th data-i18n="ui.th.profile">档位</th><th data-i18n="ui.th.eq30">EQ（30Hz→16kHz）</th><th data-i18n="ui.th.virtualSpeaker">虚拟扬声器</th><th data-i18n="ui.th.surroundBoost">环绕扩增</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
+                <tbody id="catProfiles"><tr><td class="loader-row" colspan="5" data-i18n="ui.status.loadingCatalog">正在读取参数库…</td></tr></tbody>
               </table></div>
               <p class="sync-note" id="catMsg">GET /api/catalog</p>
             </div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.module_matrix">模块矩阵</h2><p>rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.module_matrix">模块矩阵</h2><p data-i18n="ui.moduleMatrix.desc">rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
             <div class="panel-body"><div class="spec-grid" id="catModules"></div></div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_store">厂商效果存储</h2><p>读写厂商程序与 APO 之间的活合约面 <span class="mono">C:\ProgramData\SOMIC\DAILING</span>，写入前自动备份。</p></div><span class="badge" id="vsBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_store">厂商效果存储</h2><p><span data-i18n="ui.vendorStore.descPrefix">读写厂商程序与 APO 之间的活合约面 </span><span class="mono">C:\ProgramData\SOMIC\DAILING</span><span data-i18n="ui.vendorStore.descSuffix">，写入前自动备份。</span></p></div><span class="badge" id="vsBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="vs-grid">
-                <div class="vs-card"><span class="vs-label">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
-                <div class="vs-card"><span class="vs-label">端点文件</span><span class="vs-value mono" id="vsFiles">—</span></div>
-                <div class="vs-card"><span class="vs-label">Profiles 哈希</span><span class="vs-value mono" id="vsBackups">—</span></div>
+                <div class="vs-card"><span class="vs-label" data-i18n="ui.vendorStore.currentProfile">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
+                <div class="vs-card"><span class="vs-label" data-i18n="ui.vendorStore.endpointFiles">端点文件</span><span class="vs-value mono" id="vsFiles">—</span></div>
+                <div class="vs-card"><span class="vs-label" data-i18n="ui.vendorStore.hash">Profiles 哈希</span><span class="vs-value mono" id="vsBackups">—</span></div>
               </div>
-              <div class="vs-bars" id="vsBars"><div class="loader-row">读取中…</div></div>
+              <div class="vs-bars" id="vsBars"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <div class="vs-actions">
-                <select class="vs-select" id="vsProfile" aria-label="目标档位"></select>
-                <button class="button" id="vsWrite" type="button"><svg class="icon"><use href="#i-arrow"></use></svg>当前 EQ → 厂商存储</button>
-                <button class="btn btn-ghost" id="vsApply" type="button">厂商档位 → 当前 EQ</button>
+                <select class="vs-select" id="vsProfile" aria-label="目标档位" data-i18n-aria="ui.vendorStore.targetAria"></select>
+                <button class="button" id="vsWrite" type="button"><svg class="icon"><use href="#i-arrow"></use></svg><span data-i18n="ui.vendorStore.eqToVendor">当前 EQ → 厂商存储</span></button>
+                <button class="btn btn-ghost" id="vsApply" type="button" data-i18n="ui.vendorStore.vendorToEq">厂商档位 → 当前 EQ</button>
               </div>
               <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
             </div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_direct">厂商参数直写</h2><p>常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_direct">厂商参数直写</h2><p data-i18n="ui.vendorDirect.desc">常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
               <div class="form-row">
-                <select class="vs-select" id="vpProfile" aria-label="目标档位"></select>
-                <button class="button" id="vpRefresh" type="button">读取厂商参数</button>
-                <button class="button" id="vpSetProfile" type="button">切换当前档位</button>
+                <select class="vs-select" id="vpProfile" aria-label="目标档位" data-i18n-aria="ui.vendorStore.targetAria"></select>
+                <button class="button" id="vpRefresh" type="button" data-i18n="ui.btn.readVendor">读取厂商参数</button>
+                <button class="button" id="vpSetProfile" type="button" data-i18n="ui.btn.switchProfile">切换当前档位</button>
               </div>
               <div class="table-scroll" style="margin-top:12px"><table class="device-table">
-                <thead><tr><th>厂商键</th><th>播放端值</th><th>录音端值</th><th>新值（高级直写）</th></tr></thead>
-                <tbody id="vpRows"><tr><td class="loader-row" colspan="4">正在读取…</td></tr></tbody>
+                <thead><tr><th data-i18n="ui.th.vendorKey">厂商键</th><th data-i18n="ui.th.playbackValue">播放端值</th><th data-i18n="ui.th.captureValue">录音端值</th><th data-i18n="ui.th.newValue">新值（高级直写）</th></tr></thead>
+                <tbody id="vpRows"><tr><td class="loader-row" colspan="4" data-i18n="ui.status.loading">正在读取…</td></tr></tbody>
               </table></div>
               <div class="form-row" style="margin-top:12px">
-                <input class="form-input" id="vpKey" type="text" placeholder="已知键名，例如 EqBnad1（不校验 scope）">
-                <input class="form-input" id="vpVal" type="number" step="1" placeholder="整数值">
-                <button class="button" id="vpWrite" type="button">写入单键</button>
+                <input class="form-input" id="vpKey" type="text" placeholder="已知键名，例如 EqBnad1（不校验 scope）" data-i18n-placeholder="ui.placeholder.vendorKey">
+                <input class="form-input" id="vpVal" type="number" step="1" placeholder="整数值" data-i18n-placeholder="ui.placeholder.intValue">
+                <button class="button" id="vpWrite" type="button" data-i18n="ui.btn.writeKey">写入单键</button>
               </div>
               <p class="vs-note" id="vpMsg">GET /api/vendor · POST /api/vendor/prop · POST /api/vendor/profile</p>
             </div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.effect_modules">效果模块</h2><p>19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.effect_modules">效果模块</h2><p data-i18n="ui.modules.desc">19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
-              <div class="mod-grid" id="modGrid"><div class="loader-row">读取中…</div></div>
+              <div class="mod-grid" id="modGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.hub_only">HUB 1.0.20 新功能</h2><p>只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge">读取中</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.hub_only">HUB 1.0.20 新功能</h2><p data-i18n="ui.hub.desc">只在戴灵 HUB 新版里出现的能力；本应用能等价覆盖的已接，其余标注 HUB 独占并给出证据。</p></div><span class="badge" id="hubBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
-              <div class="hub-list" id="hubList"><div class="loader-row">读取中…</div></div>
+              <div class="hub-list" id="hubList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <p class="sync-note" id="hubMsg">GET /api/hub</p>
             </div>
           </article>
           <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.led_table">LED 灯效色表</h2><p>厂商插值色表 <span class="mono">LEDColorArrayConfig.json</span>，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</p></div><span class="badge" id="ledBadge">128 色 · 只读</span></div>
+<div class="panel-head"><div><h2 data-i18n="ui.h2.led_table">LED 灯效色表</h2><p><span data-i18n="ui.led.descPrefix">厂商插值色表 </span><span class="mono">LEDColorArrayConfig.json</span><span data-i18n="ui.led.descSuffix" data-i18n-params="128">，共 128 项；实际下发走厂商 HID 报文（ledKeys / LedMode）。</span></p></div><span class="badge" id="ledBadge" data-i18n="ui.unit.colorsReadOnly" data-i18n-params="128">128 色 · 只读</span></div>
             <div class="panel-body">
-              <div class="led-grid" id="ledGrid"><div class="loader-row">读取中…</div></div>
+              <div class="led-grid" id="ledGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <div class="led-modes" id="ledModes"></div>
-              <p class="sync-note" id="ledMsg">GET /api/led · 只读预览 · 实际下发需厂商 HID 报文</p>
+              <p class="sync-note" id="ledMsg" data-i18n="ui.debug.led">GET /api/led · 只读预览 · 实际下发需厂商 HID 报文</p>
             </div>
           </article>
         </section>
         <!-- 关于 -->
         <section class="view" id="view-about" data-view-panel="about" hidden>
-<div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p>本地耳机声音增强控制台。</p></div></div>
+<div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.2.0</span></div><p>面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.2.0</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
-            <article class="panel info-card"><h3>运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt>版本</dt><dd class="mono">0.2.0</dd></div><div class="detail-row"><dt>声音依赖</dt><dd>SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt>已接模块</dt><dd>19 个 / 67 参数</dd></div><div class="detail-row"><dt>端点控制</dt><dd>Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt>开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt>本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+            <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.2.0</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
-            <article class="panel info-card"><h3>设计边界</h3><p class="boundary-note"><strong>不注入游戏进程。</strong>只通过 Windows APO 音频链路处理耳机输出。</p>
-              <ul class="plain-list"><li>无需内核驱动</li><li>不读取游戏内存或画面</li><li>配置与状态保存在本机</li></ul>
+            <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
+              <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
             </article>
           </div>
         </section>
@@ -925,23 +925,24 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       const API = "";
       const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0));
       const formatGain = value => clamp(value, 0, 200).toFixed(1);
-      const formatNumber = value => Number(value || 0).toLocaleString("zh-CN");
+      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
+      const formatNumber = value => Number(value || 0).toLocaleString(window.__dhLang || "zh-CN");
       const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       const formatRate = rate => {
         const value = Number(rate) || 0;
         return !value ? "—" : value >= 1000 ? `${(value / 1000).toFixed(value % 1000 ? 1 : 0)} kHz` : `${value} Hz`;
       };
       const errorText = error => {
-        if (error?.name === "AbortError") return "请求超时，请确认本地后端正在运行。";
-        if (error instanceof TypeError) return "无法连接本地后端 127.0.0.1:8737。";
-        return error?.message || "未知错误。";
+        if (error?.name === "AbortError") return t("ui.error.timeout", "请求超时，请确认本地后端正在运行。");
+        if (error instanceof TypeError) return t("ui.error.backendUnreachable", "无法连接本地后端 127.0.0.1:8737。");
+        return error?.message || t("ui.error.unknown", "未知错误。");
       };
       // 错误 toast：所有 POST 失败均经 send 统一展示
       function notifyError(title, message) {
         const toast = document.createElement("div");
         toast.className = "toast";
         toast.setAttribute("role", "alert");
-        toast.innerHTML = `<svg class="icon"><use href="#i-alert"></use></svg><div class="toast-body"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div><button class="toast-close" type="button" aria-label="关闭提示">×</button>`;
+        toast.innerHTML = `<svg class="icon"><use href="#i-alert"></use></svg><div class="toast-body"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div><button class="toast-close" type="button" aria-label="${t("ui.toast.close", "关闭提示")}">×</button>`;
         const close = () => { if (!toast.isConnected) return; toast.classList.add("hide"); setTimeout(() => toast.remove(), 180); };
         toast.querySelector("button").addEventListener("click", close);
         els.toastStack.append(toast);
@@ -963,15 +964,15 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       }
       async function send(path, body, label) {
         try { await request(path, { method: "POST", body }); return true; }
-        catch (error) { notifyError(`${label}失败`, errorText(error)); return false; }
+        catch (error) { notifyError(`${t("ui.toast.actionFailed", "失败")} ${t(label)}`, errorText(error)); return false; }
       }
       function setConnection(online, deviceName = "") {
         state.online = Boolean(online);
         document.body.classList.toggle("is-disconnected", !online);
         els.connectionPill.classList.toggle("online", online);
-        els.topStatus.textContent = online ? "已连接" : "未连接";
-        els.sideStatus.textContent = online ? "后端已连接" : "等待后端"; els.sideStatus.parentElement.classList.toggle("online", online);
-        els.overviewDeviceStatus.textContent = online ? "设备在线 · 48 kHz 链路" : "设备未连接"; els.overviewDeviceStatus.parentElement.classList.toggle("online", online);
+        els.topStatus.textContent = t(online ? "ui.status.connected" : "ui.status.disconnected");
+        els.sideStatus.textContent = t(online ? "ui.status.backendConnected" : "ui.status.waitingBackend"); els.sideStatus.parentElement.classList.toggle("online", online);
+        els.overviewDeviceStatus.textContent = t(online ? "ui.status.deviceOnline48k" : "ui.status.deviceOffline"); els.overviewDeviceStatus.parentElement.classList.toggle("online", online);
         if (deviceName) els.topDeviceName.textContent = deviceName;
       }
       function paintGain(raw) {
@@ -982,10 +983,10 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.gainValue.textContent = shown;
         els.gainFactor.textContent = `×${(value / 100).toFixed(2)}`;
         els.gauge.style.strokeDashoffset = String(100 - ratio * 100);
-        let text = value === 0 ? "原声输出" : value < 50 ? "轻度增强" : value < 100 ? "标准增强" : value <= 150 ? "强力增强" : "极限增强";
+        const text = t(value === 0 ? "ui.gain.original" : value < 50 ? "ui.gain.light" : value < 100 ? "ui.gain.standard" : value <= 150 ? "ui.gain.strong" : "ui.gain.extreme");
         els.overviewGainHint.textContent = text;
         els.gainHint.textContent = text;
-        els.overviewGainState.textContent = value === 0 ? "直通" : "增强中";
+        els.overviewGainState.textContent = t(value === 0 ? "ui.status.bypass" : "ui.status.enhancing");
       }
       function setDrcMode(mode) {
         state.drcMode = clamp(mode, 1, 4) || 1;
@@ -997,28 +998,28 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       }
       function renderStatus(data) {
         state.status = data;
-        const name = data?.device || "未检测到设备", rate = Number(data?.rate) || 0, channels = Number(data?.channels) || 0;
+        const name = data?.device || t("ui.status.noDevice"), rate = Number(data?.rate) || 0, channels = Number(data?.channels) || 0;
         const gain = clamp(data?.gain, 0, 200), drc = data?.drc || {}, eq = data?.eq || {};
         setConnection(Boolean(data?.connected), name);
         els.overviewDeviceName.textContent = name;
-        els.overviewDeviceMeta.textContent = data?.connected ? "Windows 输出终点" : "等待音频设备上线";
+        els.overviewDeviceMeta.textContent = t(data?.connected ? "ui.overview.device.windows" : "ui.status.waitingAudioDevice");
         els.overviewRate.textContent = formatRate(rate);
         els.overviewChannels.textContent = channels ? `${channels} ch` : "—";
         els.overviewRateBadge.textContent = formatRate(rate);
         els.overviewChannelBadge.textContent = `${channels || "—"} ch`;
-        els.overviewDrc.textContent = drc.enabled ? `模式 ${drc.mode}` : "已关闭";
-        els.overviewEq.textContent = eq.enabled ? "已启用" : "已关闭";
+        els.overviewDrc.textContent = drc.enabled ? t("ui.drc.mode", { n: drc.mode }) : t("ui.status.off");
+        els.overviewEq.textContent = t(eq.enabled ? "ui.status.enabled" : "ui.status.off");
         paintGain(!state.gainDragging && !state.gainBusy ? gain : els.gainRange.value);
         if (!state.drcBusy) {
           els.drcEnabled.checked = Boolean(drc.enabled);
           setDrcMode(drc.mode ?? 1);
-          els.drcStatus.textContent = drc.enabled ? `模式 ${state.drcMode}` : "已关闭";
+          els.drcStatus.textContent = drc.enabled ? t("ui.drc.mode", { n: state.drcMode }) : t("ui.status.off");
           els.drcStatus.className = `badge${drc.enabled ? " badge-accent" : ""}`;
-          els.drcModeHint.textContent = drc.enabled ? `当前模式 ${state.drcMode} 正在限制瞬态峰值。` : "模式强度逐级提高；关闭时保留当前模式。";
+          els.drcModeHint.textContent = drc.enabled ? t("ui.drc.modeHintActive", { n: state.drcMode }) : t("ui.drc.modeHintIdle");
         }
         if (!state.eqBusy) {
           els.eqEnabled.checked = Boolean(eq.enabled);
-          els.eqStateBadge.textContent = eq.enabled ? "已启用" : "未启用";
+          els.eqStateBadge.textContent = t(eq.enabled ? "ui.status.enabled" : "ui.status.notEnabled");
           els.eqStateBadge.className = `badge${eq.enabled ? " badge-accent" : ""}`;
           if (!state.eqDirty && Array.isArray(eq.bands)) setEqValues(eq.bands);
         }
@@ -1036,10 +1037,10 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           renderStatus(data || {});
         } catch (error) {
           setConnection(false);
-          els.topDeviceName.textContent = "未检测到设备";
-          els.overviewDeviceName.textContent = "后端不可用";
-          els.overviewDeviceMeta.textContent = "无法读取 /api/status";
-          if (!quiet && !state.statusErrorShown) { state.statusErrorShown = true; notifyError("状态同步失败", errorText(error)); }
+          els.topDeviceName.textContent = t("ui.status.noDevice");
+          els.overviewDeviceName.textContent = t("ui.status.backendUnavailable");
+          els.overviewDeviceMeta.textContent = t("ui.error.statusRead");
+          if (!quiet && !state.statusErrorShown) { state.statusErrorShown = true; notifyError(t("ui.toast.syncFailed"), errorText(error)); }
         } finally { state.statusBusy = false; }
       }
 
@@ -1058,7 +1059,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           const band = document.createElement("div");
           band.className = "eq-band";
           band.dataset.index = String(index);
-          band.innerHTML = `<span class="eq-band-freq">${frequency} <small>${unit}</small></span><input class="eq-slider" type="range" min="-6" max="6" step="0.5" value="0" data-index="${index}" aria-label="${frequency} 赫兹频段增益"><label class="eq-number"><input type="number" min="-6" max="6" step="0.5" value="0.0" data-index="${index}" aria-label="${frequency} 赫兹数字增益"><span>dB</span></label>`;
+          band.innerHTML = `<span class="eq-band-freq">${frequency} <small>${unit}</small></span><input class="eq-slider" type="range" min="-6" max="6" step="0.5" value="0" data-index="${index}" aria-label="${t("ui.eq.bandGainAria", { freq: frequency })}"><label class="eq-number"><input type="number" min="-6" max="6" step="0.5" value="0.0" data-index="${index}" aria-label="${t("ui.eq.bandNumberAria", { freq: frequency })}"><span>dB</span></label>`;
           els.eqBands.append(band);
         });
       }
@@ -1070,7 +1071,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.eqLine.setAttribute("points", points.join(" "));
         els.eqArea.setAttribute("points", `40,67.5 ${points.join(" ")} 860,67.5`);
         const peak = Math.max(...values.map(value => Math.abs(value)));
-        els.eqCurveSummary.textContent = peak < 0.01 ? "平坦曲线" : `峰值 ${peak.toFixed(1)} dB`;
+        els.eqCurveSummary.textContent = peak < 0.01 ? t("ui.eq.flatCurve") : t("ui.eq.peak", { n: peak.toFixed(1) });
       }
       function syncEqBand(index, value, source) {
         const band = $(`.eq-band[data-index="${index}"]`, els.eqBands);
@@ -1092,27 +1093,29 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
       async function commitEq() {
         if (state.eqBusy) { state.eqQueued = true; return; }
         state.eqBusy = true;
-        const ok = await send("/api/eq", { enabled: els.eqEnabled.checked, bands: getEqValues() }, "均衡器更新");
+        const ok = await send("/api/eq", { enabled: els.eqEnabled.checked, bands: getEqValues() }, "ui.action.eqUpdate");
         state.eqBusy = false;
         if (ok) { state.eqDirty = false; loadStatus({ quiet: true }); }
         if (state.eqQueued) { state.eqQueued = false; commitEq(); }
       }
       // EQ 预设：保存 / 应用 / 删除（本机 app/data/eq_presets.json）
       let eqPresetActive = "";
+      let eqPresetListCache = [];
       function renderEqPresets(list) {
-        els.eqPresetBadge.textContent = `${list.length} 个`;
-        if (!list.length) {
-          els.eqPresetList.innerHTML = '<div class="eq-preset-empty">还没有 EQ 预设。调好曲线后填名称，点「保存当前」。</div>';
+        eqPresetListCache = list || [];
+        els.eqPresetBadge.textContent = t("ui.unit.count", { n: eqPresetListCache.length });
+        if (!eqPresetListCache.length) {
+          els.eqPresetList.innerHTML = `<div class="eq-preset-empty">${escapeHtml(t("ui.eqPreset.empty"))}</div>`;
           return;
         }
-        els.eqPresetList.innerHTML = list.map(p => {
+        els.eqPresetList.innerHTML = eqPresetListCache.map(p => {
           const active = p.name === eqPresetActive ? "is-active" : "";
           return `<div class="eq-preset-item ${active}">
             <div class="eq-preset-main"><span class="eq-preset-name">${escapeHtml(p.name)}</span>
-              <span class="eq-preset-bands">${(p.bands || []).map(v => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(1)}`).join(" ")} · ${p.enabled ? "EQ 开" : "EQ 关"} · ${escapeHtml(p.saved_at || "")}</span></div>
+              <span class="eq-preset-bands">${(p.bands || []).map(v => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(1)}`).join(" ")} · ${t(p.enabled ? "ui.eqPreset.on" : "ui.eqPreset.off")} · ${escapeHtml(p.saved_at || "")}</span></div>
             <div class="eq-preset-actions">
-              <button class="button button-sm" type="button" data-eq-apply="${escapeHtml(p.name)}">应用</button>
-              <button class="button button-sm" type="button" data-eq-del="${escapeHtml(p.name)}">删除</button>
+              <button class="button button-sm" type="button" data-eq-apply="${escapeHtml(p.name)}">${t("ui.btn.apply")}</button>
+              <button class="button button-sm" type="button" data-eq-del="${escapeHtml(p.name)}">${t("ui.btn.delete")}</button>
             </div></div>`;
         }).join("");
       }
@@ -1121,18 +1124,18 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           const d = await request("/api/eqpreset");
           const list = Array.isArray(d?.presets) ? d.presets : [];
           renderEqPresets(list);
-          els.eqPresetMsg.textContent = `GET /api/eqpreset · 本机 ${list.length} 个 · app/data/eq_presets.json`;
+          els.eqPresetMsg.textContent = t("ui.debug.eqPreset", { n: list.length });
         } catch (error) {
           els.eqPresetList.innerHTML = `<div class="eq-preset-empty">${escapeHtml(errorText(error))}</div>`;
         }
       }
       async function saveEqPreset() {
         const name = els.eqPresetName.value.trim();
-        if (!name) { notifyError("保存 EQ 预设失败", "先填预设名称。"); return; }
-        const ok = await send("/api/eqpreset/save", { name, bands: getEqValues(), enabled: els.eqEnabled.checked }, "保存 EQ 预设");
+        if (!name) { notifyError(t("ui.toast.saveEqFailed"), t("ui.validation.eqPresetName")); return; }
+        const ok = await send("/api/eqpreset/save", { name, bands: getEqValues(), enabled: els.eqEnabled.checked }, "ui.action.saveEq");
         if (ok) {
           eqPresetActive = name;
-          els.eqPresetMsg.textContent = `已保存「${name}」：${getEqValues().map(v => Number(v).toFixed(1)).join(" ")}`;
+          els.eqPresetMsg.textContent = t("ui.eqPreset.saved", { name, bands: getEqValues().map(v => Number(v).toFixed(1)).join(" ") });
           await loadEqPresets();
         }
       }
@@ -1140,12 +1143,12 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         try {
           const d = await request("/api/eqvendor");
           const list = d?.presets || [];
-          els.eqVendorBadge.textContent = `${list.length} 组`;
+          els.eqVendorBadge.textContent = t("ui.unit.group", { n: list.length });
           els.eqVendorGrid.innerHTML = list.map(p => `<button class="eq-vendor-btn" type="button" data-eqvendor="${p.index}">
-            原厂 ${String(p.index).padStart(2, "0")}
+            ${t("ui.vendor.factory", { n: String(p.index).padStart(2, "0") })}
             <small>${(p.gain || []).slice(0, 4).map(v => (v > 0 ? "+" : "") + v).join(" ")} …</small></button>`).join("");
         } catch (error) {
-          els.eqVendorBadge.textContent = "读取失败";
+          els.eqVendorBadge.textContent = t("ui.status.readFailed");
           els.eqVendorGrid.innerHTML = `<div class="eq-preset-empty">${escapeHtml(errorText(error))}</div>`;
         }
       }
@@ -1155,32 +1158,32 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           setEqValues((r.bands || []).map(v => clamp(v, -6, 6)));
           els.eqEnabled.checked = Boolean(r.enabled);
           state.eqDirty = false;
-          els.eqPresetMsg.textContent = `已应用原厂 ${index} · APO ${r.apo_ok ? "✓" : "✗"} · 厂商存储 ${r.vendor_synced ? "✓" : "✗"}`;
+          els.eqPresetMsg.textContent = t("ui.eqPreset.appliedVendor", { index, apo: r.apo_ok ? "✓" : "✗", vendor: r.vendor_synced ? "✓" : "✗" });
           loadStatus({ quiet: true });
         } catch (error) {
-          notifyError("应用原厂 EQ 失败", errorText(error));
+          notifyError(t("ui.toast.applyVendorEqFailed"), errorText(error));
         }
       }
       function renderPresets(presets) {
         const entries = Object.entries(presets || {});
-        if (!entries.length) { els.presetGrid.innerHTML = '<div class="empty-note">后端未返回预设。</div>'; return; }
+        if (!entries.length) { els.presetGrid.innerHTML = `<div class="empty-note">${escapeHtml(t("ui.preset.empty"))}</div>`; return; }
         els.presetGrid.innerHTML = entries.map(([name, preset], index) => {
           const gain = Number(preset?.gain), drc = Array.isArray(preset?.drc) ? preset.drc : [false, 0];
-          const meta = `${Number.isFinite(gain) ? `${gain.toFixed(1)}%` : "自定义"} · DRC ${drc[0] ? `模式 ${drc[1]}` : "关闭"}`;
+          const meta = `${Number.isFinite(gain) ? `${gain.toFixed(1)}%` : t("ui.label.custom")} · DRC ${drc[0] ? t("ui.drc.mode", { n: drc[1] }) : t("ui.status.off")}`;
           return `<button class="preset-card" type="button" data-preset="${escapeHtml(name)}" aria-pressed="false"><span class="preset-top"><span class="preset-index">P${String(index + 1).padStart(2, "0")}</span><svg class="icon preset-arrow" style="width:13px;height:13px"><use href="#i-arrow"></use></svg></span><span class="preset-name">${escapeHtml(name)}</span><span class="preset-meta">${escapeHtml(meta)}</span></button>`;
         }).join("");
       }
       async function loadPresets() {
         try { state.presets = await request("/api/presets") || {}; renderPresets(state.presets); }
-        catch (_) { els.presetGrid.innerHTML = '<div class="empty-note">预设读取失败。 <button class="text-button" type="button" data-retry-presets>重试</button></div>'; }
+        catch (_) { els.presetGrid.innerHTML = `<div class="empty-note">${escapeHtml(t("ui.preset.readFailed"))} <button class="text-button" type="button" data-retry-presets>${escapeHtml(t("ui.preset.retry"))}</button></div>`; }
       }
       function renderDevices(devices) {
         state.devices = devices;
-        els.deviceSummary.textContent = `${devices.length} 个输出设备`;
-        if (!devices.length) { els.deviceRows.innerHTML = '<tr><td class="loader-row" colspan="6">没有可用的输出设备。</td></tr>'; return; }
+        els.deviceSummary.textContent = t("ui.unit.devices", { n: devices.length });
+        if (!devices.length) { els.deviceRows.innerHTML = `<tr><td class="loader-row" colspan="6">${escapeHtml(t("ui.devices.empty"))}</td></tr>`; return; }
         els.deviceRows.innerHTML = devices.map(device => {
           const rateOkay = Number(device.rate) === 48000, ch = Number(device.channels) || 0, channelsOkay = [2, 6, 8].includes(ch), meet = rateOkay && channelsOkay;
-          return `<tr class="${device.is_default ? "is-default" : ""}"><td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${escapeHtml(device.name || "未命名设备")}</strong><span>${escapeHtml(device.id || "—")}</span></div></div></td><td>${device.is_default ? '<span class="badge badge-accent">默认</span>' : '<span class="badge">—</span>'}</td><td><span class="badge ${rateOkay ? "badge-accent" : "badge-warn"}">${formatRate(device.rate)}</span></td><td><span class="badge ${channelsOkay ? "badge-accent" : "badge-warn"}">${Number(device.channels) || 0} ch</span></td><td><span class="badge ${device.sysfx_disabled ? "badge-accent" : "badge-warn"}">${device.sysfx_disabled ? "已旁路" : "未旁路"}</span></td><td><span class="badge ${meet ? "badge-accent" : "badge-danger"}">${meet ? "符合要求" : "不满足"}</span></td></tr>`;
+          return `<tr class="${device.is_default ? "is-default" : ""}"><td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${escapeHtml(device.name || t("ui.devices.unnamed"))}</strong><span>${escapeHtml(device.id || "—")}</span></div></div></td><td>${device.is_default ? `<span class="badge badge-accent">${escapeHtml(t("ui.state.default"))}</span>` : '<span class="badge">—</span>'}</td><td><span class="badge ${rateOkay ? "badge-accent" : "badge-warn"}">${formatRate(device.rate)}</span></td><td><span class="badge ${channelsOkay ? "badge-accent" : "badge-warn"}">${Number(device.channels) || 0} ch</span></td><td><span class="badge ${device.sysfx_disabled ? "badge-accent" : "badge-warn"}">${device.sysfx_disabled ? t("ui.device.bypassed") : t("ui.device.notBypassed")}</span></td><td><span class="badge ${meet ? "badge-accent" : "badge-danger"}">${meet ? t("ui.device.meets") : t("ui.device.notMeets")}</span></td></tr>`;
         }).join("");
       }
       async function loadDevices(manual = false) {
@@ -1189,8 +1192,8 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.deviceRefresh.disabled = true;
         try { const devices = await request("/api/devices"); renderDevices(Array.isArray(devices) ? devices : []); }
         catch (error) {
-          els.deviceRows.innerHTML = '<tr><td class="loader-row" colspan="6">设备列表读取失败。</td></tr>';
-          if (manual) notifyError("设备列表读取失败", errorText(error));
+          els.deviceRows.innerHTML = `<tr><td class="loader-row" colspan="6">${escapeHtml(t("ui.toast.deviceListFailed"))}</td></tr>`;
+          if (manual) notifyError(t("ui.toast.deviceListFailed"), errorText(error));
         } finally { state.deviceBusy = false; els.deviceRefresh.disabled = false; }
       }
 
@@ -1203,7 +1206,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
         els.gainRange.addEventListener("change", async () => {
           const value = Number(clamp(els.gainRange.value, 0, 200).toFixed(1));
           state.gainDragging = false; state.gainBusy = true;
-          if (await send("/api/gain", { percent: value }, "强度调整")) loadStatus({ quiet: true });
+          if (await send("/api/gain", { percent: value }, "ui.action.gain")) loadStatus({ quiet: true });
           state.gainBusy = false;
         });
         ["pointercancel", "blur"].forEach(name => els.gainRange.addEventListener(name, () => { state.gainDragging = false; }));
@@ -1211,7 +1214,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           if (state.drcBusy) return;
           const previous = !els.drcEnabled.checked;
           state.drcBusy = true; els.drcEnabled.disabled = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode }, "爆音抑制切换");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode: state.drcMode }, "ui.action.drcToggle");
           state.drcBusy = false; els.drcEnabled.disabled = false;
           if (ok) await loadStatus({ quiet: true }); else els.drcEnabled.checked = previous;
         });
@@ -1220,7 +1223,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           if (!button || state.drcBusy) return;
           const previous = state.drcMode, mode = clamp(button.dataset.mode, 1, 4);
           setDrcMode(mode); state.drcBusy = true;
-          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode }, "爆音抑制模式切换");
+          const ok = await send("/api/drc", { enabled: els.drcEnabled.checked, mode }, "ui.action.drcMode");
           state.drcBusy = false;
           if (ok) await loadStatus({ quiet: true }); else setDrcMode(previous);
         });
@@ -1228,17 +1231,17 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           if (state.bypassBusy) return;
           state.bypassBusy = true; els.bypassToggle.disabled = true;
           const enabled = els.bypassToggle.checked;
-          const ok = await send("/api/bypass", { enabled }, "原音旁路切换");
+          const ok = await send("/api/bypass", { enabled }, "ui.action.bypass");
           state.bypassBusy = false; els.bypassToggle.disabled = false;
           if (!ok) { els.bypassToggle.checked = !enabled; return; }
-          els.bypassState.textContent = enabled ? "原音旁路生效" : "增强链路已开启";
-          els.bypassBadge.textContent = enabled ? "原音直通" : "未启用";
+          els.bypassState.textContent = t(enabled ? "ui.bypass.active" : "ui.bypass.chainOn");
+          els.bypassBadge.textContent = t(enabled ? "ui.bypass.original" : "ui.status.notEnabled");
           els.bypassBadge.className = `badge${enabled ? " badge-accent" : ""}`;
         });
         els.eqEnabled.addEventListener("change", async () => {
           if (state.eqBusy) return;
           state.eqBusy = true; els.eqEnabled.disabled = true;
-          const ok = await send("/api/eq", { enabled: els.eqEnabled.checked, bands: getEqValues() }, "均衡器开关");
+          const ok = await send("/api/eq", { enabled: els.eqEnabled.checked, bands: getEqValues() }, "ui.action.eqSwitch");
           state.eqBusy = false; els.eqEnabled.disabled = false;
           if (ok) await loadStatus({ quiet: true });
           else els.eqEnabled.checked = !els.eqEnabled.checked;
@@ -1273,15 +1276,15 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
               eqPresetActive = name;
               const d = await request("/api/eqpreset");
               renderEqPresets(d.presets || []);
-              els.eqPresetMsg.textContent = `已应用「${name}」· APO ${r.apo_ok ? "✓" : "✗"} · 厂商存储 ${r.vendor_synced ? "✓" : "✗"}`;
+              els.eqPresetMsg.textContent = t("ui.eqPreset.applied", { name, apo: r.apo_ok ? "✓" : "✗", vendor: r.vendor_synced ? "✓" : "✗" });
               loadStatus({ quiet: true });
             } catch (error) {
-              notifyError("应用 EQ 预设失败", errorText(error));
+              notifyError(t("ui.toast.applyEqFailed"), errorText(error));
             } finally { apply.disabled = false; }
           } else if (del) {
             const name = del.dataset.eqDel;
-            if (!confirm(`删除预设「${name}」？`)) return;
-            if (await send("/api/eqpreset/delete", { name }, "删除 EQ 预设")) {
+            if (!confirm(t("ui.confirm.deleteEqPreset", { name }))) return;
+            if (await send("/api/eqpreset/delete", { name }, "ui.action.deleteEqPreset")) {
               if (eqPresetActive === name) eqPresetActive = "";
               await loadEqPresets();
             }
@@ -1296,7 +1299,7 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
           const card = event.target.closest("[data-preset]");
           if (!card || state.presetBusy) return;
           state.presetBusy = true; card.classList.add("is-busy");
-          const ok = await send("/api/preset", { name: card.dataset.preset }, "应用预设");
+          const ok = await send("/api/preset", { name: card.dataset.preset }, "ui.action.applyPreset");
           state.presetBusy = false; card.classList.remove("is-busy");
           if (ok) {
             $$(".preset-card", els.presetGrid).forEach(item => {
@@ -1317,11 +1320,11 @@ async function loadDriver() {
     const local = d.installed || {};
     const latest = d.latest || {};
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set("drvLocal", local.name ? `${local.name} · ${local.version}` : "未检测到");
-    set("drvLatest", latest.driverVersion ? `${latest.driverName || "官网"} · ${latest.driverVersion}` : "读取失败");
+    set("drvLocal", local.name ? `${local.name} · ${local.version}` : t("ui.status.notDetected"));
+    set("drvLatest", latest.driverVersion ? `${latest.driverName || t("ui.driver.latest")} · ${latest.driverVersion}` : t("ui.status.readFailed"));
     const badge = document.getElementById("driverBadge");
     if (badge) {
-      badge.textContent = d.update_available ? "有新版本" : "已是最新";
+      badge.textContent = t(d.update_available ? "ui.status.updateAvailable" : "ui.status.upToDate");
       badge.className = "badge " + (d.update_available ? "badge-warn" : "badge-accent");
     }
   } catch (e) {
@@ -1337,7 +1340,7 @@ function refreshChannelInfo() {
     const b = document.getElementById("drvSurround");
     if (l) l.textContent = ch ? ch + " ch · " + (dev.rate || "?") + " Hz" : "—";
     if (b) {
-      b.textContent = ch >= 6 ? "可用（" + ch + " 声道）" : "不可用（仅立体声）";
+      b.textContent = ch >= 6 ? t("ui.driver.availableChannels", { n: ch }) : t("ui.driver.stereoOnly");
       b.style.color = ch >= 6 ? "var(--accent)" : "var(--warn)";
     }
   }).catch(() => {});
@@ -1349,7 +1352,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const r = await fetch("/api/preset", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: "7.1定位"})});
       const j = await r.json();
-      if (typeof toast === "function") toast(j.ok ? "已应用 7.1 定位预设" : ("失败: " + (j.error || "未知")), j.ok ? "ok" : "err");
+      if (typeof toast === "function") toast(j.ok ? t("ui.driver.applied71") : (t("ui.label.failed") + (j.error || t("ui.label.unknown"))), j.ok ? "ok" : "err");
       if (typeof loadStatus === "function") loadStatus();
     } catch (e) {}
   });
@@ -1371,6 +1374,13 @@ function init() {
         setInterval(() => { if (!document.hidden) loadStatus({ quiet: true }); }, 2000);
       }
       init();
+      window.addEventListener("i18n:change", () => {
+        if (state.status) renderStatus(state.status);
+        if (state.devices.length) renderDevices(state.devices);
+        renderEqPresets(eqPresetListCache);
+        updateEqCurve();
+        loadPresets(); loadEqPresets(); loadEqVendor(); loadDevices(); loadDriver(); refreshChannelInfo();
+      });
     })();
   </script>
   <script>
@@ -1378,7 +1388,9 @@ function init() {
     (() => {
       const $ = (s) => document.querySelector(s);
       const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      const STATE_LABEL = { active: "活动", disabled: "已禁用", notpresent: "未插入", unplugged: "已拔出" };
+      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
+      const stateLabel = () => ({ active: t("ui.state.active"), disabled: t("ui.state.disabled"), notpresent: t("ui.state.notpresent"), unplugged: t("ui.state.unplugged") });
+      let endpointListCache = [{ order: {}, show: {} }];
       const epMsg = () => $("#epMsg");
       let epBusy = false;
       let epRefreshTimer = null;
@@ -1392,22 +1404,24 @@ function init() {
       }
 
       function renderEndpoints(list) {
+        endpointListCache[0] = list;
+        const STATE_LABEL = stateLabel();
         $("#epRows").innerHTML = list.map((d) => {
           const hasVol = d.volume !== null && d.volume !== undefined;
           const stateCls = d.state === "active" ? "badge-accent" : "badge-warn";
           const canAct = d.state === "active";
           return `<tr class="${d.is_default ? "is-default" : ""}">
-            <td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${esc(d.name || "未命名端点")}</strong><span>${esc(d.id)}</span></div></div></td>
+            <td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${esc(d.name || t("ui.endpoint.unnamed"))}</strong><span>${esc(d.id)}</span></div></div></td>
             <td><span class="badge ${stateCls}">${esc(STATE_LABEL[d.state] || d.state)}</span></td>
-            <td>${d.is_default ? '<span class="badge badge-accent">默认</span>' : '<span class="badge">—</span>'}</td>
+            <td>${d.is_default ? `<span class="badge badge-accent">${esc(t("ui.state.default"))}</span>` : '<span class="badge">—</span>'}</td>
             <td>${hasVol ? `<div class="ep-volume"><input type="range" min="0" max="100" step="1" value="${d.volume}" data-vol="${esc(d.id)}"><span class="ep-volume-val">${d.volume}%</span></div>` : '<span class="ep-volume-val">—</span>'}</td>
-            <td>${d.mute === null ? "—" : `<span class="badge ${d.mute ? "badge-warn" : ""}">${d.mute ? "已静音" : "未静音"}</span>`}</td>
+            <td>${d.mute === null ? "—" : `<span class="badge ${d.mute ? "badge-warn" : ""}">${t(d.mute ? "ui.state.muted" : "ui.state.unmuted")}</span>`}</td>
             <td><div class="ep-actions">
-              <button class="button button-sm" type="button" data-default="${esc(d.id)}" ${d.is_default || !canAct ? "disabled" : ""}>设为默认</button>
-              <button class="button button-sm" type="button" data-mute="${esc(d.id)}" data-mute-on="${d.mute ? 1 : 0}" ${d.mute === null ? "disabled" : ""}>${d.mute ? "取消静音" : "静音"}</button>
-              <button class="button button-sm" type="button" data-state="${esc(d.id)}" data-state-on="${d.state === "active" ? 1 : 0}" ${d.state === "notpresent" ? "disabled" : ""}>${d.state === "active" ? "禁用" : "启用"}</button>
+              <button class="button button-sm" type="button" data-default="${esc(d.id)}" ${d.is_default || !canAct ? "disabled" : ""}>${esc(t("ui.btn.setDefault"))}</button>
+              <button class="button button-sm" type="button" data-mute="${esc(d.id)}" data-mute-on="${d.mute ? 1 : 0}" ${d.mute === null ? "disabled" : ""}>${t(d.mute ? "ui.btn.unmute" : "ui.btn.mute")}</button>
+              <button class="button button-sm" type="button" data-state="${esc(d.id)}" data-state-on="${d.state === "active" ? 1 : 0}" ${d.state === "notpresent" ? "disabled" : ""}>${t(d.state === "active" ? "ui.btn.disable" : "ui.btn.enable")}</button>
             </div></td></tr>`;
-        }).join("") || '<tr><td class="loader-row" colspan="6">没有端点。</td></tr>';
+        }).join("") || `<tr><td class="loader-row" colspan="6">${esc(t("ui.endpoints.empty"))}</td></tr>`;
       }
 
       async function loadEndpoints() {
@@ -1416,7 +1430,7 @@ function init() {
         try {
           const j = await api("/api/endpoint");
           renderEndpoints(j.devices || []);
-          epMsg().textContent = "GET /api/endpoint · " + (j.devices || []).length + " 个端点";
+          epMsg().textContent = "GET /api/endpoint · " + t("ui.unit.endpoints", { n: (j.devices || []).length });
           const def = (j.devices || []).find(d => d.is_default);
           if (def) paintDeviceInfo(def);
         } catch (e) {
@@ -1442,23 +1456,23 @@ function init() {
         const peak = Math.round((d.peak || 0) * 100);
         $("#diPeak").style.width = peak + "%";
         $("#diPeakVal").textContent = peak + "%";
-        $("#diBadge").textContent = d.name || "默认端点";
+        $("#diBadge").textContent = d.name || t("ui.deviceinfo.defaultEndpoint");
       }
       async function loadDeviceInfo() {
         try {
           const j = await api("/api/deviceinfo");
           const u = j.usb || {};
-          $("#diUsb").textContent = u.id ? `${u.id} / ${u.instance}` : "未检测到";
+          $("#diUsb").textContent = u.id ? `${u.id} / ${u.instance}` : t("ui.status.notDetected");
           $("#diFw").textContent = u.firmware ? u.firmware + " (REV_" + u.rev + ")" : "—";
-          $("#diMsg").textContent = "GET /api/deviceinfo · USB bcdDevice 即 USB 固件版本；刷写仍需官方 HUB";
+          $("#diMsg").textContent = t("ui.debug.deviceinfo");
         } catch (e) {
-          $("#diMsg").textContent = "装置信息读取失败：" + e.message;
+          $("#diMsg").textContent = t("ui.error.deviceinfoFailed") + e.message;
         }
       }
 
       async function epAction(fn) {
-        try { await fn(); epMsg().textContent = "已执行"; await loadEndpoints(); }
-        catch (e) { epMsg().textContent = "失败：" + e.message; }
+        try { await fn(); epMsg().textContent = t("ui.btn.executed"); await loadEndpoints(); }
+        catch (e) { epMsg().textContent = t("ui.error.execFailed") + e.message; }
       }
 
       $("#epRows")?.addEventListener("click", (event) => {
@@ -1483,9 +1497,9 @@ function init() {
         const balance = Number($("#diBalance").value);
         try {
           const j = await api("/api/endpoint/balance", { id: defaultEndpoint, balance });
-          $("#diMsg").textContent = `平衡 ${balance} · 左 ${j.left}% / 右 ${j.right}%`;
+          $("#diMsg").textContent = t("ui.debug.balance", { balance, left: j.left, right: j.right });
         } catch (e) {
-          $("#diMsg").textContent = "平衡写入失败：" + e.message;
+          $("#diMsg").textContent = t("ui.error.balanceFailed") + e.message;
         }
       });
       async function pollMeter() {
@@ -1511,25 +1525,25 @@ function init() {
           if (Number.isFinite(idx)) known.set(v, { slot: idx, name: "Device" + String(idx).padStart(2, "0") });
         }
         for (const id of Object.keys(endpointListState.show || {})) {
-          if (!known.has(id)) known.set(id, { slot: 99, name: "未排序" });
+          if (!known.has(id)) known.set(id, { slot: 99, name: t("ui.order.unsorted") });
         }
         const rows = [...known.entries()].sort((a, b) => a[1].slot - b[1].slot);
         $("#elRows").innerHTML = rows.map(([id, meta], i) => {
           const shown = Number(endpointListState.show?.[id]) === 1;
           return `<tr><td><div class="table-device"><span class="table-device-icon"><svg class="icon"><use href="#i-headphones"></use></svg></span><div><strong>${esc(meta.name)}</strong><span>${esc(id)}</span></div></div></td>
-            <td><label><input type="checkbox" data-el-show="${esc(id)}" ${shown ? "checked" : ""}> ${shown ? "显示" : "隐藏"}</label></td>
+            <td><label><input type="checkbox" data-el-show="${esc(id)}" ${shown ? "checked" : ""}> ${t(shown ? "ui.state.shown" : "ui.state.hidden")}</label></td>
             <td><input class="form-input" type="number" min="0" max="99" step="1" value="${meta.slot}" data-el-order="${esc(id)}" style="width:72px"></td></tr>`;
-        }).join("") || '<tr><td class="loader-row" colspan="3">无非本机端点记录。</td></tr>';
+        }).join("") || `<tr><td class="loader-row" colspan="3">${esc(t("ui.order.empty"))}</td></tr>`;
       }
       async function loadEndpointList() {
         try {
           const j = await api("/api/endpointlist");
           endpointListState = { order: j.order || {}, show: j.show || {} };
           renderEndpointList();
-          $("#elMsg").textContent = "GET /api/endpointlist · " + Object.keys(endpointListState.show || {}).length + " 条";
+          $("#elMsg").textContent = t("ui.order.count", { n: Object.keys(endpointListState.show || {}).length });
         } catch (e) {
           $("#elRows").innerHTML = '<tr><td class="loader-row" colspan="3">' + esc(e.message) + "</td></tr>";
-          $("#elMsg").textContent = "读取失败：" + e.message;
+          $("#elMsg").textContent = t("ui.error.execFailed") + e.message;
         }
       }
       $("#elRefresh")?.addEventListener("click", loadEndpointList);
@@ -1546,45 +1560,45 @@ function init() {
       $("#elSave")?.addEventListener("click", async () => {
         try {
           const j = await api("/api/endpointlist", endpointListState);
-          $("#elMsg").textContent = "已保存 · 备份 " + (j.backup || "");
+          $("#elMsg").textContent = t("ui.order.saved", { backup: j.backup || "" });
           await loadEndpointList();
-        } catch (e) { $("#elMsg").textContent = "保存失败：" + e.message; }
+        } catch (e) { $("#elMsg").textContent = t("ui.order.saveFailed") + e.message; }
       });
 
       async function loadFirmware() {
         try {
           const j = await api("/api/firmware");
-          $("#fwHub").textContent = j.hub || "未安装";
+          $("#fwHub").textContent = j.hub || t("ui.status.notDetected");
           $("#fwHub").title = j.hub || "";
           $("#fwLatest").textContent = j.latest?.date ? j.latest.date + " · " + (j.latest.name || "") : "—";
-          $("#fwBattery").textContent = j.battery === null ? "≥ " + j.battery_threshold + "% · 需 HID 读取" : j.battery + "%";
-          $("#fwWrite").textContent = j.write_supported ? "支持" : "只读";
+          $("#fwBattery").textContent = j.battery === null ? "≥ " + j.battery_threshold + "%" : j.battery + "%";
+          $("#fwWrite").textContent = t(j.write_supported ? "ui.state.on" : "ui.state.off");
           const url = j.latest?.url || "";
           const link = $("#fwDownload");
           if (url) { link.href = url; link.removeAttribute("aria-disabled"); } else { link.href = "#"; link.setAttribute("aria-disabled", "true"); }
-          $("#fwBadge").textContent = j.hub_found ? "HUB 已安装" : "仅下载";
+          $("#fwBadge").textContent = t(j.hub_found ? "ui.firmware.hubInstalled" : "ui.firmware.downloadOnly");
           $("#fwMsg").textContent = "GET /api/firmware · " + j.note;
         } catch (e) {
-          $("#fwBadge").textContent = "读取失败";
+          $("#fwBadge").textContent = t("ui.status.readFailed");
           $("#fwMsg").textContent = e.message;
         }
       }
 
       async function inspectFirmware() {
         const path = $("#fwPath").value.trim();
-        $("#fwMsg").textContent = "正在校验 " + path + " …";
+        $("#fwMsg").textContent = t("ui.firmware.inspecting", { path });
         try {
           const j = await api("/api/firmware/inspect", { path });
           const meta = j.metadata || {};
           const cells = [
-            ["文件", j.name], ["大小", (j.size / 1048576).toFixed(2) + " MB"], ["扩展名", j.ext || "—"],
-            ["SHA-256", j.sha256], ["四要素", j.metadata_complete ? "完整" : Object.keys(meta).length + "/4"]
+            [t("ui.firmware.file"), j.name], [t("ui.firmware.size"), (j.size / 1048576).toFixed(2) + " MB"], [t("ui.firmware.ext"), j.ext || "—"],
+            [t("ui.firmware.sha256"), j.sha256], [t("ui.firmware.metadata"), j.metadata_complete ? t("ui.firmware.complete") : Object.keys(meta).length + "/4"]
           ].concat(Object.keys(meta).map((k) => [k, meta[k]]));
           $("#fwGrid").innerHTML = cells.map(([k, v]) => `<div><span class="spec-label">${esc(k)}</span><span class="spec-value mono" style="word-break:break-all">${esc(v)}</span></div>`).join("");
           $("#fwMsg").textContent = "POST /api/firmware/inspect · " + j.note;
         } catch (e) {
           $("#fwGrid").innerHTML = "";
-          $("#fwMsg").textContent = "校验失败：" + e.message;
+          $("#fwMsg").textContent = t("ui.firmware.inspectFailed") + e.message;
         }
       }
       $("#fwInspect")?.addEventListener("click", inspectFirmware);
@@ -1608,10 +1622,10 @@ function init() {
           const j = await api("/api/endpoint/events?since=" + encodeURIComponent(epEventSince) + "&wait=20");
           if (j.version > epEventSince) epEventSince = j.version;
           if (j.changed) {
-            epMsg().textContent = "端点事件 · " + (j.event?.kind || "change") + " · v" + j.version;
+            epMsg().textContent = t("ui.endpoint.event", { kind: j.event?.kind || "change", version: j.version });
             queueEndpointRefresh();
           } else if (j.enabled === false) {
-            epMsg().textContent = "端点通知未启用 · 20 秒轮询兜底";
+            epMsg().textContent = t("ui.endpoint.notifyOff");
           }
         } catch (e) {
           // 长轮询失败时保留 20 秒兜底轮询
@@ -1622,12 +1636,20 @@ function init() {
       setInterval(() => {
         if (!$("#view-devices")?.hidden) { loadEndpoints(); loadEndpointList(); }
       }, 20000);
+      window.addEventListener("i18n:change", () => {
+        if (endpointListCache.length) renderEndpoints(endpointListCache);
+        renderEndpointList();
+        loadDeviceInfo();
+        loadFirmware();
+      });
     })();
   </script>
   <script>
     // 配置档 + 串联游戏自动切换
     (() => {
       const $ = (s) => document.querySelector(s);
+      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
+      let profileCache = [];
       const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const msg = () => $("#profMsg");
       let presets = [];
@@ -1642,26 +1664,27 @@ function init() {
       }
 
       function renderProfiles(list) {
-        $("#profRows").innerHTML = list.map((p) => `<tr>
+        profileCache = list || [];
+        $("#profRows").innerHTML = profileCache.map((p) => `<tr>
           <td><strong>${esc(p.name)}</strong></td>
           <td><span class="badge">${esc(p.source_profile || "—")}</span></td>
           <td class="mono">${p.playback_keys} / ${p.capture_keys}</td>
           <td class="mono">${esc(p.saved_at || "—")}</td>
           <td><div class="ep-actions">
-            <button class="button button-sm" type="button" data-apply="${esc(p.name)}">应用</button>
-            <button class="button button-sm" type="button" data-export="${esc(p.name)}">导出</button>
-            <button class="button button-sm" type="button" data-del="${esc(p.name)}">删除</button>
-          </div></td></tr>`).join("") || '<tr><td class="loader-row" colspan="5">还没有自定义配置档。</td></tr>';
+            <button class="button button-sm" type="button" data-apply="${esc(p.name)}">${esc(t("ui.btn.apply"))}</button>
+            <button class="button button-sm" type="button" data-export="${esc(p.name)}">${esc(t("ui.btn.export"))}</button>
+            <button class="button button-sm" type="button" data-del="${esc(p.name)}">${esc(t("ui.btn.delete"))}</button>
+          </div></td></tr>`).join("") || `<tr><td class="loader-row" colspan="5">${esc(t("ui.profiles.empty"))}</td></tr>`;
       }
 
       async function loadProfiles() {
         try {
           const j = await api("/api/userprofile");
           renderProfiles(j.profiles || []);
-          $("#profBadge").textContent = (j.profiles || []).length + " 个配置档";
+          $("#profBadge").textContent = t("ui.unit.profiles", { n: (j.profiles || []).length });
           msg().textContent = "GET /api/userprofile · " + (j.dir || "");
         } catch (e) {
-          $("#profBadge").textContent = "读取失败";
+          $("#profBadge").textContent = t("ui.status.readFailed");
           msg().textContent = e.message;
         }
       }
@@ -1678,10 +1701,10 @@ function init() {
         if (!b) return;
         try {
           if (b.dataset.apply) {
-            msg().textContent = "正在应用 " + b.dataset.apply + " …";
+            msg().textContent = t("ui.profiles.applying", { name: b.dataset.apply });
             const j = await api("/api/userprofile/apply", { name: b.dataset.apply, profile: currentProfile || null });
             const steps = Object.entries(j.steps || {}).map(([k, v]) => k + (v.ok ? "✓" : "✗")).join(" ");
-            msg().textContent = "已应用 " + b.dataset.apply + " · " + steps;
+            msg().textContent = t("ui.profiles.applied", { name: b.dataset.apply, steps });
           } else if (b.dataset.export) {
             const j = await api("/api/userprofile/export?name=" + encodeURIComponent(b.dataset.export));
             const blob = new Blob([JSON.stringify(j.data, null, 2)], { type: "application/json" });
@@ -1690,24 +1713,24 @@ function init() {
             a.download = j.name + ".json";
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-            msg().textContent = "已导出 " + j.name + ".json";
+            msg().textContent = t("ui.profiles.exported", { name: j.name });
           } else {
             await api("/api/userprofile/delete", { name: b.dataset.del });
-            msg().textContent = "已删除 " + b.dataset.del;
+            msg().textContent = t("ui.profiles.deleted", { name: b.dataset.del });
             await loadProfiles();
           }
-        } catch (e) { msg().textContent = "失败：" + e.message; }
+        } catch (e) { msg().textContent = t("ui.error.execFailed") + e.message; }
       });
 
       $("#profSave")?.addEventListener("click", async () => {
         const name = $("#profName").value.trim();
-        if (!name) { msg().textContent = "先填配置档名称。"; return; }
+        if (!name) { msg().textContent = t("ui.profiles.saveNameFirst"); return; }
         try {
           const j = await api("/api/userprofile/save", { name });
-          msg().textContent = "已保存 " + j.name + " · 播放 " + j.playback_keys + " 键 / 录音 " + j.capture_keys + " 键";
+          msg().textContent = t("ui.profiles.saved", { name: j.name, play: j.playback_keys, capture: j.capture_keys });
           $("#profName").value = "";
           await loadProfiles();
-        } catch (e) { msg().textContent = "保存失败：" + e.message; }
+        } catch (e) { msg().textContent = t("ui.profiles.saveFailed") + e.message; }
       });
 
       $("#profFile")?.addEventListener("change", async (event) => {
@@ -1716,18 +1739,18 @@ function init() {
         try {
           const data = JSON.parse(await file.text());
           const j = await api("/api/userprofile/import", { name: data.name || file.name.replace(/\.json$/i, ""), data, apply: false });
-          msg().textContent = "已导入 " + j.name;
+          msg().textContent = t("ui.profiles.imported", { name: j.name });
           await loadProfiles();
-        } catch (e) { msg().textContent = "导入失败：" + e.message; }
+        } catch (e) { msg().textContent = t("ui.profiles.importFailed") + e.message; }
         event.target.value = "";
       });
 
       function ruleRow(exe, preset) {
         const row = document.createElement("div");
         row.className = "rule-row";
-        row.innerHTML = `<input class="rule-input" type="text" data-exe placeholder="进程名，例如 deltaforce.exe" value="${esc(exe)}">
+        row.innerHTML = `<input class="rule-input" type="text" data-exe placeholder="${esc(t("ui.placeholder.processName"))}" value="${esc(exe)}">
           <select class="rule-select" data-preset>${presets.map((p) => `<option value="${esc(p)}" ${p === preset ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
-          <button class="button button-sm" type="button" data-del-rule>删除</button>`;
+          <button class="button button-sm" type="button" data-del-rule>${esc(t("ui.btn.delete"))}</button>`;
         row.querySelector("[data-del-rule]").addEventListener("click", () => row.remove());
         $("#autoRules").append(row);
       }
@@ -1740,8 +1763,8 @@ function init() {
           $("#autoEnabled").checked = Boolean(cfg.enabled);
           $("#autoRules").innerHTML = "";
           (cfg.rules || []).forEach((r) => ruleRow(r.exe || "", r.preset || ""));
-          $("#autoFg").textContent = "前台 " + (j.foreground || "—");
-          $("#autoMsg").textContent = "GET /api/autoswitch · " + (cfg.last ? "上次 " + (cfg.last.exe || "") + " → " + (cfg.last.preset || "") + " " + (cfg.last.at || "") : "尚未触发");
+          $("#autoFg").textContent = t("ui.autoswitch.foreground") + " " + (j.foreground || "—");
+          $("#autoMsg").textContent = "GET /api/autoswitch · " + (cfg.last ? t("ui.autoswitch.last", { exe: cfg.last.exe || "", preset: cfg.last.preset || "", at: cfg.last.at || "" }) : t("ui.autoswitch.never"));
         } catch (e) { $("#autoMsg").textContent = e.message; }
       }
 
@@ -1753,19 +1776,24 @@ function init() {
         })).filter((r) => r.exe && r.preset);
         try {
           await api("/api/autoswitch", { enabled: $("#autoEnabled").checked, rules });
-          $("#autoMsg").textContent = "已保存 " + rules.length + " 条规则";
+          $("#autoMsg").textContent = t("ui.autoswitch.savedRules", { n: rules.length });
           await loadAuto();
-        } catch (e) { $("#autoMsg").textContent = "保存失败：" + e.message; }
+        } catch (e) { $("#autoMsg").textContent = t("ui.profiles.saveFailed") + e.message; }
       });
 
       (async () => { await loadCurrentProfile(); await loadProfiles(); await loadAuto(); })();
       setInterval(() => { if (!$("#view-profiles")?.hidden) loadAuto(); }, 12000);
+      window.addEventListener("i18n:change", () => {
+        if (profileCache.length) renderProfiles(profileCache);
+        loadAuto();
+      });
     })();
   </script>
   <script>
     // 参数库：/api/catalog（厂商档位 + 12 组 EQ + 30 模块矩阵）
     (() => {
       const $ = (s) => document.querySelector(s);
+      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       async function api(path, body) {
         const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -1774,12 +1802,12 @@ function init() {
         if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
         return j;
       }
-      const badgeOf = (r) => (r === "rewrite" ? "本应用重写" : r === "reuse_public_api" ? "复用公开接口" : "厂商 SDK 独占");
+      const badgeOf = (r) => (r === "rewrite" ? t("ui.matrix.rewrite") : r === "reuse_public_api" ? t("ui.matrix.reuse") : t("ui.matrix.sdkOnly"));
       const EQ_LABEL = ["63Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "6k", "8k", "16k"];
 
       async function applyPreset(name) {
         const msg = $("#catMsg");
-        msg.textContent = "正在应用 " + name + " …";
+        msg.textContent = t("ui.catalog.applying", { name });
         try {
           const r = await fetch("/api/preset", {
             method: "POST",
@@ -1787,9 +1815,9 @@ function init() {
             body: JSON.stringify({ name })
           });
           const j = await r.json();
-          msg.textContent = j.ok ? "已应用：" + name : "失败：" + (j.error || "未知错误") + "（写入参数需要管理员权限）";
+          msg.textContent = j.ok ? t("ui.catalog.applied", { name }) : t("ui.catalog.applyFailedAdmin", { err: j.error || t("ui.error.unknown") });
         } catch (e) {
-          msg.textContent = "请求失败：" + e.message;
+          msg.textContent = t("ui.error.requestFailed") + e.message;
         }
       }
 
@@ -1801,22 +1829,22 @@ function init() {
             <tr>
               <td><strong>${esc(p.name)}</strong></td>
               <td class="mono">${p.eq.map((v) => (v > 0 ? "+" + v : v)).join(" ")}</td>
-              <td>${p.shifter ? "开" : "关"}</td>
-              <td>${p.surroundmax ? "开" : "关"}</td>
-              <td><button class="button" type="button" data-apply="${esc(p.name)}">应用</button></td>
+              <td>${t(p.shifter ? "ui.state.on" : "ui.state.off")}</td>
+              <td>${t(p.surroundmax ? "ui.state.on" : "ui.state.off")}</td>
+              <td><button class="button" type="button" data-apply="${esc(p.name)}">${esc(t("ui.btn.apply"))}</button></td>
             </tr>`).join("");
-          $("#catProfiles").innerHTML = rows || '<tr><td class="loader-row" colspan="5">厂商档位为空</td></tr>';
+          $("#catProfiles").innerHTML = rows || `<tr><td class="loader-row" colspan="5">${esc(t("ui.catalog.empty"))}</td></tr>`;
           $("#catProfiles").querySelectorAll("[data-apply]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.apply)));
           const c = j.counts || {};
-          badge.textContent = (j.vendor_profiles || []).length + " 档位 / " + (j.vendor_eq || []).length + " EQ 预设";
-          $("#catCounts").textContent = "重写 " + (c.rewrite || 0) + " · 复用 " + (c.reuse_public_api || 0) + " · SDK 独占 " + (c.not_possible || 0);
+          badge.textContent = t("ui.catalog.summary", { n: (j.vendor_profiles || []).length, e: (j.vendor_eq || []).length });
+          $("#catCounts").textContent = t("ui.catalog.counts", { rewrite: c.rewrite || 0, reuse: c.reuse_public_api || 0, sdk: c.not_possible || 0 });
           $("#catModules").innerHTML = (j.modules || []).map((m) => `
             <div class="spec-grid" style="grid-template-columns:1fr;gap:2px">
               <span class="spec-label">${esc(m.name)}</span>
               <span class="spec-value" style="font-size:12px">${esc(badgeOf(m.reuse))}</span>
             </div>`).join("");
         } catch (e) {
-          badge.textContent = "读取失败";
+          badge.textContent = t("ui.status.readFailed");
           $("#catMsg").textContent = String(e.message || e);
         }
       }
@@ -1830,7 +1858,7 @@ function init() {
       const modControl = (c, v) => {
         if (c.type === "switch") {
           return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
-            <label class="mod-switch"><input type="checkbox" data-k="${esc(c.key)}" ${v ? "checked" : ""}> 开</label></div>`;
+            <label class="mod-switch"><input type="checkbox" data-k="${esc(c.key)}" ${v ? "checked" : ""}> ${esc(t("ui.state.on"))}</label></div>`;
         }
         return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
           <input class="mod-input" type="number" data-k="${esc(c.key)}" min="${c.min}" max="${c.max}" value="${esc(modValue(c, v))}"></div>`;
@@ -1844,9 +1872,9 @@ function init() {
           modGrid.innerHTML = mods.map((m) => `
             <div class="mod-card" data-mod="${esc(m.id)}">
               <div class="mod-head"><span class="mod-name">${esc(m.name)}</span>
-                <span class="badge">${m.scope === "capture" ? "录音" : "播放"}</span></div>
+                <span class="badge">${t(m.scope === "capture" ? "ui.module.capture" : "ui.module.playback")}</span></div>
               <div class="mod-controls">${m.controls.map((c) => modControl(c, m.values[c.key])).join("")}</div>
-              <div class="mod-foot"><button class="mod-write" type="button" data-write="${esc(m.id)}">写入</button></div>
+              <div class="mod-foot"><button class="mod-write" type="button" data-write="${esc(m.id)}">${esc(t("ui.btn.write"))}</button></div>
             </div>`).join("");
           modGrid.querySelectorAll("[data-write]").forEach((btn) => {
             btn.addEventListener("click", () => writeModule(btn.dataset.write, btn));
@@ -1856,11 +1884,11 @@ function init() {
             const paint = () => card.classList.toggle("is-on", !!(sw && sw.checked));
             if (sw) { sw.addEventListener("change", paint); paint(); }
           });
-          badge.textContent = mods.length + " 个模块";
-          $("#modMsg").textContent = "GET /api/modules · 当前档位 " + (j.profile || "—");
+          badge.textContent = t("ui.unit.modules", { n: mods.length });
+          $("#modMsg").textContent = t("ui.debug.modules", { profile: j.profile || "—" });
         } catch (e) {
-          badge.textContent = "读取失败";
-          modGrid.innerHTML = '<div class="loader-row">读取失败</div>';
+          badge.textContent = t("ui.status.readFailed");
+          modGrid.innerHTML = `<div class="loader-row">${esc(t("ui.status.readFailed"))}</div>`;
           $("#modMsg").textContent = String(e.message || e);
         }
       }
@@ -1873,7 +1901,7 @@ function init() {
         });
         btn.disabled = true;
         const msg = $("#modMsg");
-        msg.textContent = "正在写入 " + mid + " …";
+        msg.textContent = t("ui.module.writing", { mid });
         try {
           const r = await fetch("/api/module", {
             method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
@@ -1881,11 +1909,11 @@ function init() {
           });
           const j = await r.json();
           msg.textContent = j.ok
-            ? "已写入 " + mid + "：" + Object.entries(j.props || {}).map(([k, v]) => k + "=" + v).join(", ")
-            : "失败：" + (j.error || "未知错误");
+            ? t("ui.module.written", { mid, props: Object.entries(j.props || {}).map(([k, v]) => k + "=" + v).join(", ") })
+            : t("ui.error.execFailed") + (j.error || t("ui.error.unknown"));
           if (j.ok) loadVendor();
         } catch (e) {
-          msg.textContent = "请求失败：" + e.message;
+          msg.textContent = t("ui.error.requestFailed") + e.message;
         } finally {
           btn.disabled = false;
         }
@@ -1909,9 +1937,9 @@ function init() {
         try {
           const j = await (await fetch("/api/vendor")).json();
           if (!j.available) {
-            badge.textContent = "未检测到";
-            vsBars.innerHTML = '<div class="loader-row">未检测到厂商存储目录</div>';
-            $("#vsMsg").textContent = "GET /api/vendor · " + (j.error || j.root || "不可用");
+            badge.textContent = t("ui.status.notDetected");
+            vsBars.innerHTML = `<div class="loader-row">${esc(t("ui.vendor.dirMissing"))}</div>`;
+            $("#vsMsg").textContent = "GET /api/vendor · " + (j.error || j.root || t("ui.status.unavailable"));
             return;
           }
           const live = (j.effect_status || []).find((x) => /Headphone/i.test(x.file));
@@ -1919,37 +1947,37 @@ function init() {
           const vals = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => parseInt(props["EqBnad" + i], 10) || 0);
           vsRenderBars(vals);
           $("#vsCurrent").textContent = j.effective_profile || (j.settings && j.settings.CurrentProfileName) || "—";
-          $("#vsFiles").textContent = (j.effect_status || []).length + " 个端点";
+          $("#vsFiles").textContent = t("ui.unit.endpoints", { n: (j.effect_status || []).length });
           $("#vsBackups").textContent = j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) + "…" : "—";
           const sel = $("#vsProfile");
           const cur = j.settings && j.settings.CurrentProfileName ? j.settings.CurrentProfileName : "";
           const names = (j.profiles || []).map((x) => x.name).filter(Boolean);
           if (sel.options.length !== names.length + 1) {
-            sel.innerHTML = '<option value="">不写入档位</option>' + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+            sel.innerHTML = `<option value="">${esc(t("ui.vendor.noProfile"))}</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
           }
           sel.value = cur && names.includes(cur) ? cur : "";
-          badge.textContent = (j.effective_profile || "—") + " · " + (vals.some((v) => v) ? "EQ 已写入" : "EQ 空");
-          $("#vsMsg").textContent = "GET /api/vendor · 哈希 " + (j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) : "—");
+          badge.textContent = (j.effective_profile || "—") + " · " + t(vals.some((v) => v) ? "ui.vendor.eqWritten" : "ui.vendor.eqEmpty");
+          $("#vsMsg").textContent = "GET /api/vendor · " + t("ui.vendor.hash") + " " + (j.hashes && j.hashes["Profiles.json"] ? j.hashes["Profiles.json"].slice(0, 12) : "—");
         } catch (e) {
-          badge.textContent = "读取失败";
+          badge.textContent = t("ui.status.readFailed");
           $("#vsMsg").textContent = String(e.message || e);
         }
       }
 
       async function vsSync(to) {
         const msg = $("#vsMsg");
-        msg.textContent = "正在同步（" + (to === "vendor" ? "当前 EQ → 厂商存储" : "厂商档位 → 当前 EQ") + "）…";
+        msg.textContent = t("ui.vendor.syncing", { direction: t(to === "vendor" ? "ui.vendorStore.eqToVendor" : "ui.vendorStore.vendorToEq") });
         const body = to === "vendor" ? { to, live_only: true, profile: $("#vsProfile").value || null } : { to, profile: $("#vsProfile").value || undefined };
         try {
           const r = await fetch("/api/vendor/eq_sync", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(body) });
           const j = await r.json();
-          if (!r.ok || !j.ok) { msg.textContent = "失败：" + (j.error || "未知错误"); return; }
+          if (!r.ok || !j.ok) { msg.textContent = t("ui.error.execFailed") + (j.error || t("ui.error.unknown")); return; }
           msg.textContent = to === "vendor"
-            ? "已写入 EqBnad：" + (j.eqbnad || []).join(" ") + " · 备份 " + (j.backups || []).length + " 份"
-            : "已应用档位 EQ（原始值 " + (j.apo_raw || []).join(" ") + "）";
+            ? t("ui.vendor.written", { eq: (j.eqbnad || []).join(" "), n: (j.backups || []).length })
+            : t("ui.vendor.appliedRaw", { raw: (j.apo_raw || []).join(" ") });
           loadVendor(); loadCatalog();
         } catch (e) {
-          msg.textContent = "请求失败：" + e.message;
+          msg.textContent = t("ui.error.requestFailed") + e.message;
         }
       }
 
@@ -1957,17 +1985,17 @@ function init() {
       async function loadHub() {
         try {
           const j = await (await fetch("/api/hub")).json();
-          $("#hubBadge").textContent = j.found ? "HUB 已安装" : "未检测到 HUB";
+          $("#hubBadge").textContent = t(j.found ? "ui.hub.installed" : "ui.hub.missing");
           $("#hubList").innerHTML = (j.features || []).map((f) => {
             const cls = f.status === "partial" ? "badge-accent" : "";
             return `<div class="hub-item"><div><strong>${esc(f.name)}</strong>
               <span class="hub-note">${esc(f.note)}</span>
               <span class="hub-evidence">${esc(f.evidence)}</span></div>
-              <span class="badge ${cls}">${f.status === "partial" ? "本应用已覆盖" : "HUB 独占"}</span></div>`;
+              <span class="badge ${cls}">${t(f.status === "partial" ? "ui.hub.covered" : "ui.hub.exclusive")}</span></div>`;
           }).join("");
-          $("#hubMsg").textContent = "GET /api/hub · " + (j.exe || "未找到 dailing_hub.exe");
+          $("#hubMsg").textContent = "GET /api/hub · " + (j.exe || t("ui.hub.exeNotFound"));
         } catch (e) {
-          $("#hubBadge").textContent = "读取失败";
+          $("#hubBadge").textContent = t("ui.status.readFailed");
           $("#hubMsg").textContent = String(e.message || e);
         }
       }
@@ -1980,20 +2008,20 @@ function init() {
           const j = await (await fetch("/api/led")).json();
           const colors = j.colors || [];
           if (!j.available || !colors.length) {
-            badge.textContent = "不可用";
-            grid.innerHTML = '<div class="loader-row">' + esc(j.error || "未找到 LEDColorArrayConfig.json") + "</div>";
-            msg.textContent = "GET /api/led · " + (j.error || "不可用");
+            badge.textContent = t("ui.status.unavailable");
+            grid.innerHTML = '<div class="loader-row">' + esc(j.error || t("ui.led.fileNotFound")) + "</div>";
+            msg.textContent = "GET /api/led · " + (j.error || t("ui.status.unavailable"));
             return;
           }
           grid.innerHTML = colors.map((c, i) =>
-            `<span class="led-swatch" style="background:${esc(c)}" title="索引 ${i} · ${esc(c)}"></span>`).join("");
+            `<span class="led-swatch" style="background:${esc(c)}" title="${esc(t("ui.led.swatchTitle", { i, c }))}"></span>`).join("");
           $("#ledModes").innerHTML = (j.modes || []).map((m) =>
             `<span class="led-mode-chip"><span class="led-mode-dot"></span><b>${esc(m.name)}</b><span class="mono">${m.id}</span></span>`).join("");
-          badge.textContent = colors.length + " 色 · 只读";
-          msg.textContent = "GET /api/led · 只读预览 · 实际下发需厂商 HID 报文" + (j.vid ? " · VID " + j.vid : "");
+          badge.textContent = t("ui.unit.colorsReadOnly", { n: colors.length });
+          msg.textContent = t("ui.debug.led") + (j.vid ? " · VID " + j.vid : "");
         } catch (e) {
-          badge.textContent = "读取失败";
-          grid.innerHTML = '<div class="loader-row">读取失败</div>';
+          badge.textContent = t("ui.status.readFailed");
+          grid.innerHTML = `<div class="loader-row">${esc(t("ui.status.readFailed"))}</div>`;
           msg.textContent = "GET /api/led · " + e.message;
         }
       }
@@ -2032,23 +2060,23 @@ function init() {
         }
         const rows = [...keys].sort();
         $("#vpRows").innerHTML = rows.slice(0, 180).map(k =>
-          `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(vpValue("playback", k))}</td><td class="mono">${esc(vpValue("capture", k))}</td><td><button class="button button-sm" type="button" data-vp-key="${esc(k)}">填入键名</button></td></tr>`
-        ).join("") || '<tr><td class="loader-row" colspan="4">无参数。</td></tr>';
+          `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(vpValue("playback", k))}</td><td class="mono">${esc(vpValue("capture", k))}</td><td><button class="button button-sm" type="button" data-vp-key="${esc(k)}">${esc(t("ui.vendor.fillKey"))}</button></td></tr>`
+        ).join("") || `<tr><td class="loader-row" colspan="4">${esc(t("ui.vendor.noParams"))}</td></tr>`;
         const prof = $("#vpProfile");
         const names = (v.profiles || []).map(p => p.name);
         const keep = prof.value;
         prof.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
         const cur = names.includes(v.settings?.CurrentProfileName) ? v.settings.CurrentProfileName : (v.effective_profile || "Default");
         prof.value = names.includes(keep) ? keep : (names.includes(cur) ? cur : (names[0] || ""));
-        $("#vpBadge").textContent = rows.length + " 键 · 高级";
+        $("#vpBadge").textContent = t("ui.vendor.advancedKeys", { n: rows.length });
       }
       async function loadVendorProps() {
         try {
           vendorData = await api("/api/vendor");
           renderVendorProps();
-          $("#vpMsg").textContent = "GET /api/vendor · 当前档位 " + (vpProfile($("#vpProfile").value).name || "—") + " · Settings.CurrentProfileName=" + (vendorData.settings?.CurrentProfileName || "—");
+          $("#vpMsg").textContent = t("ui.debug.vendorProps", { profile: vpProfile($("#vpProfile").value).name || "—", setting: vendorData.settings?.CurrentProfileName || "—" });
         } catch (e) {
-          $("#vpBadge").textContent = "读取失败";
+          $("#vpBadge").textContent = t("ui.status.readFailed");
           $("#vpMsg").textContent = "GET /api/vendor · " + e.message;
         }
       }
@@ -2061,22 +2089,22 @@ function init() {
       $("#vpSetProfile")?.addEventListener("click", async () => {
         try {
           const j = await api("/api/vendor/profile", { name: $("#vpProfile").value });
-          $("#vpMsg").textContent = "切换档位 " + $("#vpProfile").value + " · " + (j.ok ? "成功" : (j.error || "失败"));
+          $("#vpMsg").textContent = t("ui.vendor.switched", { name: $("#vpProfile").value, result: j.ok ? t("ui.vendor.writeOk") : (j.error || t("ui.error.execFailed")) });
           await loadVendorProps();
-        } catch (e) { $("#vpMsg").textContent = "切换失败：" + e.message; }
+        } catch (e) { $("#vpMsg").textContent = t("ui.vendor.switchFailed") + e.message; }
       });
       $("#vpWrite")?.addEventListener("click", async () => {
         const key = $("#vpKey").value.trim();
         const raw = $("#vpVal").value.trim();
-        if (!key || raw === "") { $("#vpMsg").textContent = "请填键名和整数值"; return; }
+        if (!key || raw === "") { $("#vpMsg").textContent = t("ui.validation.keyAndInt"); return; }
         const val = Number(raw);
-        if (!Number.isInteger(val)) { $("#vpMsg").textContent = "值必须是整数"; return; }
-        if (!window.confirm("高级直写 " + key + "=" + val + " 会绕过 scope 隔离，确认？")) return;
+        if (!Number.isInteger(val)) { $("#vpMsg").textContent = t("ui.validation.mustBeInt"); return; }
+        if (!window.confirm(t("ui.confirm.directWrite", { key, val }))) return;
         try {
           const j = await api("/api/vendor/prop", { props: { [key]: val }, live_only: true, profile: null });
-          $("#vpMsg").textContent = "写入 " + key + "=" + val + " · " + (j.ok ? "成功（已自动备份）" : (j.error || "失败"));
+          $("#vpMsg").textContent = t("ui.vendor.writeResult", { key, val, result: j.ok ? t("ui.vendor.writeOk") : (j.error || t("ui.error.execFailed")) });
           await loadVendorProps();
-        } catch (e) { $("#vpMsg").textContent = "写入失败：" + e.message; }
+        } catch (e) { $("#vpMsg").textContent = t("ui.vendor.writeFailed") + e.message; }
       });
       loadVendorProps();
 
@@ -2094,6 +2122,9 @@ function init() {
         if (document.hidden || !$("#view-catalog") || $("#view-catalog").hidden) return;
         loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub();
       }, 15000);
+      window.addEventListener("i18n:change", () => {
+        loadCatalog(); loadVendor(); loadModules(); loadLed(); loadHub(); loadVendorProps();
+      });
     })();
   </script>
   <script>
@@ -2101,11 +2132,21 @@ function init() {
     (() => {
       const $ = (s) => document.querySelector(s);
       let dict = {};
-      function t(key, fallback) { return dict[key] || fallback || key; }
+      function tr(key, params, fallback) {
+        const raw = dict[key] || fallback || key;
+        if (!params) return raw;
+        return raw.replace(/\{(\w+)\}/g, (m, k) => (params[k] === undefined ? m : String(params[k])));
+      }
+      function t(key, paramsOrFallback, fallback) {
+        if (paramsOrFallback && typeof paramsOrFallback === "object") return tr(key, paramsOrFallback, fallback);
+        return tr(key, null, paramsOrFallback);
+      }
+      window.__dhT = t;
       function apply() {
         document.documentElement.lang = window.__dhLang || "zh-CN";
         document.querySelectorAll("[data-i18n]").forEach(el => {
-          const v = t(el.dataset.i18n, el.textContent.trim());
+          const params = el.dataset.i18nParams ? el.dataset.i18nParams.split(",").reduce((o, p, i) => (o["n" + (i || "")] = p, o), {}) : null;
+          const v = t(el.dataset.i18n, params, el.textContent.trim());
           if (el.children.length && el.querySelector("svg")) {
             const svg = el.querySelector("svg").outerHTML;
             el.innerHTML = svg + v;
@@ -2116,6 +2157,9 @@ function init() {
         });
         document.querySelectorAll("[data-i18n-aria]").forEach(el => {
           el.setAttribute("aria-label", t(el.dataset.i18nAria, el.getAttribute("aria-label")));
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach(el => {
+          el.setAttribute("title", t(el.dataset.i18nTitle, el.getAttribute("title")));
         });
         window.dispatchEvent(new CustomEvent("i18n:change", { detail: { lang: window.__dhLang, dict } }));
       }
