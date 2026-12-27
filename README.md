@@ -7,17 +7,18 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.11>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.12>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.11_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.11/DH.Audio.Center_0.4.11_x64_en-US.msi) | 5648384 B（5.39 MiB） | `f8ae74f7504c413d8686e7f79f2cd3954ee99e5a2a7498b469edcf6d4e66457d` |
-| [DH.Audio.Center_0.4.11_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.11/DH.Audio.Center_0.4.11_x64-setup.exe) | 4329305 B（4.13 MiB） | `7727340c90db7a805820036649f715e4ff9f490735c2ac05abae6665bdb7809c` |
+| [DH.Audio.Center_0.4.12_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64_en-US.msi) | CI 产出后回填 | CI 产出后回填 |
+| [DH.Audio.Center_0.4.12_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64-setup.exe) | CI 产出后回填 | CI 产出后回填 |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
-MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.11_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
-NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.11_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.12_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.12_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.12 修掉「打开软件前几秒闪一个 cmd 黑框」：`devices()` 起 `spectral_apo_measure.exe`（console 子系统）时没带 `CREATE_NO_WINDOW`，Windows 给它分配了 conhost 控制台窗口，首屏 `loadDevices()` 连调 3~4 次就是用户看到的那个黑框；现已改成无窗口启动。
 0.4.11 修掉「双击快捷方式打不开」：单实例判重原来用 `FindWindowW(None, "DH Audio Center")` 按窗口标题找旧实例，
 而 Win11 的资源管理器会为应用窗口另建一个同名的 `Windows.Internal.Shell.TabProxyWindow`，应用退出后它仍留在桌面上，
 于是新进程命中这个幽灵窗口 → 判定「已有实例」→ 176 ms 静默退出（exit code 0、事件日志无崩溃），

@@ -2,6 +2,19 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.12] - 2026-12-27
+
+### Fixed
+
+- **打开软件前几秒弹出一个 cmd 黑框**。根因：`devices()` 取设备列表用的是
+  `std::process::Command::new(spectral_apo_measure.exe).arg("--list").output()`，而
+  `spectral_apo_measure.exe` 是 **console 子系统**（PE Subsystem = 3）；父进程是 GUI 子系统、又没带
+  `CREATE_NO_WINDOW`，Windows 就会给这个子进程分配一个 conhost 控制台窗口。首屏 `loadDevices()`
+  会连着调用 3~4 次（`DOMContentLoaded` → `loadDevices()`、`fetch("/api/devices")`、初始化里的
+  两次 `loadDevices()`），于是看起来就是「打开后前几秒有个 cmd 窗口」。现在这条路径和 `cli()`
+  一样用 `creation_flags(CREATE_NO_WINDOW)` 启动，控制台窗口不再出现；`--list` 本身仍是同一份
+  JSON，行为不变。
+
 ## [0.4.11] - 2026-12-27
 
 ### Fixed

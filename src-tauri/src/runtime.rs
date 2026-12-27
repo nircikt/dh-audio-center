@@ -640,7 +640,15 @@ pub fn devices() -> Value {
     let Some(dir) = find_install_dir() else { return json!([]); };
     let exe = dir.join("spectral_apo_measure.exe");
     if !exe.is_file() { return json!([]); }
-    let out = std::process::Command::new(exe).arg("--list").output();
+    // `spectral_apo_measure.exe` 是 console 子系统（PE Subsystem=3）。从 GUI 进程直接
+    // `Command::new(..).output()` 又没带 CREATE_NO_WINDOW 时，Windows 会为它分配一个
+    // conhost 控制台窗口——首屏 `loadDevices()` 会连着调用好几次，用户看到的就是
+    // 「打开软件前几秒弹出一个 cmd 黑框」。和 `cli()` 一样按无窗口方式起。
+    let mut cmd = Command::new(exe);
+    cmd.arg("--list").stdout(Stdio::piped()).stderr(Stdio::piped());
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let out = cmd.output();
     if let Ok(o) = out {
         let txt = String::from_utf8_lossy(&o.stdout);
         if let Some(i) = txt.find('[') {
