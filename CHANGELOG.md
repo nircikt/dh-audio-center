@@ -2,6 +2,12 @@
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.4.15] - 2026-12-27
+
+### Removed
+
+- **侧栏「配置档」整页移除**。本机 `user_profiles` 为空，`autoswitch.json` 不存在，自定义快照和串联游戏自动切换均未使用；导航入口、自定义配置档表格、串联规则面板及对应前端轮询一并删除，旧 `#profiles` 深链自动回落到概览。后端 `/api/userprofile*`、`/api/autoswitch` 与已有数据文件保留，避免旧脚本或旧数据失效。
+
 ## [0.4.14] - 2026-12-27
 
 ### Changed

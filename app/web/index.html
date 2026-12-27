@@ -588,7 +588,6 @@ h2 { font-size: 15px; font-weight: 600; }
 /* ---------- 参数库 ---------- */
 .spec-grid .spec-grid { grid-template-columns: 1fr; gap: 4px; }
 
-/* ---------- 端点控制 / 配置档 ---------- */
 .controls-panel { margin-top: 20px; }
 .form-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .form-input {
@@ -596,8 +595,6 @@ h2 { font-size: 15px; font-weight: 600; }
   border-radius: 9999px; background: #fff; color: var(--text); font-size: 13px; font-family: inherit;
 }
 .form-input:focus { outline: none; border-color: var(--text); }
-.rule-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
-.rule-input, .rule-select {
   width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
   background: #fff; color: var(--text); font-size: 12px; font-family: inherit;
 }
@@ -607,7 +604,6 @@ h2 { font-size: 15px; font-weight: 600; }
 .ep-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .panel-head-actions { display: flex; align-items: center; gap: 8px; }
 .button-sm { padding: 6px 12px; font-size: 11.5px; }
-.prof-switch { gap: 8px; }
 .button:disabled { opacity: .4; cursor: not-allowed; }
 .di-meter-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
 .di-meter-row input[type="range"] { width: 160px; }
@@ -767,8 +763,6 @@ body.is-disconnected .badge { background: rgba(230, 162, 60, .12); }
   .di-peak { width: 100%; max-width: 180px; }
   .di-meter-row input[type="range"] { width: 100%; }
   .form-input { flex: 1 1 100%; min-width: 0; }
-  .rule-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rule-row > :last-child { grid-column: 1 / -1; }
   .hub-item { flex-direction: column; gap: 8px; }
   .table-device span { max-width: 46vw; }
 }
@@ -818,7 +812,6 @@ input[type="range"] { touch-action: pan-y; }
         <button class="nav-button" type="button" data-view="overview" data-i18n="ui.nav.overview" aria-current="page"><svg class="icon"><use href="#i-grid"></use></svg>概览</button>
         <button class="nav-button" type="button" data-view="equalizer" data-i18n="ui.nav.equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
         <button class="nav-button" type="button" data-view="devices" data-i18n="ui.nav.devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
-        <button class="nav-button" type="button" data-view="profiles" data-i18n="ui.nav.profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
         <button class="nav-button" type="button" data-view="catalog" data-i18n="ui.nav.catalog"><svg class="icon"><use href="#i-eq"></use></svg>参数库</button>
         <button class="nav-button" type="button" data-view="about" data-i18n="ui.nav.about"><svg class="icon"><use href="#i-info"></use></svg>关于</button>
       </nav>
@@ -994,39 +987,6 @@ input[type="range"] { touch-action: pan-y; }
           </article>
 
 
-        </section>
-        <!-- 配置档 -->
-        <section class="view" id="view-profiles" data-view-panel="profiles" hidden>
-<div class="page-heading"><div><span class="eyebrow">PROFILES &amp; AUTOMATION</span><h1 data-i18n="ui.page.profiles">配置档</h1><p data-i18n="ui.profiles.desc">保存当前全部参数、导入导出，并按前台游戏自动切换。</p></div><span class="badge" id="profBadge" data-i18n="ui.status.loading">读取中</span></div>
-          <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.user_profiles">自定义配置档</h2><p data-i18n="ui.profiles.snapshot">快照当前档位的播放 + 录音全部键值，以及增益 / DRC / EQ。</p></div></div>
-            <div class="panel-body">
-              <div class="form-row">
-                <input class="form-input" id="profName" type="text" maxlength="48" placeholder="配置档名称，例如「夜间 FPS」" data-i18n-placeholder="ui.placeholder.profileName">
-                <button class="button" id="profSave" type="button" data-i18n="ui.btn.saveCurrent">保存当前</button>
-                <label class="button" for="profFile" data-i18n="ui.btn.importJson">导入 JSON</label>
-                <input id="profFile" type="file" accept="application/json,.json" hidden>
-              </div>
-              <div class="table-scroll"><table class="device-table">
-                <thead><tr><th data-i18n="ui.th.name">名称</th><th data-i18n="ui.th.sourceProfile">来源档位</th><th data-i18n="ui.th.params">参数</th><th data-i18n="ui.th.savedAt">保存时间</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
-                <tbody id="profRows"><tr><td class="loader-row" colspan="5" data-i18n="ui.status.loading">读取中…</td></tr></tbody>
-              </table></div>
-              <p class="vs-note" id="profMsg">GET /api/userprofile</p>
-            </div>
-          </article>
-          <article class="panel controls-panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.autoswitch">串联游戏自动切换</h2><p data-i18n="ui.autoswitch.desc">前台进程命中规则时，自动应用对应预设。配置保存在本机，不改厂商 AutoSwitches.json。</p></div>
-              <span class="switch-row prof-switch"><span class="switch-copy"><strong data-i18n="ui.btn.enable">启用</strong></span><span class="switch"><input id="autoEnabled" type="checkbox"><span class="switch-ui" aria-hidden="true"></span></span></span></div>
-            <div class="panel-body">
-              <div id="autoRules"></div>
-              <div class="row-actions">
-                <button class="button" id="autoAdd" type="button" data-i18n="ui.btn.addRule">添加规则</button>
-                <button class="button" id="autoSave" type="button" data-i18n="ui.btn.saveRules">保存规则</button>
-                <span class="badge" id="autoFg" data-i18n="ui.autoswitch.foreground">前台 —</span>
-              </div>
-              <p class="vs-note" id="autoMsg">GET /api/autoswitch</p>
-            </div>
-          </article>
         </section>
         <!-- 参数库 -->
         <section class="view" id="view-catalog" data-view-panel="catalog" hidden>
@@ -1442,7 +1402,7 @@ input[type="range"] { touch-action: pan-y; }
 
       // 视图与主题
       function setView(name, updateHash = true) {
-        const alias = name === "enhance" ? "overview" : name, valid = ["overview", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(alias) ? alias : "overview";
+        const alias = (name === "enhance" || name === "profiles") ? "overview" : name, valid = ["overview", "equalizer", "devices", "catalog", "about"], view = valid.includes(alias) ? alias : "overview";
         $$("[data-view-panel]").forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
         $$(".nav-button").forEach(button => button.dataset.view === view ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
         if (view === "equalizer") requestAnimationFrame(updateEqCurve);
@@ -2063,152 +2023,6 @@ function init() {
         renderEndpointList();
         loadDeviceInfo();
         loadFirmware();
-        if (window.__dhHubNew) window.__dhHubNew.render();
-      });
-    })();
-  </script>
-  <script>
-    // 配置档 + 串联游戏自动切换
-    (() => {
-      const $ = (s) => document.querySelector(s);
-      const t = (key, params, fallback) => window.__dhT ? window.__dhT(key, params, fallback) : (fallback || key);
-      let profileCache = [];
-      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-      const msg = () => $("#profMsg");
-      let presets = [];
-      let currentProfile = "";
-
-      async function api(path, body) {
-        const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-        const r = await fetch(path, init);
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
-        return j;
-      }
-
-      function renderProfiles(list) {
-        profileCache = list || [];
-        $("#profRows").innerHTML = profileCache.map((p) => `<tr>
-          <td><strong>${esc(p.name)}</strong></td>
-          <td><span class="badge">${esc(p.source_profile || "—")}</span></td>
-          <td class="mono">${p.playback_keys} / ${p.capture_keys}</td>
-          <td class="mono">${esc(p.saved_at || "—")}</td>
-          <td><div class="ep-actions">
-            <button class="button button-sm" type="button" data-apply="${esc(p.name)}">${esc(t("ui.btn.apply"))}</button>
-            <button class="button button-sm" type="button" data-export="${esc(p.name)}">${esc(t("ui.btn.export"))}</button>
-            <button class="button button-sm" type="button" data-del="${esc(p.name)}">${esc(t("ui.btn.delete"))}</button>
-          </div></td></tr>`).join("") || `<tr><td class="loader-row" colspan="5">${esc(t("ui.profiles.empty"))}</td></tr>`;
-      }
-
-      async function loadProfiles() {
-        try {
-          const j = await api("/api/userprofile");
-          renderProfiles(j.profiles || []);
-          $("#profBadge").textContent = t("ui.unit.profiles", { n: (j.profiles || []).length });
-          msg().textContent = "GET /api/userprofile · " + (j.dir || "");
-        } catch (e) {
-          $("#profBadge").textContent = t("ui.status.readFailed");
-          msg().textContent = e.message;
-        }
-      }
-
-      async function loadCurrentProfile() {
-        try {
-          const j = await api("/api/vendor");
-          currentProfile = j.effective_profile || "";
-        } catch (_) { currentProfile = ""; }
-      }
-
-      $("#profRows")?.addEventListener("click", async (event) => {
-        const b = event.target.closest("button[data-apply],button[data-export],button[data-del]");
-        if (!b) return;
-        try {
-          if (b.dataset.apply) {
-            msg().textContent = t("ui.profiles.applying", { name: b.dataset.apply });
-            const j = await api("/api/userprofile/apply", { name: b.dataset.apply, profile: currentProfile || null });
-            const steps = Object.entries(j.steps || {}).map(([k, v]) => k + (v.ok ? "✓" : "✗")).join(" ");
-            msg().textContent = t("ui.profiles.applied", { name: b.dataset.apply, steps });
-          } else if (b.dataset.export) {
-            const j = await api("/api/userprofile/export?name=" + encodeURIComponent(b.dataset.export));
-            const blob = new Blob([JSON.stringify(j.data, null, 2)], { type: "application/json" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = j.name + ".json";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-            msg().textContent = t("ui.profiles.exported", { name: j.name });
-          } else {
-            await api("/api/userprofile/delete", { name: b.dataset.del });
-            msg().textContent = t("ui.profiles.deleted", { name: b.dataset.del });
-            await loadProfiles();
-          }
-        } catch (e) { msg().textContent = t("ui.error.execFailed") + e.message; }
-      });
-
-      $("#profSave")?.addEventListener("click", async () => {
-        const name = $("#profName").value.trim();
-        if (!name) { msg().textContent = t("ui.profiles.saveNameFirst"); return; }
-        try {
-          const j = await api("/api/userprofile/save", { name });
-          msg().textContent = t("ui.profiles.saved", { name: j.name, play: j.playback_keys, capture: j.capture_keys });
-          $("#profName").value = "";
-          await loadProfiles();
-        } catch (e) { msg().textContent = t("ui.profiles.saveFailed") + e.message; }
-      });
-
-      $("#profFile")?.addEventListener("change", async (event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        try {
-          const data = JSON.parse(await file.text());
-          const j = await api("/api/userprofile/import", { name: data.name || file.name.replace(/\.json$/i, ""), data, apply: false });
-          msg().textContent = t("ui.profiles.imported", { name: j.name });
-          await loadProfiles();
-        } catch (e) { msg().textContent = t("ui.profiles.importFailed") + e.message; }
-        event.target.value = "";
-      });
-
-      function ruleRow(exe, preset) {
-        const row = document.createElement("div");
-        row.className = "rule-row";
-        row.innerHTML = `<input class="rule-input" type="text" data-exe placeholder="${esc(t("ui.placeholder.processName"))}" value="${esc(exe)}">
-          <select class="rule-select" data-preset>${presets.map((p) => `<option value="${esc(p)}" ${p === preset ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
-          <button class="button button-sm" type="button" data-del-rule>${esc(t("ui.btn.delete"))}</button>`;
-        row.querySelector("[data-del-rule]").addEventListener("click", () => row.remove());
-        $("#autoRules").append(row);
-      }
-
-      async function loadAuto() {
-        try {
-          const j = await api("/api/autoswitch");
-          presets = j.presets || [];
-          const cfg = j.config || {};
-          $("#autoEnabled").checked = Boolean(cfg.enabled);
-          $("#autoRules").innerHTML = "";
-          (cfg.rules || []).forEach((r) => ruleRow(r.exe || "", r.preset || ""));
-          $("#autoFg").textContent = t("ui.autoswitch.foreground") + " " + (j.foreground || "—");
-          $("#autoMsg").textContent = "GET /api/autoswitch · " + (cfg.last ? t("ui.autoswitch.last", { exe: cfg.last.exe || "", preset: cfg.last.preset || "", at: cfg.last.at || "" }) : t("ui.autoswitch.never"));
-        } catch (e) { $("#autoMsg").textContent = e.message; }
-      }
-
-      $("#autoAdd")?.addEventListener("click", () => ruleRow("", presets[0] || ""));
-      $("#autoSave")?.addEventListener("click", async () => {
-        const rules = [...document.querySelectorAll("#autoRules .rule-row")].map((row) => ({
-          exe: row.querySelector("[data-exe]").value.trim(),
-          preset: row.querySelector("[data-preset]").value
-        })).filter((r) => r.exe && r.preset);
-        try {
-          await api("/api/autoswitch", { enabled: $("#autoEnabled").checked, rules });
-          $("#autoMsg").textContent = t("ui.autoswitch.savedRules", { n: rules.length });
-          await loadAuto();
-        } catch (e) { $("#autoMsg").textContent = t("ui.profiles.saveFailed") + e.message; }
-      });
-
-      (async () => { await loadCurrentProfile(); await loadProfiles(); await loadAuto(); })();
-      setInterval(() => { if (!$("#view-profiles")?.hidden) loadAuto(); }, 12000);
-      window.addEventListener("i18n:change", () => {
-        if (profileCache.length) renderProfiles(profileCache);
-        loadAuto();
         if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();

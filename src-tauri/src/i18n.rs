@@ -87,14 +87,12 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.nav.equalizer".to_string(), json!("均衡器"));
     m.insert("ui.nav.hubnew".to_string(), json!("HUB 新能力"));
     m.insert("ui.nav.overview".to_string(), json!("概览"));
-    m.insert("ui.nav.profiles".to_string(), json!("配置档"));
     m.insert("ui.page.about".to_string(), json!("关于"));
     m.insert("ui.page.catalog".to_string(), json!("参数库"));
     m.insert("ui.page.devices".to_string(), json!("设备"));
     m.insert("ui.page.enhance".to_string(), json!("增强"));
     m.insert("ui.page.equalizer".to_string(), json!("均衡器"));
     m.insert("ui.page.overview".to_string(), json!("概览"));
-    m.insert("ui.page.profiles".to_string(), json!("配置档"));
     m.insert("ui.scene.note.fps".to_string(), json!("压低低频轰鸣与远处枪声的厚度，抬高中频脚步与换弹声，高频略收避免刺耳。"));
     m.insert("ui.scene.note.mmorpg".to_string(), json!("整体抬升，低频与人声明显加强，适合长时间副本与音乐；听脚步时不建议。"));
     m.insert("ui.scene.note.moba".to_string(), json!("中频与中高频小幅抬升，技能音效与人声更靠前；低频略收，避免团战糊成一片。"));

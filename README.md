@@ -57,7 +57,6 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 | 写参数 | 需要管理员（APO 参数在 HKLM 下），非提权时返回结构化 `error 5` |
 | 覆盖 | 19 个效果模块 / 67 个参数已接（原厂 30 模块矩阵：16 重写 / 6 复用公开接口 / 8 只能调 C-Media SDK） |
 | 端点 | Windows Core Audio 直控：设默认、音量、静音、启用/禁用（禁用需管理员） |
-| 配置档 | 自定义快照保存 / 应用 / 导入导出；按前台进程自动切换预设 |
 | 固件 | 只读检测 + 官方安装包下载 + `.bin/.fot` 四要素与 SHA-256 校验（刷写仍走官方 HUB） |
 | 数据 | 厂商 `EQPreset.json`（12 组）、`DefaultProfiles.json`（FPS/MOBA/MMORPG）、LED/头追配置 |
 
