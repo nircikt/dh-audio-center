@@ -7,17 +7,18 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.13>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.14>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.13_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.13/DH.Audio.Center_0.4.13_x64_en-US.msi) | 5,656,576 B（5.39 MiB） | `4fde26b2f1a5318422eb896debb3dff881c56d1e91920e3b51e8a0dcf65a3790` |
-| [DH.Audio.Center_0.4.13_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.13/DH.Audio.Center_0.4.13_x64-setup.exe) | 4,333,941 B（4.13 MiB） | `238b290226691a75cdf3634b02589dbe4756cc390d0614e63a8c0505b75323c1` |
+| [DH.Audio.Center_0.4.14_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.14/DH.Audio.Center_0.4.14_x64_en-US.msi) | 5,664,768 B（5.40 MiB） | `92f158b51ee61ffab8b3401bffecd29349fb0f45b78711bf93963e47f577e035` |
+| [DH.Audio.Center_0.4.14_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.14/DH.Audio.Center_0.4.14_x64-setup.exe) | 4,339,773 B（4.14 MiB） | `ebdce453bca127284c9c4f9c4d021df13ec97aecb81b76904befa51361dea3a7` |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
-MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.13_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
-NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.13_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.14_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.14_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.14 修掉「3D 空间音场 / 空间混响关不掉」：厂商 EffectStatus 文件里本来就没有 `HeadTracking` / `HeadTracking_Reverb` 键，不显式写 0 就回落到默认（开），而开关只写 EffectStatus、不写持久化的 `Profiles.json`，写完也不回读，参数库 15 秒轮询又把勾选框刷回「开」。现在拨开关会双写 EffectStatus + 当前档位并立刻回读（不一致时提示「写入后回读不一致」）；参数库 3D 头追卡新增「关闭 3D 空间音场」，一键把四个档位的头追 / 空间混响 / Xear 环绕（含模式 / 房间）/ 环境音效（含模式 / 房间）/ 扬声器位移共 10 个键清零。
 0.4.13 按使用频率重排界面：均衡器页删掉整块「原厂 12 组 EQ」，概览页底部的「预设方案」搬到均衡器页（`#presetGrid` 与全部按钮 id 不变）；「增强」页整页并入概览的设备卡下方（输出强度 / 爆音抑制 / 恢复原音，9 个控件 id 保持），侧栏「增强」入口移除，旧路径 `setView('enhance')` 回退到概览；参数库重做信息架构——场景档位由表格改成 3 张场景卡（10 段迷你曲线 + 虚拟扬声器 / 环绕扩增 / 应用后强度 + 应用按钮），19 个效果模块按「播放端 / 录音端（开麦）」分组，厂商专属存储收进默认折叠的「高级」，副标题改成「逐个开关写入」。zh-CN / zh-TW / en-US 各补 18 条文案。
 0.4.12 修掉「打开软件前几秒闪一个 cmd 黑框」：`devices()` 起 `spectral_apo_measure.exe`（console 子系统）时没带 `CREATE_NO_WINDOW`，Windows 给它分配了 conhost 控制台窗口，首屏 `loadDevices()` 连调 3~4 次就是用户看到的那个黑框；现已改成无窗口启动。
 0.4.11 修掉「双击快捷方式打不开」：单实例判重原来用 `FindWindowW(None, "DH Audio Center")` 按窗口标题找旧实例，
@@ -44,7 +45,7 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 与大小为 GitHub Actions 从 `v0.4.13` tag 构建出的 Release 资产实测值（`gh release view v0.4.13 --json assets` 的 `digest` / `size`，2026-12-27 下载后本地 `Get-FileHash -Algorithm SHA256` 复算一致）；本地 `cargo tauri build` 同版本产物因时间戳与打包差异字节不同（本地 MSI 5,967,872 B / `B294A1AB68000CBCF9417BA5ED2F2DF658D3FA7FB6497BD1D1CD33C10A99EE1B`，NSIS 4,331,875 B / `E5AFA47C25BD830D19275C67D2B11E03CB96EC4C68D3AD417B58E73CB9CE56E7`），装完功能一致。上一版 v0.4.12 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.12>。
+表中 SHA-256 与大小为 GitHub Actions 从 `v0.4.14` tag 构建出的 Release 资产实测值（`gh release view v0.4.14 --json assets` 的 `digest` / `size`，2026-12-27 下载后本地复算一致）；本地 `cargo tauri build` 同版本产物因时间戳与打包差异字节不同（本地 MSI 5,976,064 B / `898B246B36C3BFF4DD367498B45EF990DED4B378E43647B2EA59CFFFC6E2D6BC`，NSIS 4,338,540 B / `F79A02EED72EAAE776CBA4D6A7330FC03A43122D71BEE57ACF00A29433B18BE8`），装完功能一致。上一版 v0.4.13 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.13>。
 
 ## 现状
 
