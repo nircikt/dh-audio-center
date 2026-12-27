@@ -72,11 +72,22 @@ pub fn module_write(body: &Value) -> Result<Value, String> {
     }
 
     let live_only = body.get("live_only").map(truthy).unwrap_or(true);
+    // 0.4.14：档位留空时回落到当前档位。0.4.13 只有显式选了档位才写 Profiles.json，
+    // 于是拨开关只在 EffectStatus 留一笔，15 秒后回读又变回旧值 —— 用户看到的「关不掉」。
     let profile = body
         .get("profile")
         .and_then(Value::as_str)
         .map(str::trim)
-        .filter(|s| !s.is_empty());
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| {
+            let cur = crate::audio::active_vendor_profile();
+            if cur.trim().is_empty() {
+                None
+            } else {
+                Some(cur)
+            }
+        });
     let scope_opt = if scope.is_empty() {
         None
     } else {
@@ -86,15 +97,37 @@ pub fn module_write(body: &Value) -> Result<Value, String> {
     let mut r = crate::audio::vendor_set_props(
         &props,
         live_only,
-        profile,
+        profile.as_deref(),
         &format!("dh-mod-{id}"),
         scope_opt,
     )?;
     if !r.is_object() {
         r = json!({});
     }
+    // 写后立刻回读：把「写入返回成功、运行态没接受」暴露给前端，而不是只报绿色成功。
+    let mut readback = Map::new();
+    let snap = crate::catalog::modules();
+    if let Some(mods) = snap.get("modules").and_then(Value::as_array) {
+        if let Some(m) = mods
+            .iter()
+            .find(|m| m.get("id").and_then(Value::as_str) == Some(id.as_str()))
+        {
+            if let Some(vals) = m.get("values").and_then(Value::as_object) {
+                readback = vals.clone();
+            }
+        }
+    }
+    let applied = props.iter().all(|(k, v)| match readback.get(k) {
+        Some(Value::Number(n)) => n
+            .as_f64()
+            .map(|f| f == v.as_f64().unwrap_or(f64::NAN))
+            .unwrap_or(false),
+        _ => false,
+    });
     let obj = r.as_object_mut().unwrap();
     obj.insert("module".into(), json!(id));
     obj.insert("props".into(), Value::Object(props));
+    obj.insert("readback".into(), Value::Object(readback));
+    obj.insert("applied".into(), json!(applied));
     Ok(r)
 }

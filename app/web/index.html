@@ -450,20 +450,24 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .sync-note { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 10px; }
 .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
-/* ---------- 效果模块 ---------- */
-.mod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-.mod-card { border: 1px solid var(--border-soft); border-radius: 14px; background: var(--panel-raised); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; transition: border-color .16s ease, box-shadow .16s ease; }
+/* ---------- 效果模块（对齐上方场景卡排版） ---------- */
+.mod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(268px, 1fr)); gap: 14px; align-items: stretch; }
+.mod-card { border: 1px solid var(--border-soft); border-radius: 14px; background: var(--panel-raised); display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; min-width: 0; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
 .mod-card.is-on { border-color: rgba(var(--accent-rgb), .45); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .08); }
-.mod-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.mod-name { font-size: 13px; font-weight: 600; color: var(--text); }
-.mod-controls { display: flex; flex-direction: column; gap: 8px; }
-.mod-row { display: grid; grid-template-columns: 1fr 86px; align-items: center; gap: 10px; }
-.mod-key { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mod-input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: inherit; color: var(--text); background: #fff; }
-.mod-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
-.mod-foot { display: flex; justify-content: flex-end; }
-.mod-write { padding: 6px 14px; border: 1px solid var(--border); border-radius: 9999px; background: #fff; color: var(--text); font-size: 12px; cursor: pointer; }
-.mod-write:hover { background: var(--accent-soft); border-color: rgba(var(--accent-rgb), .4); }
+.mod-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mod-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.mod-title strong { font-size: 14px; font-weight: 600; color: var(--text); }
+.mod-count { flex: none; padding-top: 3px; color: var(--faint); font-size: 10.5px; white-space: nowrap; }
+.mod-note { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.mod-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 18px; margin: 2px 0 0; padding: 0; list-style: none; }
+.mod-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border-soft); min-width: 0; }
+.mod-key { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-input { flex: none; width: 86px; padding: 4px 8px; border: 1px solid var(--border-soft); border-radius: 8px; background: #fff; color: var(--text); font-family: inherit; font-size: 12px; text-align: center; }
+.mod-input:focus { outline: none; border-color: var(--text); }
+.mod-switch { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.mod-switch input { width: 15px; height: 15px; margin: 0; accent-color: var(--text); cursor: pointer; }
+.mod-state { min-width: 1.5em; text-align: right; color: var(--text); font-weight: 600; }
+.mod-foot { display: flex; margin-top: auto; padding-top: 2px; }
 
 
 /* =========================================================
@@ -537,8 +541,6 @@ h2 { font-size: 15px; font-weight: 600; }
 .toast { border: none; box-shadow: 0 12px 32px -14px rgba(20,24,32,.28); }
 .vs-card, .mod-card { border: none; background: #f7f7f9; box-shadow: none; border-radius: 14px; }
 .mod-card.is-on { box-shadow: 0 0 0 1.5px var(--text) inset; background: #fff; }
-.mod-write { border: none; background: var(--text); color: #fff; }
-.mod-write:hover { background: #000; }
 .device-table th { background: #fff; }
 .device-table tbody tr:hover { background: #f7f7f9; }
 .about-logo { color: var(--text); background: #f2f2f4; border: none; }
@@ -1137,11 +1139,11 @@ input[type="range"] { touch-action: pan-y; }
         <section class="view" id="view-about" data-view-panel="about" hidden>
 <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.13</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.14</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.13</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.14</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
               <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
@@ -2295,40 +2297,69 @@ function init() {
 
       // 效果模块：/api/modules 读取，/api/module 写入
       const modGrid = $("#modGrid");
+      // 0.4.14：记住哪些卡片有未保存改动；轮询回读时不要覆盖用户刚拨的开关。
+      const modDirty = new Set();
       const modValue = (c, v) => {
         if (c.type === "switch") return v ? "1" : "0";
         return v === null || v === undefined ? "" : String(v);
       };
       const modControl = (c, v) => {
         if (c.type === "switch") {
-          return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
-            <label class="mod-switch"><input type="checkbox" data-k="${esc(c.key)}" ${v ? "checked" : ""}> ${esc(t("ui.state.on"))}</label></div>`;
+          const on = !!v;
+          return `<li class="mod-row"><span class="mod-key">${esc(c.label)}</span>
+            <label class="mod-switch"><input type="checkbox" data-k="${esc(c.key)}" ${on ? "checked" : ""}><span class="mod-state">${esc(t(on ? "ui.state.on" : "ui.state.off"))}</span></label></li>`;
         }
-        return `<div class="mod-row"><span class="mod-key">${esc(c.label)}</span>
-          <input class="mod-input" type="number" data-k="${esc(c.key)}" min="${c.min}" max="${c.max}" value="${esc(modValue(c, v))}"></div>`;
+        return `<li class="mod-row"><span class="mod-key">${esc(c.label)}</span>
+          <input class="mod-input" type="number" data-k="${esc(c.key)}" min="${c.min}" max="${c.max}" value="${esc(modValue(c, v))}"></li>`;
       };
 
-      async function loadModules() {
+      async function loadModules(force) {
+        // 有未保存改动时不自动刷新，避免 15 秒轮询把刚拨的开关刷回旧值（0.4.13 的「关不掉」）。
+        if (!force && modDirty.size) return;
         const badge = $("#modBadge");
         try {
           const j = await (await fetch("/api/modules")).json();
           const mods = j.modules || [];
-          const card = (m) => `
-            <div class="mod-card" data-mod="${esc(m.id)}">
-              <div class="mod-head"><span class="mod-name">${esc(m.name)}</span>
-                <span class="badge">${t(m.scope === "capture" ? "ui.module.capture" : "ui.module.playback")}</span></div>
-              <div class="mod-controls">${m.controls.map((c) => modControl(c, m.values[c.key])).join("")}</div>
-              <div class="mod-foot"><button class="mod-write" type="button" data-write="${esc(m.id)}">${esc(t("ui.btn.write"))}</button></div>
-            </div>`;
+          const card = (m) => {
+            const note = t("ui.mod.desc." + m.id, "");
+            return `<article class="mod-card" data-mod="${esc(m.id)}">
+              <header class="mod-head">
+                <div class="mod-title"><strong>${esc(m.name)}</strong>
+                  <span class="badge">${esc(t(m.scope === "capture" ? "ui.module.capture" : "ui.module.playback"))}</span></div>
+                <span class="mod-count">${esc(t("ui.mod.count", { n: (m.controls || []).length }))}</span>
+              </header>
+              ${note ? `<p class="mod-note">${esc(note)}</p>` : ""}
+              <ul class="mod-fields">${(m.controls || []).map((c) => modControl(c, m.values[c.key])).join("")}</ul>
+              <div class="mod-foot"><button class="button mod-write" type="button" data-write="${esc(m.id)}">${esc(t("ui.btn.write"))}</button>${m.id === "head_tracking" ? `<button class="button mod-spatial-off" type="button">${esc(t("ui.spatial.off"))}</button>` : ""}</div>
+            </article>`;
+          };
           const group = (key, list) => list.length ? `<p class="mod-group">${esc(t(key))}</p>${list.map(card).join("")}` : "";
           modGrid.innerHTML = group("ui.modules.playbackGroup", mods.filter((m) => m.scope !== "capture")) + group("ui.modules.captureGroup", mods.filter((m) => m.scope === "capture"));
           modGrid.querySelectorAll("[data-write]").forEach((btn) => {
             btn.addEventListener("click", () => writeModule(btn.dataset.write, btn));
           });
+          modGrid.querySelectorAll(".mod-spatial-off").forEach((btn) => {
+            btn.addEventListener("click", () => spatialOff(btn));
+          });
           modGrid.querySelectorAll(".mod-card").forEach((card) => {
             const sw = card.querySelector('input[type="checkbox"]');
-            const paint = () => card.classList.toggle("is-on", !!(sw && sw.checked));
-            if (sw) { sw.addEventListener("change", paint); paint(); }
+            const state = card.querySelector(".mod-state");
+            const paint = () => {
+              const on = !!(sw && sw.checked);
+              card.classList.toggle("is-on", on);
+              if (sw && state) state.textContent = t(on ? "ui.state.on" : "ui.state.off");
+            };
+            if (sw) {
+              // 0.4.14：开关一拨就下发，不必再点「写入」。0.4.13 只 paint 不下发，
+              // 15 秒轮询把勾选刷回来，于是「空间混响」永远关不掉。
+              sw.addEventListener("change", () => {
+                paint();
+                modDirty.add(card.dataset.mod);
+                writeModule(card.dataset.mod, card.querySelector(".mod-write"), { auto: true });
+              });
+              paint();
+            }
+            card.addEventListener("input", () => modDirty.add(card.dataset.mod));
           });
           badge.textContent = t("ui.unit.modules", { n: mods.length });
           $("#modMsg").textContent = t("ui.debug.modules", { profile: j.profile || "—" });
@@ -2339,24 +2370,67 @@ function init() {
         }
       }
 
-      async function writeModule(mid, btn) {
-        const card = btn.closest(".mod-card");
+      async function writeModule(mid, btn, opts) {
+        const auto = !!(opts && opts.auto);
+        const card = btn ? btn.closest(".mod-card") : modGrid.querySelector('.mod-card[data-mod="' + mid + '"]');
+        if (!card) return;
         const values = {};
         card.querySelectorAll("[data-k]").forEach((el) => {
           values[el.dataset.k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.value;
         });
-        btn.disabled = true;
+        if (btn) btn.disabled = true;
         const msg = $("#modMsg");
         msg.textContent = t("ui.module.writing", { mid });
+        const sel = $("#vsProfile");
         try {
           const r = await fetch("/api/module", {
             method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
-            body: JSON.stringify({ id: mid, values, live_only: true, profile: $("#vsProfile").value || null })
+            body: JSON.stringify({ id: mid, values, live_only: true, profile: sel ? (sel.value || null) : null })
           });
           const j = await r.json();
-          msg.textContent = j.ok
-            ? t("ui.module.written", { mid, props: Object.entries(j.props || {}).map(([k, v]) => k + "=" + v).join(", ") })
-            : t("ui.error.execFailed") + (j.error || t("ui.error.unknown"));
+          if (j.ok) {
+            modDirty.delete(mid);
+            // 手动「写入」时整块重绘；开关自动下发时不重绘，保持手感顺滑。
+            if (!auto) await loadModules(true);
+            const rb = j.readback || {};
+            const stale = Object.entries(j.props || {}).filter(([k, v]) => {
+              const got = rb[k];
+              return got !== null && got !== undefined && Number(got) !== Number(v);
+            });
+            msg.textContent = stale.length
+              ? t("ui.mod.stale", { list: stale.map(([k, v]) => k + "=" + rb[k] + " (期望 " + v + ")").join(", ") })
+              : t("ui.module.written", { mid, props: Object.entries(j.props || {}).map(([k, v]) => k + "=" + v).join(", ") });
+            loadVendor();
+          } else {
+            msg.textContent = t("ui.error.execFailed") + (j.error || t("ui.error.unknown"));
+          }
+        } catch (e) {
+          msg.textContent = t("ui.error.requestFailed") + e.message;
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      // 一键关闭 3D 空间音场：头部追踪 / 空间混响 / 环境音效 / 7.1 环绕 / 环绕扩增 / 音箱位移 全部清零，
+      // 四个场景档位与运行态一起写，切换档位不会把混响带回来。
+      async function spatialOff(btn) {
+        btn.disabled = true;
+        const msg = $("#modMsg");
+        msg.textContent = t("ui.spatial.writing");
+        try {
+          const r = await fetch("/api/spatial/off", {
+            method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: "{}"
+          });
+          const j = await r.json();
+          modDirty.clear();
+          await loadModules(true);
+          const rb = j.readback || {};
+          const left = Object.entries(rb).filter(([k, v]) => /HeadTracking|Reverb|Surround|Environment|Shifter|SurroundMax/.test(k) && Number(v) !== 0);
+          msg.textContent = !j.ok
+            ? t("ui.error.execFailed") + (j.error || t("ui.error.unknown"))
+            : (left.length
+                ? t("ui.spatial.partial", { list: left.map(([k, v]) => k + "=" + v).join(", ") })
+                : t("ui.spatial.offDone"));
           if (j.ok) loadVendor();
         } catch (e) {
           msg.textContent = t("ui.error.requestFailed") + e.message;

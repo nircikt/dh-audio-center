@@ -727,62 +727,38 @@ pub fn vendor_set_props(
     if let Some(profile_name) = profile {
         let prof_p = vendor_root().join("Profiles.json");
         let mut prof = load_json(&prof_p, json!([]));
-        let arr = prof
-            .as_array_mut()
-            .ok_or_else(|| "Profiles.json 格式错误".to_string())?;
-        let hit = arr.iter_mut().find(|x| {
-            x.get("ProfileName").and_then(Value::as_str) == Some(profile_name)
-        });
-        let Some(hit) = hit else {
-            return Ok(json!({
-                "ok": false,
-                "error": format!("未知档位 {profile_name}"),
-                "backups": backups,
-            }));
-        };
-        let tpl = hit
-            .get_mut("Templates")
-            .and_then(Value::as_array_mut)
-            .and_then(|a| a.first_mut())
-            .ok_or_else(|| "档位缺少 Templates".to_string())?;
-        let obj = tpl.as_object_mut().ok_or_else(|| "模板不是对象".to_string())?;
-        let mut pb = obj.get("PlaybackProperties").and_then(Value::as_object).cloned().unwrap_or_default();
-        let mut cap = obj.get("CaptureProperties").and_then(Value::as_object).cloned().unwrap_or_default();
-        for (k, v) in props {
-            match scope {
-                Some("capture") => {
-                    if let Some(m) = Some(&mut cap) {
-                        if m.contains_key(k) {
-                            m.insert(k.clone(), v.clone());
-                        }
-                    }
+        {
+            let arr = prof
+                .as_array_mut()
+                .ok_or_else(|| "Profiles.json 格式错误".to_string())?;
+            // "*" = 全部档位。0.4.14 的「关闭 3D 空间音场」要把四个场景档位一起清零，
+            // 否则用户切成 MOBA/MMORPG 时混响与 7.1 环绕又会被带回来。
+            if profile_name == "*" {
+                for item in arr.iter_mut() {
+                    apply_profile_props(item, props, scope)?;
+                    let name = item
+                        .get("ProfileName")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    written.push(json!(format!("Profiles.json:{name}")));
                 }
-                Some("playback") => {
-                    if let Some(m) = Some(&mut pb) {
-                        if m.contains_key(k) {
-                            m.insert(k.clone(), v.clone());
-                        }
-                    }
-                }
-                _ => {
-                    if let Some(m) = Some(&mut pb) {
-                        if m.contains_key(k) {
-                            m.insert(k.clone(), v.clone());
-                            continue;
-                        }
-                    }
-                    if let Some(m) = Some(&mut cap) {
-                        if m.contains_key(k) {
-                            m.insert(k.clone(), v.clone());
-                        }
-                    }
-                }
+            } else {
+                let hit = arr.iter_mut().find(|x| {
+                    x.get("ProfileName").and_then(Value::as_str) == Some(profile_name)
+                });
+                let Some(hit) = hit else {
+                    return Ok(json!({
+                        "ok": false,
+                        "error": format!("未知档位 {profile_name}"),
+                        "backups": backups,
+                    }));
+                };
+                apply_profile_props(hit, props, scope)?;
+                written.push(json!(format!("Profiles.json:{profile_name}")));
             }
         }
-        obj.insert("PlaybackProperties".into(), Value::Object(pb));
-        obj.insert("CaptureProperties".into(), Value::Object(cap));
         atomic_write(&prof_p, &to_string_pretty(&prof)?, false)?;
-        written.push(json!(format!("Profiles.json:{profile_name}")));
     }
     Ok(json!({
         "ok": true,
@@ -790,6 +766,110 @@ pub fn vendor_set_props(
         "backups": backups,
         "hashes": {"Profiles.json": sha256(&vendor_root().join("Profiles.json"))},
     }))
+}
+
+/// 把 props 合并进单个档位模板：只覆盖模板里已存在的键，避免写入厂商不认识的字段。
+fn apply_profile_props(
+    item: &mut Value,
+    props: &Map<String, Value>,
+    scope: Option<&str>,
+) -> Result<(), String> {
+    let tpl = item
+        .get_mut("Templates")
+        .and_then(Value::as_array_mut)
+        .and_then(|a| a.first_mut())
+        .ok_or_else(|| "档位缺少 Templates".to_string())?;
+    let obj = tpl.as_object_mut().ok_or_else(|| "模板不是对象".to_string())?;
+    let mut pb = obj
+        .get("PlaybackProperties")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let mut cap = obj
+        .get("CaptureProperties")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    for (k, v) in props {
+        let hit_cap = cap.contains_key(k);
+        let hit_pb = pb.contains_key(k);
+        match scope {
+            Some("capture") => {
+                if hit_cap {
+                    cap.insert(k.clone(), v.clone());
+                }
+            }
+            Some("playback") => {
+                if hit_pb {
+                    pb.insert(k.clone(), v.clone());
+                }
+            }
+            _ => {
+                if hit_pb {
+                    pb.insert(k.clone(), v.clone());
+                } else if hit_cap {
+                    cap.insert(k.clone(), v.clone());
+                }
+            }
+        }
+    }
+    obj.insert("PlaybackProperties".into(), Value::Object(pb));
+    obj.insert("CaptureProperties".into(), Value::Object(cap));
+    Ok(())
+}
+
+/// 会造成"空旷/混响"的全部播放端键。缺一个都关不干净，所以固定清零。
+pub const SPATIAL_KEYS: [&str; 10] = [
+    "HeadTracking",
+    "HeadTracking_Reverb",
+    "EnvironmentEffects",
+    "EnvironmentEffects_Mode",
+    "EnvironmentEffects_Room",
+    "XearSurroundHeadphone",
+    "XearSurroundHeadphone_Mode",
+    "XearSurroundHeadphone_Room",
+    "SurroundMax",
+    "SpeakerShifter",
+];
+
+pub fn spatial_off_props() -> Map<String, Value> {
+    let mut m = Map::new();
+    for k in SPATIAL_KEYS {
+        m.insert(k.to_string(), json!(0));
+    }
+    m
+}
+
+/// POST /api/spatial/off —— 一键关闭 3D 空间音场（四个档位 + 运行态）。
+pub fn spatial_off() -> Value {
+    let props = spatial_off_props();
+    let mut r = match vendor_set_props(&props, true, Some("*"), "dh-spatial-off", Some("playback")) {
+        Ok(v) => v,
+        Err(e) => return json!({"ok": false, "error": e}),
+    };
+    if let Some(o) = r.as_object_mut() {
+        o.insert("props".into(), Value::Object(props));
+        o.insert("readback".into(), Value::Object(spatial_readback()));
+    }
+    r
+}
+
+/// 回读：从 catalog::modules() 摘出全部空间相关键的当前值。
+fn spatial_readback() -> Map<String, Value> {
+    let mut out = Map::new();
+    let snap = crate::catalog::modules();
+    if let Some(mods) = snap.get("modules").and_then(Value::as_array) {
+        for m in mods {
+            if let Some(vals) = m.get("values").and_then(Value::as_object) {
+                for k in SPATIAL_KEYS {
+                    if let Some(v) = vals.get(k) {
+                        out.insert(k.to_string(), v.clone());
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 pub fn profile_eq(name: &str) -> Option<Value> {

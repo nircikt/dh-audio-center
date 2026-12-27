@@ -236,6 +236,7 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
             }
         }
         (false, "module") => modwrite::module_write(&b),
+        (false, "spatial/off") => Ok(audio::spatial_off()),
         (false, "vendor/eq_sync") => eqapply::eq_sync(&b),
         // 同上：/api/vendor/eq_sync 的命令名会拆成 vendor/eq/sync，保留别名避免落到未知 API。
         (false, "vendor/eq/sync") => eqapply::eq_sync(&b),
