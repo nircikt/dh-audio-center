@@ -12,6 +12,12 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.btn.refresh".to_string(), json!("刷新"));
     m.insert("ui.btn.reset".to_string(), json!("全部归零"));
     m.insert("ui.btn.save".to_string(), json!("保存"));
+    m.insert("ui.catalog.desc".to_string(), json!("三块内容：场景档位（整套参数一键应用）、效果模块（逐个开关写入）、高级（厂商存储与同步）。"));
+    m.insert("ui.catalog.sceneBarsAria".to_string(), json!("{name} 的 10 段均衡曲线"));
+    m.insert("ui.catalog.sceneCount".to_string(), json!("{n} 套档位"));
+    m.insert("ui.catalog.sceneDesc".to_string(), json!("厂商内置的整套参数。点「应用」一次性写入：输出强度 100%（档位含虚拟扬声器时 120%）、关闭爆音抑制、均衡器按下方曲线。"));
+    m.insert("ui.catalog.sceneNote".to_string(), json!("厂商为这类场景调好的整套参数。"));
+    m.insert("ui.catalog.sceneTag".to_string(), json!("场景预设"));
     m.insert("ui.drc.desc1".to_string(), json!("模式 1：轻度压缩，保留动态，仅压低突发峰值。"));
     m.insert("ui.drc.desc2".to_string(), json!("模式 2：中度压缩，人声更靠前，枪声更短促。"));
     m.insert("ui.drc.desc3".to_string(), json!("模式 3：较强压缩，脚步与换弹更容易分辨。"));
@@ -19,6 +25,7 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.enhance.gainApply".to_string(), json!("写入"));
     m.insert("ui.enhance.gainInputAria".to_string(), json!("输出强度百分比，可直接输入"));
     m.insert("ui.enhance.needAdmin".to_string(), json!("需管理员写入"));
+    m.insert("ui.eq.presetComboBadge".to_string(), json!("整套参数"));
     m.insert("ui.hubnew.abiEvidence".to_string(), json!("ABI 证据"));
     m.insert("ui.hubnew.asrDesc".to_string(), json!("GET /api/asr/status · 只读检查 HUB 缓存 ONNX 模型与公开 Sherpa-onnx C ABI 证据。"));
     m.insert("ui.hubnew.asrModel".to_string(), json!("缓存模型"));
@@ -46,6 +53,8 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.hubnew.notReady".to_string(), json!("未就绪"));
     m.insert("ui.hubnew.readOnly".to_string(), json!("只读"));
     m.insert("ui.hubnew.title".to_string(), json!("HUB 新能力（本地迁移）"));
+    m.insert("ui.modules.captureGroup".to_string(), json!("录音端（开麦）"));
+    m.insert("ui.modules.playbackGroup".to_string(), json!("播放端"));
     m.insert("ui.nav.about".to_string(), json!("关于"));
     m.insert("ui.nav.catalog".to_string(), json!("参数库"));
     m.insert("ui.nav.devices".to_string(), json!("设备"));
@@ -61,6 +70,13 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.page.equalizer".to_string(), json!("均衡器"));
     m.insert("ui.page.overview".to_string(), json!("概览"));
     m.insert("ui.page.profiles".to_string(), json!("配置档"));
+    m.insert("ui.scene.note.fps".to_string(), json!("压低低频轰鸣与远处枪声的厚度，抬高中频脚步与换弹声，高频略收避免刺耳。"));
+    m.insert("ui.scene.note.mmorpg".to_string(), json!("整体抬升，低频与人声明显加强，适合长时间副本与音乐；听脚步时不建议。"));
+    m.insert("ui.scene.note.moba".to_string(), json!("中频与中高频小幅抬升，技能音效与人声更靠前；低频略收，避免团战糊成一片。"));
+    m.insert("ui.scene.tag.fps".to_string(), json!("FPS 对战"));
+    m.insert("ui.scene.tag.mmorpg".to_string(), json!("MMORPG"));
+    m.insert("ui.scene.tag.moba".to_string(), json!("MOBA 团战"));
+    m.insert("ui.scene.writeGain".to_string(), json!("应用后强度"));
     m.insert("ui.state.active".to_string(), json!("活动"));
     m.insert("ui.state.default".to_string(), json!("默认"));
     m.insert("ui.state.muted".to_string(), json!("已静音"));
@@ -72,5 +88,7 @@ pub fn fallback_strings() -> Map<String, Value> {
     m.insert("ui.toast.relaunchAdmin".to_string(), json!("以管理员身份重启"));
     m.insert("ui.toast.elevating".to_string(), json!("正在以管理员身份重启"));
     m.insert("ui.toast.elevatingBody".to_string(), json!("本窗口会在 1 秒内自动关闭；新的管理员实例启动后会自动写入刚才提交的强度值。"));
+    m.insert("ui.vendorStore.summary".to_string(), json!("高级：厂商存储与同步"));
+    m.insert("ui.vendorStore.why".to_string(), json!("厂商程序与 APO 共用的参数文件（C:\\ProgramData\\SOMIC\\DAILING）。只有官方 HUB 改过参数、或想把曲线同步回厂商面板时才需要展开；每次写入前自动备份。"));
     m
 }

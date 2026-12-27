@@ -354,11 +354,6 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .eq-preset-bands { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eq-preset-actions { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
 .eq-preset-empty { padding: 18px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 12px; text-align: center; }
-.eq-vendor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.eq-vendor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 18px; }
-.eq-vendor-btn { padding: 8px 10px; border: none; border-radius: 10px; background: #f7f7f9; color: var(--text); font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; }
-.eq-vendor-btn:hover { background: #f2f2f4; box-shadow: 0 0 0 1px var(--border) inset; }
-.eq-vendor-btn small { display: block; color: var(--faint); font-size: 10px; margin-top: 2px; }
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .preset-grid .card, .preset-item {
   padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
@@ -390,6 +385,46 @@ h3 { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
 .preset-item strong { display: block; font-size: 13px; font-weight: 600; }
 .preset-item span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
 .empty-note { padding: 26px; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--muted); font-size: 12px; text-align: center; }
+
+/* ---------- 概览 · 增强（原「增强」页合并） ---------- */
+.overview-enhance { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.section-heading h2 { margin-bottom: 4px; }
+.section-heading p.muted { font-size: 12px; }
+
+/* ---------- 参数库 · 场景卡 ---------- */
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.scene-card { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: #fff; min-width: 0; }
+.scene-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.scene-card-head > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.scene-card-head strong { font-size: 14px; font-weight: 600; }
+.scene-note { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.scene-bars { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; height: 74px; }
+.scene-bar { position: relative; height: 56px; }
+.scene-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--border-soft); }
+.scene-bar i { position: absolute; left: 32%; right: 32%; min-height: 2px; border-radius: 4px; background: rgba(var(--accent-rgb), .92); }
+.scene-bar.pos i { bottom: 50%; }
+.scene-bar.neg i { top: 50%; background: rgba(var(--accent-rgb), .30); }
+.scene-bar.flat i { display: none; }
+.scene-bar em { position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); font-size: 9px; font-style: normal; color: var(--faint); }
+.scene-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 14px; margin: 6px 0 0; padding: 0; list-style: none; }
+.scene-facts li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border-soft); font-size: 11px; }
+.scene-facts span { color: var(--muted); }
+.scene-facts strong { font-weight: 600; }
+.scene-apply { margin-top: auto; align-self: flex-start; }
+
+/* ---------- 参数库 · 模块分组 / 高级折叠 ---------- */
+.mod-group { grid-column: 1 / -1; margin: 6px 0 -2px; color: var(--faint); font-size: 10.5px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; }
+.mod-group:first-child { margin-top: 0; }
+.advanced-panel { padding: 0; overflow: hidden; }
+.advanced-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; cursor: pointer; list-style: none; }
+.advanced-summary::-webkit-details-marker { display: none; }
+.advanced-summary::after { content: "▾"; flex: none; color: var(--faint); font-size: 12px; transition: transform .16s ease; }
+.advanced-panel[open] .advanced-summary::after { transform: rotate(180deg); }
+.advanced-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.advanced-title strong { font-size: 14px; font-weight: 600; }
+.advanced-title small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.advanced-body { padding-top: 18px; }
 
 /* ---------- 设备 ---------- */
 .device-card { padding: 20px 22px; }
@@ -779,7 +814,6 @@ input[type="range"] { touch-action: pan-y; }
       <nav class="nav" aria-label="主导航" data-i18n-aria="ui.nav.ariaLabel">
         <span class="nav-label" data-i18n="ui.nav.console">控制台</span>
         <button class="nav-button" type="button" data-view="overview" data-i18n="ui.nav.overview" aria-current="page"><svg class="icon"><use href="#i-grid"></use></svg>概览</button>
-        <button class="nav-button" type="button" data-view="enhance" data-i18n="ui.nav.enhance"><svg class="icon"><use href="#i-sliders"></use></svg>增强</button>
         <button class="nav-button" type="button" data-view="equalizer" data-i18n="ui.nav.equalizer"><svg class="icon"><use href="#i-eq"></use></svg>均衡器</button>
         <button class="nav-button" type="button" data-view="devices" data-i18n="ui.nav.devices"><svg class="icon"><use href="#i-headphones"></use></svg>设备</button>
         <button class="nav-button" type="button" data-view="profiles" data-i18n="ui.nav.profiles"><svg class="icon"><use href="#i-archive"></use></svg>配置档</button>
@@ -837,15 +871,9 @@ input[type="range"] { touch-action: pan-y; }
             </div>
             </div>
           </div>
-          <article class="panel section-panel">
-            <div class="panel-head"><div><h3 data-i18n="ui.overview.presets.title">预设方案</h3><p data-i18n="ui.overview.presets.desc">一键写入增益、爆音抑制与均衡器参数。</p></div><span class="badge">POST /api/preset</span></div>
-            <div class="preset-grid" id="presetGrid"><div class="empty-note" data-i18n="ui.status.loadingLocalPresets">正在读取本地预设…</div></div>
-          </article>
-        </section>
-        <!-- 增强 -->
-        <section class="view" id="view-enhance" data-view-panel="enhance" hidden>
-<div class="page-heading"><div><span class="eyebrow">ENHANCEMENT</span><h1 data-i18n="ui.page.enhance">增强</h1><p data-i18n="ui.enhance.desc">调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge" data-i18n="ui.enhance.liveHint">实时预览 · 松手写入</span></div>
-          <div class="enhance-grid">
+          <section class="overview-enhance" aria-labelledby="overviewEnhanceTitle">
+            <div class="section-heading"><div><span class="eyebrow">ENHANCEMENT</span><h2 id="overviewEnhanceTitle" data-i18n="ui.page.enhance">增强</h2><p class="muted" data-i18n="ui.enhance.desc">调整强度、爆音抑制与原始音频旁路。</p></div><span class="badge" data-i18n="ui.enhance.liveHint">实时预览 · 松手写入</span></div>
+            <div class="enhance-grid">
             <article class="panel intensity-card">
 <div class="panel-head"><div><h2 data-i18n="ui.h2.output_gain">输出强度</h2><p data-i18n="ui.enhance.gainStep">0–200%，以 0.5% 为步进；可直接输入数字后回车。</p></div><span class="badge" id="gainWriteBadge" hidden data-i18n="ui.enhance.needAdmin">需管理员写入</span><span class="badge badge-accent" id="gainHint" data-i18n="ui.status.loading">读取中</span></div>
               <div class="intensity-row">
@@ -872,7 +900,8 @@ input[type="range"] { touch-action: pan-y; }
               <div class="bypass-state"><span data-i18n="ui.enhance.current">当前：</span><strong id="bypassState" data-i18n="ui.bypass.chainOn">增强链路已开启</strong></div>
               <p class="hint" data-i18n="ui.enhance.bypassNote">开启后，增益、爆音抑制与均衡器暂时不参与输出。</p>
             </article>
-          </div>
+            </div>
+          </section>
         </section>
         <!-- 均衡器 -->
         <section class="view" id="view-equalizer" data-view-panel="equalizer" hidden>
@@ -895,8 +924,6 @@ input[type="range"] { touch-action: pan-y; }
           <article class="panel eq-preset-panel">
 <div class="panel-head"><div><h2 data-i18n="ui.h2.eq_presets">EQ 预设</h2><p data-i18n="ui.eq.presetDesc">保存当前 10 段曲线；同名保存直接覆盖，删除即移除本机文件。</p></div><span class="badge" id="eqPresetBadge" data-i18n-params="0">0 个</span></div>
             <div class="panel-body">
-              <div class="eq-vendor-head"><strong data-i18n="ui.eqPreset.factory" data-i18n-params="12">原厂 12 组 EQ</strong><span class="badge" id="eqVendorBadge" data-i18n="ui.status.loading">读取中</span></div>
-              <div class="eq-vendor-grid" id="eqVendorGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <div class="form-row">
                 <input class="form-input" id="eqPresetName" type="text" maxlength="32" placeholder="预设名称，例如「脚步增强」" data-i18n-placeholder="ui.placeholder.eqPresetName">
                 <button class="button" id="eqPresetSave" type="button" data-i18n="ui.btn.saveCurrent">保存当前</button>
@@ -905,6 +932,10 @@ input[type="range"] { touch-action: pan-y; }
               <div class="eq-preset-list" id="eqPresetList"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
               <p class="vs-note" id="eqPresetMsg">GET /api/eqpreset</p>
             </div>
+          </article>
+          <article class="panel section-panel eq-preset-panel">
+            <div class="panel-head"><div><h2 data-i18n="ui.overview.presets.title">预设方案</h2><p data-i18n="ui.overview.presets.desc">一键写入增益、爆音抑制与均衡器参数。</p></div><span class="badge" data-i18n="ui.eq.presetComboBadge">整套参数</span></div>
+            <div class="preset-grid" id="presetGrid"><div class="empty-note" data-i18n="ui.status.loadingLocalPresets">正在读取本地预设…</div></div>
           </article>
         </section>
 <section class="view" id="view-devices" data-view-panel="devices" hidden>
@@ -997,16 +1028,20 @@ input[type="range"] { touch-action: pan-y; }
         </section>
         <!-- 参数库 -->
         <section class="view" id="view-catalog" data-view-panel="catalog" hidden>
-<div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1 data-i18n="ui.page.catalog">参数库</h1><p data-i18n="ui.catalog.desc">从厂商配置静态提取：3 套场景档位、12 组均衡预设、30 个模块实现矩阵。</p></div>
+<div class="page-heading"><div><span class="eyebrow">VENDOR PARAMETERS</span><h1 data-i18n="ui.page.catalog">参数库</h1><p data-i18n="ui.catalog.desc">三块内容：场景档位（整套参数一键应用）、效果模块（逐个开关写入）、高级（厂商存储与同步）。</p></div>
             <button class="button" id="catRefresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="ui.btn.reload">重新读取</span></button></div>
-          <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.scenes">场景档位</h2><p data-i18n="ui.catalog.applyNote">「应用」= 写入厂商存储（免管理员，厂商 APO 直接生效）+ 尝试写 APO（需管理员）。</p></div><span class="badge" id="catBadge" data-i18n="ui.status.loading">读取中</span></div>
+          <article class="panel" id="scenePanel">
+<div class="panel-head"><div><h2 data-i18n="ui.h2.scenes">场景档位</h2><p data-i18n="ui.catalog.sceneDesc">厂商内置的整套参数。点「应用」一次性写入：输出强度 100%（档位含虚拟扬声器时 120%）、关闭爆音抑制、均衡器按下方曲线。</p></div><span class="badge" id="catBadge" data-i18n="ui.status.loading">读取中</span></div>
             <div class="panel-body">
-              <div class="table-scroll"><table class="device-table">
-                <thead><tr><th data-i18n="ui.th.profile">档位</th><th data-i18n="ui.th.eq30">EQ（30Hz→16kHz）</th><th data-i18n="ui.th.virtualSpeaker">虚拟扬声器</th><th data-i18n="ui.th.surroundBoost">环绕扩增</th><th data-i18n="ui.th.actions">操作</th></tr></thead>
-                <tbody id="catProfiles"><tr><td class="loader-row" colspan="5" data-i18n="ui.status.loadingCatalog">正在读取参数库…</td></tr></tbody>
-              </table></div>
+              <div class="scene-grid" id="catProfiles"><div class="empty-note" data-i18n="ui.status.loadingCatalog">正在读取参数库…</div></div>
               <p class="sync-note" id="catMsg">GET /api/catalog</p>
+            </div>
+          </article>
+          <article class="panel">
+<div class="panel-head"><div><h2 data-i18n="ui.h2.effect_modules">效果模块</h2><p data-i18n="ui.modules.desc">19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge" data-i18n="ui.status.loading">读取中</span></div>
+            <div class="panel-body">
+              <div class="mod-grid" id="modGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
+              <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
           <!-- 模块矩阵：纯说明性列表，对实际控制无用 —— 默认隐藏，DOM 保留给 loadCatalog() 写入。 -->
@@ -1014,8 +1049,8 @@ input[type="range"] { touch-action: pan-y; }
 <div class="panel-head"><div><h2 data-i18n="ui.h2.module_matrix">模块矩阵</h2><p data-i18n="ui.moduleMatrix.desc">rewrite = 本应用重写 / reuse_public_api = 复用公开接口 / not_possible = 只能驱动厂商 SDK。</p></div><span class="badge" id="catCounts">—</span></div>
             <div class="panel-body"><div class="spec-grid" id="catModules"></div></div>
           </article>
-          <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_store">厂商效果存储</h2><p><span data-i18n="ui.vendorStore.descPrefix">读写厂商程序与 APO 之间的活合约面 </span><span class="mono">C:\ProgramData\SOMIC\DAILING</span><span data-i18n="ui.vendorStore.descSuffix">，写入前自动备份。</span></p></div><span class="badge" id="vsBadge" data-i18n="ui.status.loading">读取中</span></div>
+          <details class="panel advanced-panel" id="vendorStorePanel">
+            <summary class="advanced-summary"><span class="advanced-title"><strong data-i18n="ui.vendorStore.summary">高级：厂商存储与同步</strong><small data-i18n="ui.vendorStore.why">厂商程序与 APO 共用的参数文件（C:\ProgramData\SOMIC\DAILING）。只有官方 HUB 改过参数、或想把曲线同步回厂商面板时才需要展开；每次写入前自动备份。</small></span><span class="badge" id="vsBadge" data-i18n="ui.status.loading">读取中</span></summary>
             <div class="panel-body">
               <div class="vs-grid">
                 <div class="vs-card"><span class="vs-label" data-i18n="ui.vendorStore.currentProfile">当前档位</span><span class="vs-value" id="vsCurrent">—</span></div>
@@ -1030,7 +1065,7 @@ input[type="range"] { touch-action: pan-y; }
               </div>
               <p class="vs-note" id="vsMsg">GET /api/vendor · POST /api/vendor/eq_sync</p>
             </div>
-          </article>
+          </details>
           <!-- 厂商参数直写：高级调试面板，对正常使用无用 —— 按用户要求整块隐藏（DOM 保留，避免 JS 空引用）。 -->
           <article class="panel" hidden>
 <div class="panel-head"><div><h2 data-i18n="ui.h2.vendor_direct">厂商参数直写</h2><p data-i18n="ui.vendorDirect.desc">常规参数请走「效果模块」白名单；此处仅用于审阅或写入已知厂商键，写前自动备份且不做 scope 隔离。</p></div><span class="badge" id="vpBadge" data-i18n="ui.status.loading">读取中</span></div>
@@ -1050,13 +1085,6 @@ input[type="range"] { touch-action: pan-y; }
                 <button class="button" id="vpWrite" type="button" data-i18n="ui.btn.writeKey">写入单键</button>
               </div>
               <p class="vs-note" id="vpMsg">GET /api/vendor · POST /api/vendor/prop · POST /api/vendor/profile</p>
-            </div>
-          </article>
-          <article class="panel">
-<div class="panel-head"><div><h2 data-i18n="ui.h2.effect_modules">效果模块</h2><p data-i18n="ui.modules.desc">19 个可写模块直接写厂商存储（自动备份）：含麦克风降噪、HD 降噪、AI 降噪（录音）；LED 与固件走 HID，只读。</p></div><span class="badge" id="modBadge" data-i18n="ui.status.loading">读取中</span></div>
-            <div class="panel-body">
-              <div class="mod-grid" id="modGrid"><div class="loader-row" data-i18n="ui.status.loading">读取中…</div></div>
-              <p class="sync-note" id="modMsg">GET /api/modules · POST /api/module</p>
             </div>
           </article>
           <!-- HUB 1.0.20 新功能：只读清单，无控制能力 —— 默认隐藏。 -->
@@ -1109,11 +1137,11 @@ input[type="range"] { touch-action: pan-y; }
         <section class="view" id="view-about" data-view-panel="about" hidden>
 <div class="page-heading"><div><span class="eyebrow">ABOUT</span><h1 data-i18n="ui.page.about">关于</h1><p data-i18n="ui.about.desc">本地耳机声音增强控制台。</p></div></div>
           <article class="panel about-hero"><span class="about-logo"><svg class="icon"><use href="#i-wave"></use></svg></span>
-            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.10</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
+            <div><div class="about-title-row"><h2>DH Audio Center</h2><span class="badge badge-accent">v0.4.13</span></div><p data-i18n="ui.about.hero">面向 Windows 的轻量耳机增强前端，所有处理均由本地服务驱动。</p></div>
           </article>
           <div class="about-grid">
             <article class="panel info-card"><h3 data-i18n="ui.about.runtime">运行信息</h3><dl class="detail-list">
-              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.10</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
+              <div class="detail-row"><dt data-i18n="ui.about.version">版本</dt><dd class="mono">0.4.13</dd></div><div class="detail-row"><dt data-i18n="ui.about.audioStack">声音依赖</dt><dd data-i18n="ui.about.audioStackVal">SpectralAudio APO + 厂商存储</dd></div><div class="detail-row"><dt data-i18n="ui.about.modules">已接模块</dt><dd data-i18n="ui.about.modulesVal">19 个 / 67 参数</dd></div><div class="detail-row"><dt data-i18n="ui.about.endpointControl">端点控制</dt><dd data-i18n="ui.about.endpointVal">Core Audio（默认 / 音量 / 静音 / 启用）</dd></div><div class="detail-row"><dt data-i18n="ui.about.license">开源许可</dt><dd>MIT</dd></div><div class="detail-row"><dt data-i18n="ui.about.backend">本地后端</dt><dd class="mono">127.0.0.1:8737</dd></div>
             </dl></article>
             <article class="panel info-card"><h3 data-i18n="ui.about.boundary">设计边界</h3><p class="boundary-note"><strong data-i18n="ui.about.noInject">不注入游戏进程。</strong><span data-i18n="ui.about.apoOnly">只通过 Windows APO 音频链路处理耳机输出。</span></p>
               <ul class="plain-list"><li data-i18n="ui.about.noKernel">无需内核驱动</li><li data-i18n="ui.about.noGameMem">不读取游戏内存或画面</li><li data-i18n="ui.about.localOnly">配置与状态保存在本机</li></ul>
@@ -1190,8 +1218,7 @@ input[type="range"] { touch-action: pan-y; }
         eqStateBadge: $("#eqStateBadge"), eqReset: $("#eqReset"), eqBands: $("#eqBands"), eqLine: $("#eqLine"), eqArea: $("#eqArea"),
         eqCurveSummary: $("#eqCurveSummary"), deviceRows: $("#deviceRows"), deviceSummary: $("#deviceSummary"), deviceRefresh: $("#deviceRefresh"),
         eqPresetName: $("#eqPresetName"), eqPresetSave: $("#eqPresetSave"), eqPresetRefresh: $("#eqPresetRefresh"),
-        eqPresetList: $("#eqPresetList"), eqPresetBadge: $("#eqPresetBadge"), eqPresetMsg: $("#eqPresetMsg"),
-        eqVendorGrid: $("#eqVendorGrid"), eqVendorBadge: $("#eqVendorBadge")
+        eqPresetList: $("#eqPresetList"), eqPresetBadge: $("#eqPresetBadge"), eqPresetMsg: $("#eqPresetMsg")
       };
       // 本地后端基址（同一服务托管页面，用相对根即可）
       const API = "";
@@ -1413,7 +1440,7 @@ input[type="range"] { touch-action: pan-y; }
 
       // 视图与主题
       function setView(name, updateHash = true) {
-        const valid = ["overview", "enhance", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(name) ? name : "overview";
+        const alias = name === "enhance" ? "overview" : name, valid = ["overview", "equalizer", "devices", "profiles", "catalog", "about"], view = valid.includes(alias) ? alias : "overview";
         $$("[data-view-panel]").forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
         $$(".nav-button").forEach(button => button.dataset.view === view ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"));
         if (view === "equalizer") requestAnimationFrame(updateEqCurve);
@@ -1507,31 +1534,6 @@ input[type="range"] { touch-action: pan-y; }
           eqPresetActive = name;
           els.eqPresetMsg.textContent = t("ui.eqPreset.saved", { name, bands: getEqValues().map(v => Number(v).toFixed(1)).join(" ") });
           await loadEqPresets();
-        }
-      }
-      async function loadEqVendor() {
-        try {
-          const d = await request("/api/eqvendor");
-          const list = d?.presets || [];
-          els.eqVendorBadge.textContent = t("ui.unit.group", { n: list.length });
-          els.eqVendorGrid.innerHTML = list.map(p => `<button class="eq-vendor-btn" type="button" data-eqvendor="${p.index}">
-            ${t("ui.vendor.factory", { n: String(p.index).padStart(2, "0") })}
-            <small>${(p.gain || []).slice(0, 4).map(v => (v > 0 ? "+" : "") + v).join(" ")} …</small></button>`).join("");
-        } catch (error) {
-          els.eqVendorBadge.textContent = t("ui.status.readFailed");
-          els.eqVendorGrid.innerHTML = `<div class="eq-preset-empty">${escapeHtml(errorText(error))}</div>`;
-        }
-      }
-      async function applyEqVendor(index) {
-        try {
-          const r = await request("/api/eqvendor/apply", { method: "POST", body: { index } });
-          setEqValues((r.bands || []).map(v => clamp(v, -6, 6)));
-          els.eqEnabled.checked = Boolean(r.enabled);
-          state.eqDirty = false;
-          els.eqPresetMsg.textContent = t("ui.eqPreset.appliedVendor", { index, apo: r.apo_ok ? "✓" : "✗", vendor: r.vendor_synced ? "✓" : "✗" });
-          loadStatus({ quiet: true });
-        } catch (error) {
-          notifyError(t("ui.toast.applyVendorEqFailed"), errorText(error));
         }
       }
       function renderPresets(presets) {
@@ -1686,10 +1688,6 @@ input[type="range"] { touch-action: pan-y; }
             }
           }
         });
-        els.eqVendorGrid.addEventListener("click", event => {
-          const b = event.target.closest("[data-eqvendor]");
-          if (b) applyEqVendor(Number(b.dataset.eqvendor));
-        });
         els.presetGrid.addEventListener("click", async event => {
           if (event.target.closest("[data-retry-presets]")) { loadPresets(); return; }
           const card = event.target.closest("[data-preset]");
@@ -1767,7 +1765,6 @@ function init() {
         loadElevation().then(() => { if (elevated) flushPendingGain(); });
         loadPresets();
         loadEqPresets();
-        loadEqVendor();
         loadDevices();
         setInterval(() => { if (!document.hidden) loadStatus({ quiet: true }); }, 2000);
       }
@@ -1777,7 +1774,7 @@ function init() {
         if (state.devices.length) renderDevices(state.devices);
         renderEqPresets(eqPresetListCache);
         updateEqCurve();
-        loadPresets(); loadEqPresets(); loadEqVendor(); loadDevices(); loadDriver(); refreshChannelInfo();
+        loadPresets(); loadEqPresets(); loadDevices(); loadDriver(); refreshChannelInfo();
         if (window.__dhHubNew) window.__dhHubNew.render();
       });
     })();
@@ -2229,6 +2226,33 @@ function init() {
       }
       const badgeOf = (r) => (r === "rewrite" ? t("ui.matrix.rewrite") : r === "reuse_public_api" ? t("ui.matrix.reuse") : t("ui.matrix.sdkOnly"));
       const EQ_LABEL = ["31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1k", "2k", "4k", "8k", "16k"];
+      const SCENE_META = {
+        FPS: { tag: "ui.scene.tag.fps", note: "ui.scene.note.fps" },
+        MOBA: { tag: "ui.scene.tag.moba", note: "ui.scene.note.moba" },
+        MMORPG: { tag: "ui.scene.tag.mmorpg", note: "ui.scene.note.mmorpg" }
+      };
+      const sceneCard = (p) => {
+        const eq = (p.eq || []).map((v) => Number(v) || 0);
+        const peak = Math.max(6, ...eq.map((v) => Math.abs(v)));
+        const meta = SCENE_META[p.name] || {};
+        const bars = eq.map((v, i) => {
+          const h = (Math.abs(v) / peak * 50).toFixed(1);
+          const cls = v > 0 ? "pos" : v < 0 ? "neg" : "flat";
+          return `<span class="scene-bar ${cls}" title="${EQ_LABEL[i]} ${v > 0 ? "+" : ""}${v} dB"><i style="height:${h}%"></i><em>${EQ_LABEL[i].replace("Hz", "")}</em></span>`;
+        }).join("");
+        const on = (v) => t(v ? "ui.state.on" : "ui.state.off");
+        return `<article class="scene-card">
+          <header class="scene-card-head"><div><strong>${esc(p.name)}</strong><span class="badge">${esc(meta.tag ? t(meta.tag) : t("ui.catalog.sceneTag"))}</span></div></header>
+          <p class="scene-note">${esc(meta.note ? t(meta.note) : t("ui.catalog.sceneNote"))}</p>
+          <div class="scene-bars" role="img" aria-label="${esc(t("ui.catalog.sceneBarsAria", { name: p.name }))}">${bars}</div>
+          <ul class="scene-facts">
+            <li><span>${esc(t("ui.th.virtualSpeaker"))}</span><strong>${on(p.shifter)}</strong></li>
+            <li><span>${esc(t("ui.th.surroundBoost"))}</span><strong>${on(p.surroundmax)}</strong></li>
+            <li><span>${esc(t("ui.scene.writeGain"))}</span><strong>${p.shifter ? "120%" : "100%"}</strong></li>
+          </ul>
+          <button class="button scene-apply" type="button" data-apply="${esc(p.name)}">${esc(t("ui.btn.apply"))}</button>
+        </article>`;
+      };
 
       async function applyPreset(name) {
         const msg = $("#catMsg");
@@ -2250,18 +2274,13 @@ function init() {
         const badge = $("#catBadge");
         try {
           const j = await (await fetch("/api/catalog")).json();
-          const rows = (j.vendor_profiles || []).map((p) => `
-            <tr>
-              <td><strong>${esc(p.name)}</strong></td>
-              <td class="mono">${p.eq.map((v) => (v > 0 ? "+" + v : v)).join(" ")}</td>
-              <td>${t(p.shifter ? "ui.state.on" : "ui.state.off")}</td>
-              <td>${t(p.surroundmax ? "ui.state.on" : "ui.state.off")}</td>
-              <td><button class="button" type="button" data-apply="${esc(p.name)}">${esc(t("ui.btn.apply"))}</button></td>
-            </tr>`).join("");
-          $("#catProfiles").innerHTML = rows || `<tr><td class="loader-row" colspan="5">${esc(t("ui.catalog.empty"))}</td></tr>`;
+          const profiles = j.vendor_profiles || [];
+          $("#catProfiles").innerHTML = profiles.length
+            ? profiles.map((p) => sceneCard(p)).join("")
+            : `<div class="empty-note">${esc(t("ui.catalog.empty"))}</div>`;
           $("#catProfiles").querySelectorAll("[data-apply]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.apply)));
           const c = j.counts || {};
-          badge.textContent = t("ui.catalog.summary", { n: (j.vendor_profiles || []).length, e: (j.vendor_eq || []).length });
+          badge.textContent = t("ui.catalog.sceneCount", { n: profiles.length });
           $("#catCounts").textContent = t("ui.catalog.counts", { rewrite: c.rewrite || 0, reuse: c.reuse_public_api || 0, sdk: c.not_possible || 0 });
           $("#catModules").innerHTML = (j.modules || []).map((m) => `
             <div class="spec-grid" style="grid-template-columns:1fr;gap:2px">
@@ -2294,13 +2313,15 @@ function init() {
         try {
           const j = await (await fetch("/api/modules")).json();
           const mods = j.modules || [];
-          modGrid.innerHTML = mods.map((m) => `
+          const card = (m) => `
             <div class="mod-card" data-mod="${esc(m.id)}">
               <div class="mod-head"><span class="mod-name">${esc(m.name)}</span>
                 <span class="badge">${t(m.scope === "capture" ? "ui.module.capture" : "ui.module.playback")}</span></div>
               <div class="mod-controls">${m.controls.map((c) => modControl(c, m.values[c.key])).join("")}</div>
               <div class="mod-foot"><button class="mod-write" type="button" data-write="${esc(m.id)}">${esc(t("ui.btn.write"))}</button></div>
-            </div>`).join("");
+            </div>`;
+          const group = (key, list) => list.length ? `<p class="mod-group">${esc(t(key))}</p>${list.map(card).join("")}` : "";
+          modGrid.innerHTML = group("ui.modules.playbackGroup", mods.filter((m) => m.scope !== "capture")) + group("ui.modules.captureGroup", mods.filter((m) => m.scope === "capture"));
           modGrid.querySelectorAll("[data-write]").forEach((btn) => {
             btn.addEventListener("click", () => writeModule(btn.dataset.write, btn));
           });

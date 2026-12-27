@@ -1,6 +1,6 @@
 [package]
 name = "dh-audio-center"
-version = "0.4.12"
+version = "0.4.13"
 description = "DH Audio Center — 戴灵耳机声音增强控制台"
 authors = ["dh-audio-center contributors"]
 edition = "2021"
