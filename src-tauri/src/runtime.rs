@@ -19,6 +19,13 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const CLI_TIMEOUT: Duration = Duration::from_secs(15);
 const RUNTIME_EXE: &str = "spectral_apo_runtime.exe";
 
+/// 10 段均衡器的中心频率（Hz）。SpectralAudio 的 `eq` 命令支持第 11..20 个参数
+/// 逐个指定频点，这里固定成 31/62/125/250/500/1k/2k/4k/8k/16k
+/// （去掉原来的 6 kHz，补上 31 Hz；与厂商 EqBnad1..10 的 30/60/…/16k 一一对应）。
+pub const EQ_HZ: [&str; 10] = [
+    "31", "62", "125", "250", "500", "1000", "2000", "4000", "8000", "16000",
+];
+
 /// 扫描 `%ProgramFiles%\SpectralAudio\*`，返回含 `spectral_apo_runtime.exe` 的目录。
 pub fn find_install_dir() -> Option<PathBuf> {
     let pf = env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".to_string());
@@ -391,12 +398,13 @@ pub fn set_eq(enabled: bool, bands: &[f64]) -> Value {
         clamped.push(0.0);
     }
     let u = eq_unit();
-    let mut args: Vec<String> = Vec::with_capacity(12);
+    let mut args: Vec<String> = Vec::with_capacity(22);
     args.push("eq".to_string());
     args.push(if enabled { "1" } else { "0" }.to_string());
     for b in &clamped {
         args.push(py_round_i64(b * u).to_string());
     }
+    args.extend(EQ_HZ.iter().map(|s| s.to_string()));
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     match cli(&refs) {
         Ok(_) => ok_response(),
@@ -431,15 +439,82 @@ pub fn preset(name: &str) -> Option<(&'static str, i64, bool, u8, [f64; 10], boo
             [0.0, 0.0, 1.0, 2.0, 3.0, 2.0, 1.0, 0.0, -1.0, -1.0],
             true,
         )),
+        // 用户导入的三套 10 段曲线（31/62/125/250/500/1k/2k/4k/8k/16k）
+        "你现在" => Some((
+            "你现在",
+            100,
+            false,
+            0,
+            [-3.0, -3.0, -1.0, 1.0, 3.0, 3.0, 2.0, 0.0, 0.0, -1.0],
+            true,
+        )),
+        "反无名专用" => Some((
+            "反无名专用",
+            100,
+            false,
+            0,
+            [-4.0, -3.0, 0.0, 3.0, 4.0, 4.0, 3.0, 1.0, 0.0, -1.0],
+            true,
+        )),
+        "折中通用" => Some((
+            "折中通用",
+            100,
+            false,
+            0,
+            [-3.0, -2.0, 0.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0, -1.0],
+            true,
+        )),
         _ => None,
     }
 }
 
 /// `server.py::apply_preset()`：gain → drc → eq 三步写入；对应 `/api/preset` 响应形状。
 pub fn apply_preset(name: &str) -> Value {
-    let Some((_, gain, drc_enabled, drc_mode, eq_bands, eq_enabled)) = preset(name) else {
-        return json!({"ok": false, "error": "未知预设", "name": name});
+    // 内建 4 个预设之外，回退到官网厂商档位（FPS / MOBA / MMORPG …），
+    // 与 app/server.py::apply_preset() 的规格一致：shifter 决定增益，DRC 关，EQ 按档位。
+    let mut is_vendor = false;
+    let spec = match preset(name) {
+        Some(p) => p,
+        None => {
+            let cat = crate::catalog::catalog();
+            let hit = cat
+                .get("vendor_profiles")
+                .and_then(Value::as_array)
+                .and_then(|a| {
+                    a.iter()
+                        .find(|p| p.get("name").and_then(Value::as_str) == Some(name))
+                })
+                .cloned();
+            let Some(vp) = hit else {
+                return json!({"ok": false, "error": "未知预设", "name": name});
+            };
+            is_vendor = true;
+            let truthy = |v: Option<&Value>| {
+                v.map(|x| {
+                    x.as_f64().unwrap_or(0.0) != 0.0 || x.as_bool().unwrap_or(false)
+                })
+                .unwrap_or(false)
+            };
+            let shifter = truthy(vp.get("shifter"));
+            let eq_enabled = truthy(vp.get("eq_enabled"));
+            let mut bands = [0.0f64; 10];
+            if let Some(arr) = vp.get("eq").and_then(Value::as_array) {
+                for (i, x) in arr.iter().take(10).enumerate() {
+                    let v = x.as_f64().unwrap_or(0.0).trunc();
+                    bands[i] = v.clamp(-15.0, 15.0);
+                }
+            }
+            (
+                "__vendor",
+                if shifter { 120 } else { 100 },
+                false,
+                0u8,
+                bands,
+                eq_enabled,
+            )
+        }
     };
+    let (_, gain, drc_enabled, drc_mode, eq_bands, eq_enabled) = spec;
     let strength10 = gain * 10;
     let r1 = apply_settings(|d| {
         d["strength10"] = json!(strength10);
@@ -447,12 +522,13 @@ pub fn apply_preset(name: &str) -> Value {
     let m1 = r1.as_ref().err().cloned().unwrap_or_default();
     let ok2 = set_drc(drc_enabled, drc_mode);
     let u = eq_unit();
-    let mut args: Vec<String> = Vec::with_capacity(12);
+    let mut args: Vec<String> = Vec::with_capacity(22);
     args.push("eq".to_string());
     args.push(if eq_enabled { "1" } else { "0" }.to_string());
     for b in &eq_bands {
         args.push(py_round_i64(b * u).to_string());
     }
+    args.extend(EQ_HZ.iter().map(|s| s.to_string()));
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let r3 = cli(&refs);
     let (ok3, e3) = match r3 {
@@ -468,16 +544,42 @@ pub fn apply_preset(name: &str) -> Value {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let ok = r1.is_ok() && ok2_bool && ok3;
-    let msg = [m1, e2, e3]
+    let mut ok = r1.is_ok() && ok2_bool && ok3;
+    let mut msg = [m1, e2, e3]
         .into_iter()
         .find(|s| !s.is_empty())
         .unwrap_or_default();
+    // 厂商档位：同时写厂商存储（不需要管理员），与 Python 版一致。
+    let mut synced = false;
+    if is_vendor {
+        let vals: Vec<i64> = eq_bands.iter().map(|x| (x.round() as i64).clamp(-12, 12)).collect();
+        let bands: Vec<f64> = vals.iter().map(|v| *v as f64).collect();
+        let any = vals.iter().any(|v| *v != 0);
+        let props = crate::eqapply::eq_props(&bands, any);
+        match crate::audio::vendor_set_props(&props, true, None, "dh-preset", Some("playback")) {
+            Ok(v) => {
+                synced = v.get("ok").and_then(Value::as_bool).unwrap_or(false);
+                if synced {
+                    ok = true;
+                    msg = if ok3 {
+                        "已同步厂商存储".to_string()
+                    } else {
+                        "已同步厂商存储 · APO 写入失败（需管理员）".to_string()
+                    };
+                }
+            }
+            Err(e) => {
+                if msg.is_empty() {
+                    msg = e;
+                }
+            }
+        }
+    }
     json!({
         "ok": ok,
         "error": if ok { String::new() } else { msg },
         "name": name,
-        "vendor_synced": false,
+        "vendor_synced": synced,
         "apo_ok": r1.is_ok() && ok2_bool && ok3,
     })
 }
@@ -554,5 +656,8 @@ pub fn presets() -> Value {
         "脚步": {"gain": 120, "drc": [false, 0], "eq": [0,0,1,2,2,1,0,-1,-1,0], "eq_enabled": true},
         "夜间": {"gain": 80,  "drc": [true, 1], "eq": [0,0,0,0,0,0,0,-2,-2,-1], "eq_enabled": true},
         "7.1定位": {"gain": 120, "drc": [false, 0], "eq": [0,0,1,2,3,2,1,0,-1,-1], "eq_enabled": true},
+        "你现在": {"gain": 100, "drc": [false, 0], "eq": [-3,-3,-1,1,3,3,2,0,0,-1], "eq_enabled": true},
+        "反无名专用": {"gain": 100, "drc": [false, 0], "eq": [-4,-3,0,3,4,4,3,1,0,-1], "eq_enabled": true},
+        "折中通用": {"gain": 100, "drc": [false, 0], "eq": [-3,-2,0,2,3,3,2,1,0,-1], "eq_enabled": true},
     })
 }

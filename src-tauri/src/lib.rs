@@ -169,6 +169,8 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
         (true, "devices") => Ok(runtime::devices()),
         (true, "presets") => Ok(runtime::presets()),
         (true, "eq_unit") => Ok(json!({"unit": runtime::eq_unit()})),
+        // 前端走 /api/eq_unit，命令名 api_get_eq_unit 会被下划线规则拆成 eq/unit，两种写法都认。
+        (true, "eq/unit") => Ok(json!({"unit": runtime::eq_unit()})),
         (true, "driver") => Ok(catalog::driver()),
         (true, "catalog") => Ok(catalog::catalog()),
         (true, "modules") => Ok(catalog::modules()),
@@ -235,6 +237,8 @@ pub fn dispatch(command: &str, body: Value, query: Value) -> Result<Value, Strin
         }
         (false, "module") => modwrite::module_write(&b),
         (false, "vendor/eq_sync") => eqapply::eq_sync(&b),
+        // 同上：/api/vendor/eq_sync 的命令名会拆成 vendor/eq/sync，保留别名避免落到未知 API。
+        (false, "vendor/eq/sync") => eqapply::eq_sync(&b),
         (false, "userprofile/save") => audio::save_user_profile_snapshot(&strv(obj.get("name")), b.clone()).map_err(String::from),
         (false, "userprofile/delete") => audio::delete_user_profile(&strv(obj.get("name"))).map(|n| json!({"ok": true, "name": n})),
         (false, "userprofile/apply") => userprofiles::apply(&b),
@@ -327,34 +331,121 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 已经有实例在托盘里时，双击快捷方式只把旧窗口拉出来，不再起第二个进程。
+/// 单实例：命名互斥体判「是否已有实例在跑」，命名事件负责把已有实例的窗口叫回来。
+///
+/// 0.4.10 及以前用 `FindWindowW(None, w!("DH Audio Center"))` 按窗口标题判重。
+/// Win11 的资源管理器会为应用窗口另建一个同名的
+/// `Windows.Internal.Shell.TabProxyWindow`（tab 代理窗口），应用退出后它仍然留在桌面
+/// 上。FindWindow 命中这个幽灵窗口 → 新进程认定「已有实例」→ 直接 return。用户看到的
+/// 就是双击毫无反应：进程 176 ms 退出、exit code 0、事件日志没有崩溃记录；旧代码还会
+/// 对那个不可见的代理窗口 `SetForegroundWindow`，把用户正在用的窗口顶掉。
+/// 互斥体/事件是内核对象，进程一退出就自动释放，不会留下同名幽灵，从根上不会再「打不开」。
 #[cfg(windows)]
-fn activate_existing_instance() -> bool {
-    use windows::core::w;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+mod single_instance {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::Foundation::{
+        CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
     };
-    unsafe {
-        match FindWindowW(None, w!("DH Audio Center")) {
-            Ok(hwnd) if !hwnd.is_invalid() => {
-                let _ = ShowWindow(hwnd, SW_SHOW);
-                let _ = ShowWindow(hwnd, SW_RESTORE);
-                let _ = SetForegroundWindow(hwnd);
-                true
+    use windows::Win32::System::Threading::{
+        CreateEventW, CreateMutexW, SetEvent, WaitForSingleObject, INFINITE,
+    };
+
+    const MUTEX_NAME: PCWSTR = w!("Local\\top.dailing.dh-audio-center.instance");
+    const SHOW_EVENT_NAME: PCWSTR = w!("Local\\top.dailing.dh-audio-center.show");
+
+    pub enum Claim {
+        /// 本进程拿到了单实例锁；句柄必须活到进程结束。
+        Acquired(HANDLE),
+        /// 已有实例在跑。
+        AlreadyRunning,
+        /// 内核对象建不出来（极少见）：放行，宁可多开一个窗口，也不要打不开。
+        Unavailable,
+    }
+
+    pub fn claim() -> Claim {
+        unsafe {
+            match CreateMutexW(None, true, MUTEX_NAME) {
+                Ok(handle) => {
+                    if GetLastError() == ERROR_ALREADY_EXISTS {
+                        let _ = CloseHandle(handle);
+                        Claim::AlreadyRunning
+                    } else {
+                        Claim::Acquired(handle)
+                    }
+                }
+                Err(_) => Claim::Unavailable,
             }
-            _ => false,
         }
+    }
+
+    /// 通知已在运行的实例把主窗口显示/还原到前台。
+    pub fn signal_show() {
+        unsafe {
+            if let Ok(event) = CreateEventW(None, false, false, SHOW_EVENT_NAME) {
+                let _ = SetEvent(event);
+                let _ = CloseHandle(event);
+            }
+        }
+    }
+
+    /// 常驻线程：收到 signal_show 就把窗口叫回来（关到托盘后再双击快捷方式走的就是这条路）。
+    pub fn spawn_show_watcher(app: tauri::AppHandle) {
+        std::thread::spawn(move || unsafe {
+            let Ok(event) = CreateEventW(None, false, false, SHOW_EVENT_NAME) else {
+                return;
+            };
+            loop {
+                if WaitForSingleObject(event, INFINITE) != WAIT_OBJECT_0 {
+                    break;
+                }
+                crate::show_main_window(&app);
+            }
+            let _ = CloseHandle(event);
+        });
     }
 }
 
 pub fn run() {
     // 提权重启（--wait-pid=）必须放行：那一刻旧进程还活着，不能当成「已有实例」。
     let relaunching = std::env::args().any(|arg| arg.starts_with("--wait-pid="));
+
+    // 锁句柄要活到进程结束：声明在最外层，`run()` 里 tauri 的事件循环阻塞期间一直有效。
     #[cfg(windows)]
-    if !relaunching && activate_existing_instance() {
-        return;
+    let mut instance_guard = None;
+    #[cfg(windows)]
+    if !relaunching {
+        match single_instance::claim() {
+            single_instance::Claim::AlreadyRunning => {
+                // 已有实例：叫它把窗口拿出来，本进程立刻退出（不再建第二个 WebView2）。
+                single_instance::signal_show();
+                return;
+            }
+            single_instance::Claim::Acquired(handle) => instance_guard = Some(handle),
+            single_instance::Claim::Unavailable => {}
+        }
     }
+
     wait_for_previous_instance();
+
+    // 提权重启：旧进程要 ~900 ms 才 ExitProcess，互斥体得等它释放。等不到也照常启动，
+    // 宁可多开一个窗口，也不要出现「点了没反应」。
+    #[cfg(windows)]
+    if relaunching && instance_guard.is_none() {
+        for _ in 0..40 {
+            match single_instance::claim() {
+                single_instance::Claim::Acquired(handle) => {
+                    instance_guard = Some(handle);
+                    break;
+                }
+                single_instance::Claim::AlreadyRunning => std::thread::sleep(Duration::from_millis(100)),
+                single_instance::Claim::Unavailable => break,
+            }
+        }
+    }
+
+    // 锁句柄随 `_instance_guard` 活到 `run()` 结束（tauri 事件循环退出时自动释放）。
+    #[cfg(windows)]
+    let _instance_guard = instance_guard;
     // `--apply-gain=<v>`：提权重启时旧进程通过命令行把「刚才没写进去的强度」带过来。
     let apply_gain = std::env::args().find_map(|arg| {
         arg.strip_prefix("--apply-gain=")
@@ -421,6 +512,8 @@ pub fn run() {
                     format!("{error}"),
                 );
             }
+            // 单实例：第二个进程用命名事件通知这里把窗口唤回来（替代旧的按窗口标题查找）。
+            single_instance::spawn_show_watcher(handle.clone());
             if let Some(gain) = apply_gain {
                 // 提权实例启动后自己把值补写进去；结果追加到 elevate.log 方便排查。
                 let dir = app

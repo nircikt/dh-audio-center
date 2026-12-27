@@ -27,7 +27,7 @@ fn bands_of(v: &Value) -> Vec<f64> {
         .unwrap_or_default()
 }
 
-fn eq_props(bands: &[f64], on: bool) -> Map<String, Value> {
+pub(crate) fn eq_props(bands: &[f64], on: bool) -> Map<String, Value> {
     let mut props = Map::new();
     props.insert("Equalizer10Bands".to_string(), json!(if on { 1 } else { 0 }));
     for (i, v) in bands.iter().enumerate().take(10) {
@@ -63,6 +63,7 @@ pub fn apply_eq_preset(name: &str) -> Result<Value, String> {
     let raw: Vec<i64> = bands.iter().map(|x| (x * u).round() as i64).collect();
     let mut argv: Vec<String> = vec!["eq".into(), if enabled { "1".into() } else { "0".into() }];
     argv.extend(raw.iter().map(|v| v.to_string()));
+    argv.extend(runtime::EQ_HZ.iter().map(|s| s.to_string()));
     let refs: Vec<&str> = argv.iter().map(|s| s.as_str()).collect();
     let (apo_ok, msg) = match runtime::cli(&refs) {
         Ok(_) => (true, String::new()),
@@ -196,6 +197,7 @@ pub fn eq_sync(body: &Value) -> Result<Value, String> {
         .collect();
     let mut argv: Vec<String> = vec!["eq".into(), "1".into()];
     argv.extend(raw.iter().map(|v| v.to_string()));
+    argv.extend(runtime::EQ_HZ.iter().map(|s| s.to_string()));
     let refs: Vec<&str> = argv.iter().map(|s| s.as_str()).collect();
     let (ok, err) = match runtime::cli(&refs) {
         Ok(_) => (true, String::new()),

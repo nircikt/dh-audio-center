@@ -7,17 +7,25 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.8>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.11>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.8_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64_en-US.msi) | 5644288 B（5.38 MiB） | `e7fdca70d1f21db9a9b7b6561f6c2922ce459c3b18f91cc95a950a66895891c4` |
-| [DH.Audio.Center_0.4.8_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.8/DH.Audio.Center_0.4.8_x64-setup.exe) | 4325878 B（4.13 MiB） | `ca500cba3611b83bb60f697d9ebc338e67386d7b20c6384b7e8036bbb662ba18` |
+| [DH.Audio.Center_0.4.11_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.11/DH.Audio.Center_0.4.11_x64_en-US.msi) | CI 产出后回填 | CI 产出后回填 |
+| [DH.Audio.Center_0.4.11_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.11/DH.Audio.Center_0.4.11_x64-setup.exe) | CI 产出后回填 | CI 产出后回填 |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
-MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.8_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
-NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.8_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.11_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.11_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.11 修掉「双击快捷方式打不开」：单实例判重原来用 `FindWindowW(None, "DH Audio Center")` 按窗口标题找旧实例，
+而 Win11 的资源管理器会为应用窗口另建一个同名的 `Windows.Internal.Shell.TabProxyWindow`，应用退出后它仍留在桌面上，
+于是新进程命中这个幽灵窗口 → 判定「已有实例」→ 176 ms 静默退出（exit code 0、事件日志无崩溃），
+旧代码还会对它 `SetForegroundWindow`，把用户正在用的窗口顶掉。现在改成命名互斥体判重（`Local\top.dailing.dh-audio-center.instance`）
+\+ 命名事件唤回窗口（`...\.show`），内核对象随进程退出自动释放，第二个实例只发事件、由已运行实例显示窗口。
+0.4.10 修掉窄窗下内容被裁：侧栏（`.sidebar`）在 56 px 图标模式下 `brand`/`nav` 比栏宽多出 4~11 px，`overflow-y:auto` 把这点差量变成了整个窗口底部的横向滚动条；现在侧栏锁 `overflow-x:hidden`，并补 `max-width:560px` 的尺寸收敛（品牌块 36×36、导航按钮 10px/5px、图标 18px）。
+均衡器预设列表改用 `minmax(0,1fr)` + `flex-wrap`，不再被 grid/flex 的 min-content 顶到 619 px（右侧 4k 频段被切）；设备表格在 `max-width:720px` 下整表转卡片（`thead` 隐藏、每个 `td` 用 `data-label` 在前、设备名独占一行），表格内部不再横向滚动；`#updBar` 的长 URL 允许断行，不再撑宽整页。窗口缩到 640×520 物理像素（125% 缩放约 498 CSS px）时八个视图（总览 / 增强 / 均衡器 / 设备 / 预设 / 参数库 / HUB 新能力 / 关于）页面级横向溢出均为 0，`root`/`body` 的 `scrollWidth` 与 `clientWidth` 相等。
+0.4.9 修掉厂商效果存储写入必失败（`/api/vendor/eq_sync` 落到 `vendor/eq/sync` 时报「未知的 Rust API」，现已加路由别名），场景档位（FPS / MOBA / MMORPG 等 HUB 厂商档）能直接应用而不再提示「未知预设」；均衡器十段频点改为 31 / 62 / 125 / 250 / 500 / 1k / 2k / 4k / 8k / 16k Hz，端点控制默认只列活动端点（其余收进「显示全部（n）」），「固件更新」与「装置设置及信息」搬到关于页，并内置「你现在 / 反无名专用 / 折中通用」三套预设。
 0.4.8 把「参数库 → 厂商参数直写」整块隐藏（日常调音用不到，也不再自动请求 `/api/vendor`），
 补上 18 个语言包缺失的 `ui.vendor.eqWritten` / `ui.vendor.eqEmpty`（之前徽章会显示成 key 本身），
 并把均衡器工具栏的 `启用 EQ` 与副标题拆成两行。
@@ -34,7 +42,7 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 取自 GitHub Release 资产的 `digest` 字段。上一版 v0.4.3 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.3>。
+表中 SHA-256 为本地 `cargo tauri build`（2026-12-27）产物的 `Get-FileHash -Algorithm SHA256` 实测值；发布后应与 Release 资产 `digest` 字段一致。上一版 v0.4.9 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.9>。
 
 ## 现状
 
