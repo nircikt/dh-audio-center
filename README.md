@@ -11,8 +11,8 @@
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.12_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64_en-US.msi) | CI 产出后回填 | CI 产出后回填 |
-| [DH.Audio.Center_0.4.12_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64-setup.exe) | CI 产出后回填 | CI 产出后回填 |
+| [DH.Audio.Center_0.4.12_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64_en-US.msi) | 5,648,384 B（5.39 MiB） | `728edfe54fbd883dc9ebedb46f63b94d02ba9c2c980dfad6131d5427832a9889` |
+| [DH.Audio.Center_0.4.12_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.12/DH.Audio.Center_0.4.12_x64-setup.exe) | 4,330,458 B（4.13 MiB） | `9d959e1be7d72a67befb6b8660b411039de43fef4343092579da645deb5107d3` |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
 MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.12_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
@@ -43,7 +43,7 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 为本地 `cargo tauri build`（2026-12-27）产物的 `Get-FileHash -Algorithm SHA256` 实测值；发布后应与 Release 资产 `digest` 字段一致。上一版 v0.4.9 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.9>。
+表中 SHA-256 与大小为 GitHub Actions 从 `v0.4.12` tag 构建出的 Release 资产实测值（`gh release view v0.4.12 --json assets` 的 `digest` / `size`，2026-12-27 下载后本地 `Get-FileHash -Algorithm SHA256` 复算一致）；本地 `cargo tauri build` 同版本产物因时间戳与打包差异字节不同（本地 MSI 5,963,776 B / `DCFD7147AFD2E361D4AF95C51F17CD1CBF6CA171634EDD73EA9BBA838C8843BD`，NSIS 4,328,877 B / `1309EA7A67B134E5827ABBFFB93BD0356043857EC03B726D5CDFBE2683CC6243`），装完功能一致。上一版 v0.4.9 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.9>。
 
 ## 现状
 
