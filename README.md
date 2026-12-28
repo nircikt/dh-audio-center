@@ -18,6 +18,7 @@
 MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.15_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
 NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.15_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
+0.4.16 去掉端点控制页底部一直刷新的 `GET /api/endpoint · N/18 个端点` 状态行；修正「关于」页硬编码版本号，由 0.4.14 改为与 Cargo.toml / tauri.conf.json 一致的 0.4.16。
 0.4.15 移除侧栏「配置档」整页：自定义配置档与串联游戏自动切换（`#view-profiles`、导航按钮、整段脚本，以及 `.rule-row` / `.rule-input` / `.rule-select` / `.prof-switch` 专用样式）一并下线，旧 `#profiles` 深链回落到概览；后端 `/api/userprofile*`、`/api/autoswitch` 与 `user_profiles\` 数据保留，只收回 UI 入口，i18n 少 2 条（112 → 110）。
 0.4.14 修掉「3D 空间音场 / 空间混响关不掉」：厂商 EffectStatus 文件里本来就没有 `HeadTracking` / `HeadTracking_Reverb` 键，不显式写 0 就回落到默认（开），而开关只写 EffectStatus、不写持久化的 `Profiles.json`，写完也不回读，参数库 15 秒轮询又把勾选框刷回「开」。现在拨开关会双写 EffectStatus + 当前档位并立刻回读（不一致时提示「写入后回读不一致」）；参数库 3D 头追卡新增「关闭 3D 空间音场」，一键把四个档位的头追 / 空间混响 / Xear 环绕（含模式 / 房间）/ 环境音效（含模式 / 房间）/ 扬声器位移共 10 个键清零。
 0.4.13 按使用频率重排界面：均衡器页删掉整块「原厂 12 组 EQ」，概览页底部的「预设方案」搬到均衡器页（`#presetGrid` 与全部按钮 id 不变）；「增强」页整页并入概览的设备卡下方（输出强度 / 爆音抑制 / 恢复原音，9 个控件 id 保持），侧栏「增强」入口移除，旧路径 `setView('enhance')` 回退到概览；参数库重做信息架构——场景档位由表格改成 3 张场景卡（10 段迷你曲线 + 虚拟扬声器 / 环绕扩增 / 应用后强度 + 应用按钮），19 个效果模块按「播放端 / 录音端（开麦）」分组，厂商专属存储收进默认折叠的「高级」，副标题改成「逐个开关写入」。zh-CN / zh-TW / en-US 各补 18 条文案。

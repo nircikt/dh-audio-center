@@ -1,3 +1,8 @@
+## [0.4.16] - 2026-12-28
+### Changed
+- 端点控制页删掉底部一直跳动的 `GET /api/endpoint · N/18 个端点` 状态行，只保留空 footer 占位。
+- 「关于」页的版本号与角标修正为 `0.4.16`（此前 0.4.15 发布包里仍是硬编码的 `0.4.14`）；Cargo.toml / tauri.conf.json 同步对齐 0.4.16。
+
 # 更新日志
 
 DH Audio Center 是戴灵（DaiLing）G3 耳机的本地轻量控制面：**0.4.0 起是单个 Rust（Tauri 2）进程 + 单页 UI**，只经 Windows 音频链路（SpectralAudio APO / Core Audio 端点）改参数，不打包厂商驱动、不注入游戏进程。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：主版本号对应不兼容的接口或数据格式变更，次版本号对应向下兼容的功能新增，修订号对应向下兼容的缺陷修复；条目格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
