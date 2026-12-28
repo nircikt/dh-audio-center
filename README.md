@@ -7,16 +7,16 @@
 
 ## 下载
 
-发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.15>（两个包由 GitHub Actions 从该 tag 构建）
+发布页：<https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.16>（两个包由 GitHub Actions 从该 tag 构建）
 
 | 包 | 大小 | SHA-256 |
 |---|---|---|
-| [DH.Audio.Center_0.4.15_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.15/DH.Audio.Center_0.4.15_x64_en-US.msi) | 5,660,672 B（5.40 MiB） | `2acc39fa88cfcf799faed2653763afafcbb2d2f48c6aa6179a0eeb1d1db98647` |
-| [DH.Audio.Center_0.4.15_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.15/DH.Audio.Center_0.4.15_x64-setup.exe) | 4,336,133 B（4.14 MiB） | `a63a1c8e0761840ce50514981cc41dd9711aaa32ab1adb8db71a2ecf7dc651fa` |
+| [DH.Audio.Center_0.4.16_x64_en-US.msi](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.16/DH.Audio.Center_0.4.16_x64_en-US.msi) | 5,656,576 B（5.40 MiB） | `a45e165f43d6eb8555a1a308b0ab80cbecf83b0c4f3d7dac1b60dad0c8f93e43` |
+| [DH.Audio.Center_0.4.16_x64-setup.exe](https://github.com/nircikt/dh-audio-center/releases/download/v0.4.16/DH.Audio.Center_0.4.16_x64-setup.exe) | 4,336,976 B（4.14 MiB） | `6c5bdc7c178df81421b056a3fc79ed4dc3159e479460e7ce1848f539f0c216e0` |
 
 两个包都是 perMachine：装到 `C:\Program Files\DH Audio Center`，安装包自身请求管理员令牌。
-MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.15_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
-NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.15_x64-setup.exe /S` 静默（同样需要管理员令牌）。
+MSI 静默分发用 `msiexec /i "DH.Audio.Center_0.4.16_x64_en-US.msi" /qn`（普通权限会返回 1603 / Error 1925）；
+NSIS 单机自用直接双击，或 `DH.Audio.Center_0.4.16_x64-setup.exe /S` 静默（同样需要管理员令牌）。
 两者内容一致，装完开始菜单只有一个 `DH Audio Center`。
 0.4.16 去掉端点控制页底部一直刷新的 `GET /api/endpoint · N/18 个端点` 状态行；修正「关于」页硬编码版本号，由 0.4.14 改为与 Cargo.toml / tauri.conf.json 一致的 0.4.16。
 0.4.15 移除侧栏「配置档」整页：自定义配置档与串联游戏自动切换（`#view-profiles`、导航按钮、整段脚本，以及 `.rule-row` / `.rule-input` / `.rule-select` / `.prof-switch` 专用样式）一并下线，旧 `#profiles` 深链回落到概览；后端 `/api/userprofile*`、`/api/autoswitch` 与 `user_profiles\` 数据保留，只收回 UI 入口，i18n 少 2 条（112 → 110）。
@@ -47,7 +47,7 @@ AppContainer 能力 SID 的继承 ACE，Windows 的 UAC 提升校验把 `require
 会在 Rust 侧 `sleep(1000)` —— 主线程每 1.25 秒就有 1 秒完全不响应鼠标。现在三个命令全部改成
 `async` + `spawn_blocking`，主线程消息泵 p95 从 `994 ms` 降到 `0.22 ms`（详见 CHANGELOG）。
 0.4.2 修掉安装版启动多出的全黑窗口（`windows_subsystem` 缺失导致多一个 `ConsoleWindowClass`）。
-表中 SHA-256 与大小为 GitHub Actions 从 `v0.4.15` tag 构建出的 Release 资产实测值（`gh release view v0.4.15 --json assets` 的 `digest` / `size`，2026-12-27 下载后本地 `Get-FileHash -Algorithm SHA256` 复算一致）；本地 `cargo tauri build` 同版本产物因时间戳与打包差异字节不同（本地 MSI 5,976,064 B / `883F89FD1DA0157E7A890EF56B6251890CCFC4321AC60FE6A7CE1E30AFC6A615`，NSIS 4,335,137 B / `014392A73DEF69D89A6C9B75BDCDF74F1A3553DAF1349FCD50D17851AEB8596F`），装完功能一致。上一版 v0.4.14 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.14>。
+表中 SHA-256 与大小为 GitHub Actions 从 `v0.4.16` tag 构建出的 Release 资产实测值（`gh release view v0.4.16 --json assets` 的 `digest` / `size`，2026-12-28 下载后本地 `Get-FileHash -Algorithm SHA256` 复算一致）；本地 `cargo tauri build` 同版本产物因时间戳与打包差异字节不同（本地 MSI 5,976,064 B / `8932DB6B909F4E7E29A2F5FF8136A38B8970DA55E3FB03219D342A4053B4695E`，NSIS 4,335,628 B / `A099817FD9AB4D9F282011BB802ADDE40BCE412DE2C37FFEC1A4E53018DDA5CE`），装完功能一致。上一版 v0.4.15 仍在 <https://github.com/nircikt/dh-audio-center/releases/tag/v0.4.15>。
 
 ## 现状
 
